@@ -36,7 +36,10 @@ Everything is optional except `title` and `stage`. Lengths in metres, x east and
 | `wear` | dirt, rain streaks and moss: 0 like new, 1 as usual, 2 run down. Left out, every house gets its own amount. See [SURFACES.md](SURFACES.md) |
 | `door` | `panel`, `glass`, `grand`, `garage`, `gate`, `none` |
 | `glazed` | frame colour; turns the whole building into a glasshouse |
-| `shop` | `[{ "name": "Kaffee am Tor" }]` replaces invented shop names, from left to right |
+| `shop` | `[{ "name": "Kaffee am Tor" }]` replaces invented shop names, from left to right. `[]` means no shops in an arcade |
+| `arcade` | the ground floor opens into a passage behind piers and arches, see below. `null` for none |
+| `gable` | `none`, `stepped`, `curved`, `triangular`: a gable wall in front of the roof on the street side |
+| `gableH`, `gableAt` | height of its top above the street; where along the front the top stands, seen from the street (0 left edge, 1 right edge). Without them it stands just over the ridge, and it is never lower than the roof behind it |
 | `sides` | the same fields for one side only: `"sides": { "S": { … } }` with `N NE E SE S SW W NW`. That means every wall that looks this way, also the short ones of a projecting middle. For one single wall, name a point on it instead: `"sides": { "44.5,12": { … } }` |
 
 A window: `w`, `h` opening; `sill` its height over the floor; `sashes` side by side; `transom` where a cross bar splits off the top (0.7 = at 70 %, 0 = none); `bars` `[columns, rows]` in each sash; `frame` colour, `fw` frame width; `deep` how far it sits back; `arch` rise of the arch (0 straight, half the width = round); `room` behind it: `home`, `office`, `shop`, `hall`, `dark`.
@@ -51,6 +54,23 @@ A side can also list its openings exactly. That switches off the automatic windo
 ```
 
 `z` is the lower edge above the ground floor; `n` openings are spread evenly between `from` and `to`, or `at` names each axis. Distances run from the left corner of that wall, seen from outside, and every wall that looks this way gets the same rows. An opening needs 0.15 m of wall at both sides and 0.25 m above; one that does not fit is left out, and `node tools/check.ts <block>` tells you where.
+
+### Arcades and gables
+
+```json
+{ "style": "gable-arcade", "wall": { "mat": "dressed", "tint": "#a3977e" }, "gable": "stepped", "gableH": 19, "arcade": { "depth": 3.5, "arch": "round", "pier": 0.8, "n": 3, "column": true } }
+```
+
+`depth` runs from the street to the shop windows, `arch` is `round`, `pointed` or `flat`, `pier` the width of a pier. Only if you know better than the kit: `n` number of openings, `h` their height, `"column": true` round columns between them, `"vault": true` groin vaults instead of a flat ceiling. What you leave out comes from the style. Lamps, shop windows, name boards and rain pipes come by themselves; `"surround": "keystone"` also gives the arches a keystone, and a green `gutter` gives a triangular gable a copper verge.
+
+- On the building itself both fields mean its **street front**. For another front, or an arcade that turns a corner, name the sides: `"sides": { "W": { "arcade": {} }, "S": { "arcade": {} } }`. A side named here takes over what the building has. If it is to have only one of the two, write `"gable": "none"` or `"arcade": null` there. Never open a wall that leans on a neighbour.
+- Houses side by side join into one passage by themselves, also across the edge of a block. Where the row stops, the last arch looks into the side street or at the neighbour's wall.
+- Old houses are often several buildings in the survey: a shallow one over the arcade and a deep one behind. Give all of them the same entry. Only the part on the street gets arcade and gable, and the passage ends at its back wall. If a part lies in the next block, give it the same entry there.
+- A front part without a surveyed roof (flat, or far too low) needs `gableH`. Two houses under one ridge get the same `gable`, `gableH` and wall; if one of them is flat, `"gableAt": 0` or `1` puts its top at the shared wall.
+- Storeys are stretched to end at the eaves. On a house with a gable a `storey` in the recipe is exact instead, counted from the pavement: `ground`, then `storey` by `storey`. Use it to match a photo, and give both halves of a shared gable the same `ground`, `storey`, `bay`, `edge` and `win`, so that their windows stand in line.
+- The ground runs on into the passage. `paint` lays other slabs there: draw them half a metre into the back wall, or a strip of the old ground stays. `removeProps` takes away what the survey puts in the way.
+- `node tools/check.ts <block>` names every arcade and gable that found no place, and says why. An arcade goes round a corner of any angle by itself. Where a house is too narrow for that, or where its corner is bevelled and the two passages would run into each other behind it, only the longer side gets one.
+- A picture taken inside a passage prints "The camera stands inside building …". That is fine there.
 
 `"hide": ["<id>"]` removes a building, for example one that has been torn down.
 

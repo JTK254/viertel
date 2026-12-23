@@ -210,6 +210,10 @@ export type Ground = {
   water: Mesh
   z: (x: number, y: number) => number
   codeAt: (x: number, y: number) => number
+  /** Is this carriageway? The surface alone does not tell: old streets are cobbled from house to house. */ roadAt: (
+    x: number,
+    y: number,
+  ) => boolean
   failed: number
 }
 
@@ -711,6 +715,7 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
       return areas[a].r === 'water' ? areas[a].lvl! / 100 : t.at(x, y) + lift(isRoad(a), x * 100, y * 100)
     },
     codeAt: (x, y) => code[areaAt(x * 100, y * 100)],
+    roadAt: (x, y) => isRoad(areaAt(x * 100, y * 100)),
     failed,
   }
 }
