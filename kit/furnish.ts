@@ -1,6 +1,6 @@
 // Everything that stands on the ground: street furniture, hedges, fences, bridges, and where trees, cars and bicycles go.
 import { Mesh, type Paint, type V2, type V3 } from './mesh.ts'
-import { box, facing, mitres, random, sweep, tube } from './shapes.ts'
+import { box, facing, lathe, mitres, random, sweep, tube } from './shapes.ts'
 import type { Ground } from './ground.ts'
 import { SURFACE_CODE } from './ground.ts'
 import type { Out, Site } from './building.ts'
@@ -50,8 +50,8 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
   const lines = [...s.lines.map(l => { const o = { k: l.k as string, h: l.h / 100, w: l.w / 100, look: undefined as string | undefined, p: cmPath(l.p) }; for (const e of r?.lineEdits ?? []) if ((!e.k || e.k === l.k) && steps(o.p, 1).some(q => Math.hypot(q[0] - e.at[0], q[1] - e.at[1]) < e.r)) { o.h = e.h ?? o.h; o.w = e.w ?? o.w; o.look = e.look ?? o.look } return o }).filter(l => l.h > 0), ...(r?.lines ?? []).map(l => ({ k: l.k as string, h: l.h, w: l.w ?? .3, look: l.look as string | undefined, p: l.p as P2[] }))]
   for (const l of lines) {
     if (l.p.length < 2) continue; if (l.k === 'reeds' || l.k === 'lilies') { if (fine) shore(l); continue }
-    const path = steps(l.p, l.k === 'hedge' ? 1.1 : 2.5), z = path.map(q => g.z(q[0], q[1])), closed = Math.hypot(path[0][0] - path[path.length - 1][0], path[0][1] - path[path.length - 1][1]) < .05, off = mitres(path, false)
-    if (fine) for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l.k !== 'hedge' || l.h > .5) solid([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z[i] + z[i - 1]) / 2 - .2], L, Math.max(.12, l.w), l.h + .2, Math.atan2(b[1] - a[1], b[0] - a[0])) }
+    const path = steps(l.p, l.k === 'hedge' ? 1.1 : l.k === 'chain' ? 4.2 : 2.5), z = path.map(q => g.z(q[0], q[1])), closed = Math.hypot(path[0][0] - path[path.length - 1][0], path[0][1] - path[path.length - 1][1]) < .05, off = mitres(path, false)
+    if (fine) for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l.k === 'chain') solid([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z[i] + z[i - 1]) / 2], L, .06, l.h * .55, Math.atan2(b[1] - a[1], b[0] - a[0])); else if (l.k !== 'hedge' || l.h > .5) solid([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z[i] + z[i - 1]) / 2 - .2], L, Math.max(.12, l.w), l.h + .2, Math.atan2(b[1] - a[1], b[0] - a[0])) }
     if (l.k === 'hedge') {
       const w = Math.max(.5, l.w) / 2, prof: V2[] = [[w * .96, -.05], [w * 1.03, l.h * .45], [w, l.h * .88], [w * .82, l.h], [0, l.h * 1.015], [-w * .82, l.h], [-w, l.h * .88], [-w * 1.03, l.h * .45], [-w * .96, -.05]], j = path.map(() => prof.map(() => rnd.range(-.035, .035)))
       m.paint({ mat: 'foliage', tint: rnd.pick(['#4a6430', '#43602c', '#53692f']) })
@@ -62,6 +62,7 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
       sweep(m, p3, [[w, -.3], [w, l.h], [-w, l.h], [-w, -.3]], 0, mat, false); if (fine) sweep(m, p3, [[w + .05, l.h], [w + .05, l.h + .07], [-w - .05, l.h + .07], [-w - .05, l.h]], 0, { mat: 'stone', tint: '#aaa08c' }, false)
     } else if (l.k === 'guard_rail') {
       const p3 = path.map((q, i): V3 => [q[0], q[1], z[i]]); sweep(m, p3, [[.04, .45], [.09, .52], [.03, .6], [.09, .68], [.04, .75], [.02, .75], [.02, .45]], 0, { mat: 'metal', tint: '#a3a8a9' }); if (fine) for (const [i, q] of path.entries()) if (i % 2 === 0) box(m, [q[0], q[1], z[i]], .1, .06, .7, 0, { mat: 'metal', tint: '#8d9293' })
+    } else if (l.k === 'chain') { chain(m, path, z, l.h, fine); if (fine) for (const [i, q] of path.entries()) solid([q[0], q[1], z[i] - .1], .3, .3, l.h + .1)
     } else fence(m, path, z, l.h, l.k === 'rail' ? 1 : .115, fine)
   }
 
@@ -111,6 +112,11 @@ function streetSigns(s: Survey, g: Ground, site: Site, { m, signs }: Out) {
 }
 
 /** Post-and-bar fence following the ground. `gap` is the distance between uprights. */
+/** Rough stone posts with an iron chain hanging between them, as around many old squares. */
+function chain(m: Mesh, path: P2[], z: number[], h: number, fine: boolean) {
+  for (const [i, q] of path.entries()) lathe(m, [q[0], q[1], z[i] - .1], [[.19, 0], [.165, h * .8], [.135, h * .97], [.07, h + .08], [0, h + .1]], fine ? 7 : 4, { mat: 'stone', tint: i % 3 ? '#8c877c' : '#97917f' })
+  if (fine) for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i]; tube(m, Array.from({ length: 29 }, (_, k): V3 => { const f = k / 28; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, z[i - 1] + (z[i] - z[i - 1]) * f + h * (.8 - .9 * f * (1 - f))] }), k => k % 2 ? .02 : .009, 4, { mat: 'paint', tint: '#3a3d3e' }) }
+}
 function fence(m: Mesh, path: P2[], z: number[], h: number, gap: number, fine: boolean, wood = false) {
   const p: Paint = wood ? { mat: 'wood', tint: '#6b4f35' } : { mat: 'paint', tint: '#2f3a36' }, at = (i: number, k: number): V3 => [path[i][0], path[i][1], z[i] + k], R = wood ? .045 : .018
   for (let i = 0; i < path.length; i++) box(m, [path[i][0], path[i][1], z[i] - .1], wood ? .1 : .05, wood ? .1 : .05, h + .14, 0, p)

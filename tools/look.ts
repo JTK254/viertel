@@ -1,6 +1,7 @@
 // What does it look like in reality? Fetches the official aerial picture of a block, draws the plan's metre grid over it,
 // and lists free photos taken there. The pictures land in .shots/ and are only for looking: they never go into the repository.
-//   node tools/look.ts 404_5757_c4 [--photos 6] [--at x,y] [--radius 180] [--words "stable marstall"] [--links]
+//   node tools/look.ts 404_5757_c4 [--close x,y,r] [--photos 6] [--at x,y] [--radius 180] [--words "stable marstall"] [--links]
+//   --close x,y,r  aerial picture of the r metres around this spot, sharp enough for paths, hedges and lamps
 //   --photos n   also saves the n nearest photos, small, so that an agent can open them
 //   --at x,y     photos around this spot of the block instead of its middle
 //   --words …    only photos with one of these words in title or description
@@ -8,22 +9,22 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
-import { BLOCK, blockOrigin } from '../pipeline/geo.ts'
+import { blockOrigin } from '../pipeline/geo.ts'
+import { frameOf, gridOf, PX, stepOf } from './frame.ts'
 import { cities, ROOT, surveyOf } from './world.ts'
 
 /** Aerial pictures by Land: a web map service in EPSG:25832. */
 const AERIAL: Record<string, { url: string; layer: string; licence: string }> = { nw: { url: 'https://www.wms.nrw.de/geobasis/wms_nw_dop', layer: 'nw_dop_rgb', licence: 'Geobasis NRW, dl-de/zero-2-0' } }
-const args = process.argv.slice(2), opt = (k: string, d: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args.splice(i, 2)[1] }, photos = +opt('photos', '0'), spot = opt('at', '125,125').split(',').map(Number), radius = +opt('radius', '180'), words = opt('words', '').toLowerCase().split(/[\s,]+/).filter(Boolean), links = args.includes('--links') && !!args.splice(args.indexOf('--links'), 1), block = args[0], headers = { 'user-agent': 'viertel-look' }
-const c = cities().find(c => surveyOf(c.path, block ?? '')); if (!c) { console.error(block ? `There is no surveyed block ${block}.` : 'usage: node tools/look.ts <block> [--photos 6] [--at x,y]'); process.exit(1) }
-const [E, N] = blockOrigin(block), pad = 8, px = 1400, S = px / (BLOCK + 2 * pad), dir = path.join(ROOT, '.shots'); if (!links) fs.mkdirSync(dir, { recursive: true })
+const args = process.argv.slice(2), opt = (k: string, d: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args.splice(i, 2)[1] }, photos = +opt('photos', '0'), close = opt('close', ''), spot = opt('at', close || '125,125').split(',').map(Number), radius = +opt('radius', '180'), words = opt('words', '').toLowerCase().split(/[\s,]+/).filter(Boolean), links = args.includes('--links') && !!args.splice(args.indexOf('--links'), 1), block = args[0], headers = { 'user-agent': 'viertel-look' }
+const c = cities().find(c => surveyOf(c.path, block ?? '')); if (!c) { console.error(block ? `There is no surveyed block ${block}.` : 'usage: node tools/look.ts <block> [--close x,y,r] [--photos 6] [--at x,y]'); process.exit(1) }
+const [E, N] = blockOrigin(block), F = frameOf(block, close || undefined), dir = path.join(ROOT, '.shots'); if (!links) fs.mkdirSync(dir, { recursive: true })
 const { default: proj4 } = await import('proj4'), [lon, lat] = proj4('+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs', 'WGS84', [E + spot[0], N + spot[1]]) as number[]
 
 async function aerial() {
   const a = AERIAL[c!.path.split('/')[0]]; if (!a) return console.log('No aerial picture service is known for this Land yet (AERIAL in tools/look.ts).')
-  const at = `${a.url}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${a.layer}&STYLES=&CRS=EPSG:25832&BBOX=${E - pad},${N - pad},${E + BLOCK + pad},${N + BLOCK + pad}&WIDTH=${px}&HEIGHT=${px}&FORMAT=image/jpeg`; if (links) return console.log(`Aerial picture, north up, the block with ${pad} m around it (${a.licence}):\n  ${at}`)
+  const at = `${a.url}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${a.layer}&STYLES=&CRS=EPSG:25832&BBOX=${F.e},${F.n},${F.e + F.size},${F.n + F.size}&WIDTH=${PX}&HEIGHT=${PX}&FORMAT=image/jpeg`; if (links) return console.log(`Aerial picture, north up, x ${F.e - E} to ${F.e - E + F.size}, y ${F.n - N} to ${F.n - N + F.size} (${a.licence}):\n  ${at}`)
   const r = await fetch(at, { headers }), b = Buffer.from(await r.arrayBuffer()); if (!r.ok || !/image/.test(r.headers.get('content-type') ?? '')) return console.log(`The aerial picture service answered ${r.status}: ${b.toString().slice(0, 200)}`)
-  let g = ''; for (let m = 0; m <= BLOCK; m += 25) { const v = (pad + m) * S, w = m % 50 ? .5 : 1.1; g += `<path d="M${v} ${pad * S}V${px - pad * S}M${pad * S} ${px - v}H${px - pad * S}" stroke="#ff3b30" stroke-width="${w}" opacity=".55"/>`; if (m % 50 === 0) g += `<text x="${v}" y="${px - 8}" text-anchor="middle">${m}</text><text x="6" y="${px - v + 5}">${m}</text>` }
-  const f = path.join(dir, `aerial-${block}.jpg`); await sharp(b).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}"><g font-family="sans-serif" font-size="17" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${g}</g></svg>`) }]).jpeg({ quality: 86 }).toFile(f); console.log(`${path.relative(ROOT, f)}   north is up, one red line every 25 m, same frame as tools/plan.ts (${a.licence})`)
+  const f = path.join(dir, `aerial-${F.name}.jpg`); await sharp(b).composite([{ input: gridOf(F) }]).jpeg({ quality: 86 }).toFile(f); console.log(`${path.relative(ROOT, f)}   north is up, one red line every ${stepOf(F)} m (${a.licence}). The game in the same frame: node tools/shot.ts --top ${block}${close ? ` --close ${close}` : ''}`)
 }
 type Photo = { title: string; dist: number; who: string; licence: string; url: string; thumb: string; note: string; spot: string; more: number }
 async function commons(): Promise<Photo[]> {

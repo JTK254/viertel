@@ -8,6 +8,7 @@ gh pr diff <number>                  read this first
 gh pr checkout <number>
 node tools/check.ts --pr             kind of change, files, all machine checks
 node tools/look.ts <block> --photos 6
+node tools/shot.ts --top <block>                            same frame as the aerial picture
 node tools/shot.ts .shots/1.jpg <block>:x,y,bearing …       your own views, not the ones the author chose
 ```
 

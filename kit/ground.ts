@@ -28,7 +28,9 @@ export const SURFACE_CODE: Record<Surface, number> = { asphalt: 1, concrete: 2, 
 export const MAP_CELLS = 500 // half-metre squares per block side
 
 const SIZE = 25000
-type Area = { s: Surface; r: Role; rings: number[][]; box: [number, number, number, number]; lvl?: number; dir: number }
+type Area = { s: Surface; r: Role; rings: number[][]; box: [number, number, number, number]; lvl?: number; dir: number; tint?: string }
+/** How one area is drawn: the usual look of its surface, in another colour if the recipe asks for it. */
+const paintOf = (a: Area): Paint => { const p = LOOKS[a.s].p; return a.tint ? { ...(typeof p === 'string' ? { mat: p } : p), tint: a.tint } : p }
 const inRings = (x: number, y: number, rs: number[][]) => { let c = false; for (const r of rs) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < ((r[j] - r[i]) * (y - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c }
 /** Main direction of an outline, folded into a right angle, so slabs run along the pavement they belong to. */
 function direction(rs: number[][]): number {
@@ -75,16 +77,16 @@ export type Ground = { surface: Uint8Array; water: Mesh; z: (x: number, y: numbe
 
 /** Builds the ground of one block into `m` (solid) and `over` (markings and gutters that lie on it). `fine` false gives the distant version. */
 export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mesh, over: Mesh, fine = true): Ground {
-  const areas: Area[] = [], push = (sf: Surface, role: Role, rings: number[][], lvl?: number) => {
+  const areas: Area[] = [], push = (sf: Surface, role: Role, rings: number[][], lvl?: number, tint?: string) => {
     if (!fine && role !== 'water') rings = rings.map(q => thin(q, 18)).filter(q => q.length >= 6)
     if (!rings.length) return
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < rings[0].length; i += 2) { x0 = Math.min(x0, rings[0][i]); x1 = Math.max(x1, rings[0][i]); y0 = Math.min(y0, rings[0][i + 1]); y1 = Math.max(y1, rings[0][i + 1]) }
     for (const q of rings.slice(1)) for (let i = 0; i < q.length; i += 2) { x0 = Math.min(x0, q[i]); x1 = Math.max(x1, q[i]); y0 = Math.min(y0, q[i + 1]); y1 = Math.max(y1, q[i + 1]) }
-    areas.push({ s: sf, r: role, rings, box: [x0, y0, x1, y1], lvl, dir: LOOKS[sf].hug ? direction(rings) : 0 })
+    areas.push({ s: sf, r: role, rings, box: [x0, y0, x1, y1], lvl, tint, dir: LOOKS[sf].hug ? direction(rings) : 0 })
   }
   const dense = s.cover > .28
   areas.push({ s: dense ? 'paving' : 'grass', r: 'yard', rings: [[0, 0, SIZE, 0, SIZE, SIZE, 0, SIZE]], box: [0, 0, SIZE, SIZE], dir: 0 })
-  const cm = (p: [number, number][]) => p.flatMap(q => [Math.round(Math.max(0, Math.min(250, q[0])) * 100), Math.round(Math.max(0, Math.min(250, q[1])) * 100)]), added = (under: boolean) => { for (const p of r?.paint ?? []) if (!!p.under === under) push(p.s, p.r, [p.p, ...(p.holes ?? [])].map(cm)) }
+  const cm = (p: [number, number][]) => p.flatMap(q => [Math.round(Math.max(0, Math.min(250, q[0])) * 100), Math.round(Math.max(0, Math.min(250, q[1])) * 100)]), added = (under: boolean) => { for (const p of r?.paint ?? []) if (!!p.under === under) push(p.s, p.r, [p.p, ...(p.holes ?? [])].map(cm), undefined, p.tint) }
   added(true); for (const p of s.paint) push(p.s, p.r, p.p, p.lvl)
   for (const [x, y, sf] of r?.repaint ?? []) for (let a = areas.length - 1; a >= 0; a--) if (inRings(x * 100, y * 100, areas[a].rings)) { areas[a].s = sf; areas[a].dir = LOOKS[sf].hug ? direction(areas[a].rings) : 0; break }
   added(false)
@@ -140,7 +142,7 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
   m.solid = true
   byArea.forEach((list, a) => {
     if (!list.length) return
-    const A = areas[a], look = LOOKS[A.s], yard = a === 0 && dense, p: Paint = yard ? { mat: 'paving-small', tint: '#84807a' } : look.p, c = Math.cos(A.dir), n = Math.sin(A.dir), seen = new Map<number, number>()
+    const A = areas[a], yard = a === 0 && dense, p: Paint = yard ? { mat: 'paving-small', tint: '#84807a' } : paintOf(A), c = Math.cos(A.dir), n = Math.sin(A.dir), seen = new Map<number, number>()
     m.paint(p)
     // the pattern continues across block borders because it is anchored to the survey grid, not to the block
     const ox = s.e % 720, oy = s.n % 720
@@ -153,7 +155,7 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
     let a = tri[e], b = tri[e % 3 === 2 ? e - 2 : e + 1]; const l = label[(e / 3) | 0]; if (flat(((e / 3) | 0) * 3) < 0) [a, b] = [b, a]
     const za = height(a, l), zb = height(b, l), q: [number, number][] = [[px[a] / 100, py[a] / 100], [px[b] / 100, py[b] / 100]]
     const skirt: V3[] = [[q[1][0], q[1][1], zb - .7], [q[0][0], q[0][1], za - .7], [q[0][0], q[0][1], za], [q[1][0], q[1][1], zb]]
-    m.solid = false; m.face(skirt, LOOKS[areas[l].s].p); m.solid = true
+    m.solid = false; m.face(skirt, paintOf(areas[l])); m.solid = true
   }
 
   if (fine) {

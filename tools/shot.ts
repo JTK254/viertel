@@ -1,13 +1,17 @@
 // Takes pictures of the game with a headless browser, so an agent can look at its own work.
 //   node tools/shot.ts out.jpg E,N,height,bearing[,pitch[,fov]] [out2.jpg …]
 //   node tools/shot.ts out.jpg 404_5757_c4:125,40,350      the same inside a block: x, y in metres from its south-west corner, bearing[, pitch[, fov[, height]]]
+//   node tools/shot.ts --top 404_5757_c4 [--close x,y,r]   the block from above with a metre grid, in the same frame as the aerial picture of tools/look.ts
 //   height: metres above sea level, or +1.7 for metres above the ground there. bearing: 0 north, 90 east. pitch: up is positive.
 //   Options: --size 1280x720  --q high|medium|low  --url http://…  --query extra=1  --software (no graphics card: slow, use with --q low)
+import fs from 'node:fs'
+import path from 'node:path'
 import { chromium, type Browser } from 'playwright-core'
 import { terrainOf } from '../kit/ground.ts'
 import { blockIdAt, blockOrigin } from '../pipeline/geo.ts'
+import { frameOf, gridOf, PX, stepOf } from './frame.ts'
 import { gameServer } from './serve.ts'
-import { cities, surveyOf } from './world.ts'
+import { cities, ROOT, surveyOf } from './world.ts'
 
 export type Shot = { out: string; view: string }
 export type ShotOptions = { size?: string; q?: string; url?: string; query?: string; software?: boolean; quality?: number }
@@ -46,9 +50,19 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: 
   return results
 }
 
+/** The game from above, seen from so high that it can be laid over the aerial picture. */
+async function fromAbove(block: string, close: string | undefined, o: ShotOptions): Promise<boolean> {
+  const f = frameOf(block, close), out = path.join(ROOT, '.shots', `top-${f.name}.jpg`), half = f.size / 2; fs.mkdirSync(path.dirname(out), { recursive: true })
+  const [r] = await shoot([{ out, view: `${block}:${f.e + half - f.x},${f.n + half - f.y},0,-89.99,30,${(half / Math.tan(Math.PI / 12)).toFixed(1)}` }], { ...o, size: `${PX}x${PX}` })
+  const { default: sharp } = await import('sharp'); fs.writeFileSync(out, await sharp(fs.readFileSync(out)).composite([{ input: gridOf(f) }]).jpeg({ quality: 86 }).toBuffer())
+  console.log(`${path.relative(ROOT, out)}   north is up, one red line every ${stepOf(f)} m. Reality in the same frame: node tools/look.ts ${block}${close ? ` --close ${close}` : ''}${r.note.includes('\n') ? r.note.slice(r.note.indexOf('\n')) : ''}`); return r.ok
+}
+
 if (import.meta.filename === process.argv[1]) {
   const args = process.argv.slice(2), opt = (k: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? undefined : args.splice(i, 2)[1] }, flag = (k: string) => { const i = args.indexOf(`--${k}`); if (i >= 0) args.splice(i, 1); return i >= 0 }
-  const o: ShotOptions = { size: opt('size'), q: opt('q'), url: opt('url'), query: opt('query'), software: flag('software') }, shots: Shot[] = []; for (let i = 0; i + 1 < args.length; i += 2) shots.push({ out: args[i], view: args[i + 1] })
+  const o: ShotOptions = { size: opt('size'), q: opt('q'), url: opt('url'), query: opt('query'), software: flag('software') }, top = opt('top'), close = opt('close'), shots: Shot[] = []
+  if (top) try { process.exit(await fromAbove(top, close, o) ? 0 : 1) } catch (e) { console.error((e as Error).message); process.exit(1) }
+  for (let i = 0; i + 1 < args.length; i += 2) shots.push({ out: args[i], view: args[i + 1] })
   if (!shots.length) { console.log('usage: node tools/shot.ts out.jpg <view> [out2.jpg <view> …]   view: E,N,height,bearing[,pitch[,fov]] or 404_5757_c4:x,y,bearing[,pitch[,fov[,height]]]'); process.exit(1) }
   try { const r = await shoot(shots, o); for (const s of r) console.log(s.note); process.exit(r.every(s => s.ok) ? 0 : 1) } catch (e) { console.error((e as Error).message); process.exit(1) }
 }

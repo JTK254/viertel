@@ -65,14 +65,14 @@ export type Recipe = {
   buildings?: Record<string, BuildingEdit>
   hide?: string[]
   /** New surfaces, painted over the survey in this order. */
-  paint?: { s: Surface; r: Role; p: [number, number][]; holes?: [number, number][][]; /** Lie below everything surveyed: fills the gaps the map leaves. */ under?: boolean }[]
+  paint?: { s: Surface; r: Role; p: [number, number][]; holes?: [number, number][][]; tint?: string; /** Lie below everything surveyed: fills the gaps the map leaves. */ under?: boolean }[]
   /** The surveyed area under this point is really made of something else. */
   repaint?: [number, number, Surface][]
   marks?: { k: 'dash' | 'solid' | 'zebra' | 'furt' | 'stop' | 'bay'; w: number; p: [number, number][] }[]
   props?: [string, number, number, number, (number | string)?][]
   removeProps?: [number, number, number][]
   trees?: { add?: [number, number, number, number, string?][]; remove?: [number, number, number][]; set?: Record<string, string> }
-  lines?: { k: 'hedge' | 'fence' | 'wall' | 'guard_rail' | 'rail' | 'reeds' | 'lilies'; h: number; w?: number; look?: 'brick' | 'stone'; p: [number, number][] }[]
+  lines?: { k: 'hedge' | 'fence' | 'wall' | 'guard_rail' | 'rail' | 'chain' | 'reeds' | 'lilies'; h: number; w?: number; look?: 'brick' | 'stone'; p: [number, number][] }[]
   /** Changes surveyed hedges, walls and fences that pass within `r` metres of `at`; h 0 removes them. */
   lineEdits?: { at: [number, number]; r: number; k?: string; h?: number; w?: number; look?: 'brick' | 'stone' }[]
   cars?: [number, number, number][]; noCars?: [number, number, number][]

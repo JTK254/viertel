@@ -57,7 +57,7 @@ A side can also list its openings exactly. That switches off the automatic windo
 
 | Field | |
 |---|---|
-| `paint` | `[{ "s": "grass", "r": "green", "p": [[10, 10], [40, 10], [40, 30]], "holes": [] }]` lays a new surface on top. With `"under": true` it lies below everything surveyed and only fills gaps |
+| `paint` | `[{ "s": "grass", "r": "green", "p": [[10, 10], [40, 10], [40, 30]], "holes": [] }]` lays a new surface on top. With `"under": true` it lies below everything surveyed and only fills gaps. `"tint": "#7a756c"` changes the colour, for a gutter of paler stones or an old red path |
 | `repaint` | `[[x, y, "sett"]]` the surveyed area under this point is really made of something else |
 | `marks` | `[{ "k": "zebra", "w": 3, "p": [[10, 10], [18, 10]] }]` road markings: `dash`, `solid`, `zebra`, `furt` (cycle crossing), `stop`, `bay` (parking) |
 
@@ -69,7 +69,7 @@ Surfaces `s`: `node tools/kit.ts surfaces`. Role `r`: `road`, `lane`, `walk`, `p
 |---|---|
 | `props` | `[["bench", x, y, bearing]]`, names from `node tools/kit.ts props`. `["bikes", x, y, bearing, 20]` is a rack with 20 places along the bearing |
 | `removeProps` | `[[x, y, radius]]` takes surveyed ones away |
-| `lines` | `[{ "k": "hedge", "h": 1.2, "w": 0.7, "p": [[0, 5], [30, 5]] }]`: `hedge`, `fence`, `wall`, `guard_rail`, `rail`; walls can have `"look": "brick"` or `"stone"`. `reeds` and `lilies` grow in a band of width `w` along the line, but only where there is water or soft ground |
+| `lines` | `[{ "k": "hedge", "h": 1.2, "w": 0.7, "p": [[0, 5], [30, 5]] }]`: `hedge`, `fence`, `wall`, `guard_rail`, `rail`, `chain` (stone posts with a chain); walls can have `"look": "brick"` or `"stone"`. `reeds` and `lilies` grow in a band of width `w` along the line, but only where there is water or soft ground |
 | `lineEdits` | `[{ "at": [75, 140], "r": 30, "k": "hedge", "h": 0.6 }]` changes surveyed lines that pass within `r` metres; `h` 0 removes them |
 | `trees` | `{ "add": [[x, y, height, crownRadius, "Tilia"]], "remove": [[x, y, radius]], "set": { "1234,5678": "Platanus" } }`. `set` names a surveyed tree by its centimetres |
 | `cars`, `noCars` | `[[x, y, bearing]]` parks a car, `[[x, y, radius]]` keeps surveyed ones away |

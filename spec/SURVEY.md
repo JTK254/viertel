@@ -11,7 +11,7 @@ node tools/check.ts                                          all blocks that cha
 
 That writes 16 `survey.json` files and renews the blocks next door that touch the new ground, so nothing gapes at the seam. Recipes are never touched.
 
-Then look: from above (`node tools/shot.ts .shots/above.jpg 404_5756_b2:125,125,0,-60,60,150`) and at two streets. Typical trouble: a bridge that is a dam, a river without water, a building of several hundred metres because two ids were merged, a road through a house. If the reason lies in `pipeline/survey.ts` and the repair is small, repair it and renew one existing tile to show that nothing else changed. Otherwise describe it in the pull request.
+Then look: from above (`node tools/shot.ts --top 404_5756_b2`, and the same place in reality with `node tools/look.ts 404_5756_b2`) and at two streets. Typical trouble: a bridge that is a dam, a river without water, a building of several hundred metres because two ids were merged, a road through a house. If the reason lies in `pipeline/survey.ts` and the repair is small, repair it and renew one existing tile to show that nothing else changed. Otherwise describe it in the pull request.
 
 ## A new city
 

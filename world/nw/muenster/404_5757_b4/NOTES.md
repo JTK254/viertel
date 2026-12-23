@@ -19,4 +19,7 @@
 ## Missing
 
 - The wrought-iron gate to the palace garden (it stands in block 404_5757_c4), name plates in the beds, the insect hotel.
-- The homes west of the moat are what the kit makes of the survey. Private gardens stay plain on purpose.
+
+## On purpose
+
+- The homes west of the moat have the right roofs and the hedges between them; their fronts are the kit's. What is only visible from the air in private gardens stays out.

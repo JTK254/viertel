@@ -43,6 +43,8 @@ Read only what your task needs:
 ```
 node tools/plan.ts <block>                              plan with building ids and a metre grid → .shots/
 node tools/look.ts <block> [--photos 6]                 aerial picture with the same grid, free photos taken there → .shots/
+node tools/shot.ts --top <block>                        the game from above in the same frame, to compare with the aerial picture
+   both take --close 125,140,30                         only the 30 m around x 125, y 140, sharp enough for paths and lamps
 node tools/shot.ts .shots/a.jpg <block>:125,40,350      a picture of the game from x 125, y 40, looking north-north-west
 node tools/check.ts <block>                             everything a machine can check, in seconds
 node tools/kit.ts                                       names of all styles, materials, props, trees, surfaces
