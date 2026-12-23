@@ -22,6 +22,7 @@ const names = () => ['builders.json', ...cities().flatMap(c => [...['index.json'
 const world = (): Plugin => ({
   name: 'viertel-world',
   configureServer(s) {
+    s.middlewares.use('/__folder', (_, res) => { res.end(ROOT) }) // tools/serve.ts asks whose server this is
     s.middlewares.use(async (q, r, next) => {
       const name = /^\/data\/([^?]+)/.exec(q.url ?? '')?.[1]; if (!name) return next()
       try { const b = await file(name); if (!b) return next(); r.setHeader('content-type', name.endsWith('.json') ? 'application/json' : name.endsWith('.webp') ? 'image/webp' : 'application/octet-stream'); r.setHeader('cache-control', 'no-store'); r.end(b) } catch (e) { console.error(String(e)); r.statusCode = 500; r.end(String(e)) }
@@ -32,6 +33,6 @@ const world = (): Plugin => ({
 const pages = ['index.html', 'play/index.html', 'map/index.html', 'credits/index.html'].filter(f => fs.existsSync(path.join(import.meta.dirname, f)))
 export default defineConfig({
   base: './', plugins: [world()], worker: { format: 'es' },
-  server: { port: 5317, strictPort: true, watch: { ignored: ['**/.data/**', '**/.shots/**', '**/world/**'] } },
+  server: { port: 5317, watch: { ignored: ['**/.data/**', '**/.shots/**', '**/world/**'] } },
   build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1500, reportCompressedSize: false, rollupOptions: { input: Object.fromEntries(pages.map(p => [p.replace(/\/?index\.html$/, '') || 'home', path.join(import.meta.dirname, p)])) } },
 })

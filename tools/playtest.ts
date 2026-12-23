@@ -1,10 +1,11 @@
 // Plays the game with a robot: loads, walks, runs, jumps, bumps into a wall, gets into a car, drives, gets out, opens the map.
-//   node tools/playtest.ts [--url http://localhost:5317] [--out .shots] [--q medium]
+//   node tools/playtest.ts [--url http://…] [--out .shots] [--q medium]      starts the game server itself if none is running
 //   The three parts (on foot, by car, map) run at the same time, each in its own browser page.
 import fs from 'node:fs'
 import { chromium } from 'playwright-core'
+import { gameServer } from './serve.ts'
 const args = process.argv.slice(2), opt = (k: string, d: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1] }
-const url = opt('url', 'http://localhost:5317'), out = opt('out', '.shots'), q = opt('q', 'medium'); fs.mkdirSync(out, { recursive: true })
+const server = args.includes('--url') ? null : await gameServer(), url = server?.url ?? opt('url', ''), out = opt('out', '.shots'), q = opt('q', 'medium'); fs.mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.CHROME_PATH ? undefined : 'chrome', executablePath: process.env.CHROME_PATH, headless: true, args: ['--use-angle=' + (process.platform === 'darwin' ? 'metal' : 'default'), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] })
 let failed = 0; const errors: string[] = []
 type Kit = Awaited<ReturnType<typeof open>>
@@ -46,4 +47,4 @@ const parts: Record<string, (k: Kit) => Promise<void>> = {
   },
 }
 await Promise.all(Object.entries(parts).map(async ([n, f]) => { let k: Kit | null = null; try { k = await open(n); await f(k) } catch (e) { failed++; k?.lines.push(`FAIL ${n}: stopped early  (${String(e).slice(0, 300)})`); if (!k) console.log(`FAIL ${n}: did not start  (${String(e).slice(0, 300)})`) } if (k) console.log(k.lines.join('\n')) }))
-if (errors.length) { failed++; console.log('FAIL errors in the console\n     ' + [...new Set(errors)].slice(0, 6).join('\n     ')) } await browser.close(); console.log(failed ? `${failed} checks failed` : 'all good'); process.exit(failed ? 1 : 0)
+if (errors.length) { failed++; console.log('FAIL errors in the console\n     ' + [...new Set(errors)].slice(0, 6).join('\n     ')) } await browser.close(); server?.stop(); console.log(failed ? `${failed} checks failed` : 'all good'); process.exit(failed ? 1 : 0)

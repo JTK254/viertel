@@ -3,12 +3,11 @@
 //   node tools/shot.ts out.jpg 404_5757_c4:125,40,350      the same inside a block: x, y in metres from its south-west corner, bearing[, pitch[, fov[, height]]]
 //   height: metres above sea level, or +1.7 for metres above the ground there. bearing: 0 north, 90 east. pitch: up is positive.
 //   Options: --size 1280x720  --q high|medium|low  --url http://…  --query extra=1  --software (no graphics card: slow, use with --q low)
-import { spawn } from 'node:child_process'
-import path from 'node:path'
 import { chromium, type Browser } from 'playwright-core'
 import { terrainOf } from '../kit/ground.ts'
 import { blockIdAt, blockOrigin } from '../pipeline/geo.ts'
-import { cities, ROOT, surveyOf } from './world.ts'
+import { gameServer } from './serve.ts'
+import { cities, surveyOf } from './world.ts'
 
 export type Shot = { out: string; view: string }
 export type ShotOptions = { size?: string; q?: string; url?: string; query?: string; software?: boolean; quality?: number }
@@ -27,10 +26,8 @@ async function launch(software?: boolean): Promise<Browser> {
 }
 /** Takes all pictures, three at a time. Starts the dev server if none is running, and stops it again. */
 export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: string; note: string; ok: boolean }[]> {
-  const url = o.url || 'http://localhost:5317', [W, H] = (o.size ?? '1280x720').split('x').map(Number), up = async () => { try { return (await fetch(`${url}/play/`)).ok } catch { return false } }; let server: ReturnType<typeof spawn> | null = null
-  const views = shots.map(s => ({ out: s.out, v: viewOf(s.view) }))
-  if (!o.url && !(await up())) { server = spawn(process.execPath, [path.join(ROOT, 'node_modules/vite/bin/vite.js')], { cwd: ROOT, stdio: 'ignore' }); for (let i = 0; i < 80 && !(await up()); i++) await new Promise(r => setTimeout(r, 250)) }
-  const browser = await launch(o.software).catch(e => { server?.kill(); throw e }), results: { out: string; note: string; ok: boolean }[] = []
+  const [W, H] = (o.size ?? '1280x720').split('x').map(Number), views = shots.map(s => ({ out: s.out, v: viewOf(s.view) })), { url, stop } = o.url ? { url: o.url, stop: () => {} } : await gameServer()
+  const browser = await launch(o.software).catch(e => { stop(); throw e }), results: { out: string; note: string; ok: boolean }[] = []
   const one = async ({ out, v }: { out: string; v: number[] }) => {
     const page = await browser.newPage({ viewport: { width: W, height: H } }), t0 = Date.now(), log: string[] = []; let ok = true
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|ReadPixels|swiftshader/i.test(m.text())) log.push(m.text().slice(0, 900)) }); page.on('pageerror', e => log.push(String(e.stack ?? e).slice(0, 900)))
@@ -40,7 +37,7 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: 
     const st: any = await page.evaluate('(() => { const v = window.viertel; if (!v) return null; return { calls: v.renderer.info.render.calls, mtris: +(v.renderer.info.render.triangles / 1e6).toFixed(2), errors: v.world.errors } })()').catch(() => null)
     results.push({ out, ok, note: `${out}  ${((Date.now() - t0) / 1000).toFixed(1)}s  ${st ? `${st.calls} calls, ${st.mtris} M triangles (with shadows)` : ''}${log.length ? '\n  ' + [...new Set(log)].slice(0, 8).join('\n  ') : ''}` }); await page.close()
   }
-  try { const q = [...views], n = o.software ? 1 : 3; await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let s = q.shift(); s; s = q.shift()) await one(s) })) } finally { await browser.close(); server?.kill() }
+  try { const q = [...views], n = o.software ? 1 : 3; await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let s = q.shift(); s; s = q.shift()) await one(s) })) } finally { await browser.close(); stop() }
   return results
 }
 
