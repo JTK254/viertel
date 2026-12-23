@@ -41,7 +41,8 @@ export class Car {
   update(dt: number, c: Controls) {
     this.rest += Math.min(dt, .05); const f0 = this.forward(new THREE.Vector3()); this.speed = this.v.dot(f0)
     const max = THREE.MathUtils.lerp(.60, .10, Math.min(1, Math.abs(this.speed) / 34) ** .7), drift = Math.abs(this.speed) > 4 ? Math.atan2(this.v.dot(v2.set(1, 0, 0).applyQuaternion(this.q)), Math.abs(this.speed)) : 0, want = c.steer * max + THREE.MathUtils.clamp(-drift * -.35, -.25, .25) * (Math.abs(c.steer) < .1 ? 1 : 0), rate = (Math.abs(want) < Math.abs(this.steer) ? 5.5 : 3) * dt; this.steer += THREE.MathUtils.clamp(want - this.steer, -rate, rate)
-    const [e, n] = this.world.map(this.pos); if (this.world.heightAt(e, n) === null) { this.rest = 0; return } this.surface = this.world.surfaceAt(e, n)
+    const [e, n] = this.world.map(this.pos); const ground = this.world.heightAt(e, n); if (ground === null) { this.rest = 0; return } if (this.pos.y < ground - 1.2 || !Number.isFinite(this.pos.y)) this.upright() // fell through a gap: back onto the ground
+    this.surface = this.world.surfaceAt(e, n)
     while (this.rest >= H) { this.rest -= H; this.step(c) }
     this.collide(); this.loose = this.loose.filter(l => { const go = l.update(dt); if (!go) { l.dispose(); this.fleet.leave(l.car) } return go }); this.sync()
     // sound: a five-speed box somewhere between idle and red line

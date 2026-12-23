@@ -8,6 +8,8 @@ import { surfaceGeometry } from './surface.ts'
 import { windowGeometry } from './glass.ts'
 
 export type Materials = { solid: THREE.Material; over: THREE.Material; panes: THREE.Material; clear: THREE.Material; water: THREE.Material; sign: (map: THREE.Texture) => THREE.Material }
+/** ?bare in the address: every block as the survey alone gives it, without anyone's work. */
+const BARE = new URLSearchParams(location.search).has('bare')
 export type CityIndex = { id: string; name: string; seed: [number, number]; spawn: { at: [number, number]; bearing: number }; /** Square kilometres with a map picture. */ tiles: string[]; blocks: Record<string, { stage: string; title?: string; by?: string[] }> }
 type Shell = { group: THREE.Group; inst: Instances; dispose: () => void }
 export type Block = { id: string; e: number; n: number; far?: Shell; near?: Shell; busy: '' | 'far' | 'near'; bvh?: MeshBVH; /** Reach of its solid parts in scene coordinates; houses lean over block borders. */ reach?: THREE.Box3; surface?: Uint8Array; heights?: Float32Array; roads?: Done['roads']; places?: Done['places']; meta: CityIndex['blocks'][string] }
@@ -41,7 +43,7 @@ export class World {
       if (d < this.near && !b.near) want.push({ b, fine: true, k: d < 60 ? d : d + 200 }); else if (d < this.far && !b.far && !b.near) want.push({ b, fine: false, k: d + 150 })
     }
     want.sort((a, c) => a.k - c.k)
-    for (const { b, fine } of want) { const s = this.pool.reduce((a, c) => c.load < a.load ? c : a); if (s.load >= 2) break; s.load++; b.busy = fine ? 'near' : 'far'; s.w.postMessage({ id: b.id, url: this.url(b.id), fine }) }
+    for (const { b, fine } of want) { const s = this.pool.reduce((a, c) => c.load < a.load ? c : a); if (s.load >= 2) break; s.load++; b.busy = fine ? 'near' : 'far'; s.w.postMessage({ id: b.id, url: this.url(b.id), fine, bare: BARE }) }
   }
   private changed() { this.onChange.forEach(f => f()) }
   private done(r: Done & { error?: string }) {

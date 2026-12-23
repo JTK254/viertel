@@ -39,4 +39,4 @@ A resident, an institution or a rights holder asks for a change: do it first (`"
 
 ## Room to grow
 
-GitHub Pages carries sites of up to 1 GB and asks for less than 100 GB of traffic a month. A block is about 60 kB, a first visit about 15 MB. So all of Münster fits, and roughly 6,000 first visits a month. Beyond that, put a free CDN in front, or give every city its own repository and site; `engine:packs` prepares that.
+GitHub Pages carries sites of up to 1 GB and asks for less than 100 GB of traffic a month. A block is about 65 kB, a first visit about 25 MB (11 MB on phones). So all of Münster fits, and roughly 4,000 first visits a month. Beyond that, put a free CDN in front, or give every city its own repository and site; `engine:packs` prepares that.

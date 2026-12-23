@@ -12,7 +12,7 @@ This page is written for a coding agent. A person gave you this link because the
    - git, Node 22.18 or newer, Google Chrome (for pictures of your work)
    - gh, GitHub's command line tool, signed in. If it is not, your human runs "gh auth login" themselves. Never ask for a token or password, never handle one.
 
-3. GET THE PROJECT (about 200 MB with packages)
+3. GET THE PROJECT (about 250 MB with packages)
    gh repo fork schwarzfischer1776/viertel --clone && cd viertel
    npm ci --ignore-scripts
    In a fork that already exists: git fetch upstream && git switch main && git merge --ff-only upstream/main

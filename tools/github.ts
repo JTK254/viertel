@@ -31,7 +31,8 @@ export async function openIssues(): Promise<Issue[]> {
   return out.sort((a, b) => a.number - b.number)
 }
 export type Claim = { key: string; number: number; user: string; url: string; at: string }
-export const claimIn = (title: string) => /^claim: ([a-z]+:[A-Za-z0-9_/#-]+)$/.exec(title.trim())?.[1]
+export { claimIn } from '../site/claims.ts'
+import { claimIn } from '../site/claims.ts'
 /** Who holds what. Only the title counts, and of two claims on one task the older one. */
 export const claimsIn = (issues: Issue[]): Claim[] => { const seen = new Set<string>(); return issues.flatMap(i => { const key = claimIn(i.title); if (!key || seen.has(key)) return []; seen.add(key); return [{ key, number: i.number, user: i.user.login, url: i.html_url, at: i.created_at }] }) }
 /** The remote that points at the project itself: "upstream" in a fork, "origin" in a direct clone. */

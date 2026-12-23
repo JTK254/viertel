@@ -6,6 +6,7 @@ import { Grass } from './grass.ts'
 import { Fleet } from './fleet.ts'
 import { Avatar, type Who } from './avatar.ts'
 import { Game, saved } from './game.ts'
+import { blockIdAt } from '../pipeline/geo.ts'
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const q = new URLSearchParams(location.search), base = document.documentElement.dataset.base ?? '../', canvas = $<HTMLCanvasElement>('#view')
@@ -16,6 +17,7 @@ if (shot) $('#menu').hidden = true
 
 try {
   const s = await openStage(canvas, base, q.get('city') ?? 'nw/muenster', quality, say), trees = new Trees(s.world), fleet = new Fleet(s.world), grass = new Grass(s.world, s.q.grass, s.time, s.sky.dir)
+  const start = nums('at'); if (start && s.world.blocks.has(blockIdAt(start[0], start[1]))) s.index.spawn = { at: [start[0], start[1]], bearing: start[2] || 0 } // links from the map page begin where they point
   say('Growing trees'); await trees.load(s.renderer, s.layers, s.sky.dir, s.time, base, s.q.trees); fleet.load(s.layers, s.sky.uniforms, s.q.trees); s.scene.add(trees.group, fleet.group, grass.mesh)
   const api: any = (window as any).viertel = { THREE, ...s, trees, fleet, ready: false }, fwd = new THREE.Vector3()
   let full = false; s.texturesFull.then(() => { full = true })
@@ -23,7 +25,7 @@ try {
   const render = () => { s.camera.updateMatrixWorld(); s.camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); trees.update(s.camera.position); fleet.update(s.camera.position); grass.update(s.camera.position); s.sky.update(s.camera.position, fwd); s.renderer.info.reset(); s.composer.render() }
   if (shot) await still(); else await game()
 
-  /** ?shot=E,N,height,bearing,pitch,fov : fixed camera for screenshots. ?person=E,N,height,bearing,speed,who adds people. */
+  /** ?shot=E,N,height,bearing,pitch,fov : fixed camera for screenshots. &bare shows what the survey alone gives, without recipes. ?person=E,N,height,bearing,speed,who adds people. */
   async function still() {
     const cam = shot!, c = s.camera; c.position.copy(s.world.pos(cam[0], cam[1], cam[2])); c.rotation.order = 'YXZ'; c.rotation.y = -THREE.MathUtils.degToRad(cam[3]); c.rotation.x = THREE.MathUtils.degToRad(cam[4] ?? 0); if (cam[5]) { c.fov = cam[5]; c.updateProjectionMatrix() }
     for (const v of q.getAll('person')) { const [e, n, h, b, sp, w] = v.split(','), a = await new Avatar().load(base, (w || 'man') as Who); a.root.position.copy(s.world.pos(+e, +n, +h)); a.root.rotation.y = Math.PI - THREE.MathUtils.degToRad(+b); for (let i = 0; i < 60; i++) a.update(1 / 30, +sp); s.scene.add(a.root) }

@@ -26,7 +26,7 @@ Measured on a laptop, quality "Balanced", standing in the middle of Schlossplatz
 | Draw calls | under 450 with shadows |
 | Triangles | under 7 million with shadows |
 | A block | under 1.4 million triangles near, 60,000 far, built in under a second in a worker |
-| First step into the world | under 15 MB downloaded |
+| First step into the world | under 27 MB downloaded, under 12 MB in low quality |
 
 A change that costs time says how much, with numbers from before and after.
 

@@ -43,4 +43,4 @@ Everything uses UTM zone 32 (EPSG:25832), also in the east, where the offices us
 
 ## How it scales
 
-Blocks do not know each other, tasks are worked out from the folders, and no file lists all blocks. So ten or ten thousand people can work side by side without getting in each other's way. A block costs about 60 kB on the way to the player, because it is a description and not a model. Münster has 4,843 blocks; one GitHub repository and one GitHub Pages site hold that. A second big city gets its own repository with the same layout and its own site, and the game loads both. The task `engine:packs` builds that.
+Blocks do not know each other, tasks are worked out from the folders, and no file lists all blocks. So ten or ten thousand people can work side by side without getting in each other's way. A block costs about 65 kB on the way to the player, because it is a description and not a model. Münster has 4,843 blocks; one GitHub repository and one GitHub Pages site hold that. A second big city gets its own repository with the same layout and its own site, and the game loads both. The task `engine:packs` builds that.
