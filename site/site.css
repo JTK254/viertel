@@ -513,6 +513,131 @@ body.map {
 #plan.drag {
   cursor: grabbing;
 }
+#people {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(1px 1px 22px 22px);
+  pointer-events: none;
+}
+.place {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+.place.claimed {
+  box-shadow: inset 0 0 0 3px var(--blue);
+}
+.place.claimed.small {
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pulse::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--blue);
+    animation: claim 1.65s ease-in-out infinite alternate;
+  }
+  .pulse.small::before {
+    box-shadow: 0 0 0 5px var(--blue);
+  }
+}
+@keyframes claim {
+  from {
+    opacity: 0.03;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+.place button {
+  position: absolute;
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.32));
+}
+.place.roomy button {
+  left: 8px;
+  bottom: 8px;
+}
+.place.small button {
+  bottom: calc(100% + 5px);
+}
+.place.small button::before {
+  content: '';
+  position: absolute;
+  top: calc(100% - 2px);
+  left: calc(50% - 6px);
+  border: 6px solid transparent;
+  border-top: 8px solid var(--ink);
+  border-bottom: 0;
+}
+.place.claimed button::before {
+  border-top-color: var(--blue);
+}
+.avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.avatar img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.place .avatar {
+  border: 2px solid #fff;
+  outline: 1.5px solid var(--ink);
+}
+.claimed .avatar {
+  outline: 2px solid var(--blue);
+}
+.place.roomy .avatar {
+  width: 32px;
+  height: 32px;
+}
+.place .avatar + .avatar {
+  margin-left: -10px;
+}
+.place:not(.roomy) .avatar + .avatar {
+  display: none;
+}
+.place button:hover,
+.place button:focus-visible {
+  scale: 1.12;
+}
+.builders,
+.person,
+#list .busy {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.builders {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.person {
+  display: inline-flex;
+  vertical-align: middle;
+  max-width: 100%;
+  font-weight: 600;
+}
 .zoom {
   position: absolute;
   right: 16px;
@@ -556,6 +681,11 @@ body.map {
   border: 1.5px solid var(--ink);
   font-size: 14px;
   gap: 5px 9px;
+}
+.map .key small {
+  grid-column: 1 / -1;
+  color: var(--grey);
+  font-size: 13px;
 }
 aside {
   display: flex;
@@ -631,14 +761,19 @@ aside {
 #list .busy {
   color: var(--blue);
 }
-#none,
-#unknown {
+#none {
   padding: 18px;
   color: var(--grey);
 }
-#unknown {
-  padding: 12px 18px;
+#activity {
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--blue);
   border-bottom: 1.5px solid var(--line);
+}
+#activity.stale {
+  color: var(--red-deep);
 }
 #card {
   overflow: auto;
