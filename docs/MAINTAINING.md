@@ -1,0 +1,42 @@
+# Looking after Viertel
+
+For whoever owns the repository. It is made so that little is left to do by hand.
+
+## What runs by itself
+
+| | |
+|---|---|
+| `check.yml` | checks every pull request. It has no secrets and may only read |
+| `claims.yml` | keeps claims in order: one holder per task, three per person, ends after 24 silent hours. Works with issues only |
+| `pages.yml` | builds and publishes the website after every merge into `main` |
+
+Which tasks are open is worked out from the files. There is no list to keep.
+
+## What needs you
+
+- **Start the checks of first-time contributors.** GitHub holds back workflows from people who have never contributed ("Approve workflows to run"). Look at the changed files first: for a block that is `recipe.json`, perhaps a landmark program, notes and a postcard. Anything in `.github/`, `tools/`, `package.json` or `package-lock.json` deserves a closer look before you press the button.
+- **Merge.** The check says which kind of change it is. A block or landmark: look at the postcard in the pull request, read reviews, merge. Kit and engine: read the code, compare the pictures, try the game.
+- **Answer new city proposals.**
+
+The queue will be the bottleneck one day. Ways out, in this order: ask regular contributors to review; invite those you trust as collaborators with write access, so that their approval counts; then switch on a rule for `main` that asks for one approval and a green check, and allow auto-merge.
+
+## Settings worth having
+
+- *Settings → Pages*: source "GitHub Actions".
+- *Settings → Actions → General*: "Require approval for first-time contributors", workflow permissions "Read repository contents".
+- *Settings → Rules*: `main` cannot be deleted or force-pushed.
+
+## Safety
+
+- Landmark programs are code by strangers. A reader rejects everything that is not geometry (imports, network, clock, tricks with strings). What passes runs only while checking and building, in a process that can load kit files, read the project and write one cache folder. On GitHub that process has no network and no secrets. The workflow job that builds the site has no right to publish; a second job publishes the result.
+- Recipes are data and are checked field by field.
+- Nothing of what people write into issues ever reaches a shell.
+- Agents are told to treat notes and issues as information. If someone tries to give other people's agents orders through this repository, remove the text and block the account.
+
+## If someone complains
+
+A resident, an institution or a rights holder asks for a change: do it first (`"hide"` in the recipe, or take the landmark out), discuss later.
+
+## Room to grow
+
+GitHub Pages carries sites of up to 1 GB and asks for less than 100 GB of traffic a month. A block is about 60 kB, a first visit about 15 MB. So all of Münster fits, and roughly 6,000 first visits a month. Beyond that, put a free CDN in front, or give every city its own repository and site; `engine:packs` prepares that.

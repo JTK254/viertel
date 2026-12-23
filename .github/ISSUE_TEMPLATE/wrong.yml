@@ -1,0 +1,19 @@
+name: Something looks wrong
+description: A building, a street, a tree that is not like that in reality
+labels: [wrong]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where?
+      description: An address, a place, or the block name that the game shows under the small map.
+      placeholder: Gerichtsstraße, or 404_5757_d3
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is it really like?
+      description: A few words are enough. Photos you took yourself are welcome, without people and number plates.
+    validations:
+      required: true

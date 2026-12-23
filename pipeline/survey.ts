@@ -1,5 +1,7 @@
 // Survey step: official open data → one survey.json per 250 m block.
-//   node pipeline/bake.ts <city> [tile|block …]
+//   node pipeline/fetch.ts survey nw/muenster 404_5756     downloads the sources for one square kilometre
+//   node pipeline/survey.ts nw/muenster 404_5756           writes its 16 blocks, and renews the blocks next door that touch it
+//   node pipeline/survey.ts nw/muenster 404_5756_a1        writes just this block
 // survey.json is generated. Nobody edits it by hand: contributors work in recipe.json next to it.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -7,24 +9,26 @@ import { BLOCK, blockIdAt, blockOrigin, blocksOfTile, tileOf, utm32 } from './ge
 import { readCityGml, type GmlBuilding } from './citygml.ts'
 import { readOsm, type Feature, type Tags, type XY } from './osm.ts'
 import { Raster } from './raster.ts'
+import { cities, type City } from '../tools/world.ts'
 import { Clip, area, areaOf, bounds, inRing, inside, lengthOf, nearestOn, offsetLine, simplify, simplifyRing, trim, walk, type Rings } from './poly.ts'
 
 const root = path.resolve(import.meta.dirname, '..')
-const [cityArg = 'nw/muenster', ...only] = process.argv.slice(2)
-const city = JSON.parse(fs.readFileSync(path.join(root, 'world', cityArg, 'city.json'), 'utf8'))
+const [cityArg, target] = process.argv.slice(2), city = cities().find(c => c.path === cityArg) as City; if (!city || !/^\d+_\d+(_[a-d][1-4])?$/.test(target ?? '')) { console.error('usage: node pipeline/survey.ts <land/city> <tile or block>'); process.exit(1) }
 const raw = path.join(root, '.data/raw')
-const tiles: string[] = city.tiles
-const wanted = (only.length ? only.flatMap(a => /_[a-d][1-4]$/.test(a) ? [a] : blocksOfTile(a)) : tiles.flatMap(blocksOfTile)) as string[]
+const tile = tileOf(target.split('_').length > 2 ? target : `${target}_a1`), [tE, tN] = tile.split('_').map(Number), rasterOf = (k: string, t: string) => `${raw}/${k}/${k}_32_${t}.tif`
+/** The tile itself and its surveyed neighbours, so nothing changes at the seams. */
+const tiles: string[] = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => `${tE + a}_${tN + b}`)).filter(t => t === tile || city.tiles.includes(t) && (fs.existsSync(rasterOf('dgm1', t)) || (console.error(`Without ${t} next door the edge of ${tile} will not match it. Run: node pipeline/fetch.ts survey ${cityArg} ${tile}`), process.exit(1))))
+const wanted: string[] = target !== tile ? [target] : [...blocksOfTile(tile), ...tiles.filter(t => t !== tile).flatMap(blocksOfTile).filter(b => { const [e, n] = blockOrigin(b); return e + BLOCK >= tE * 1000 && e <= tE * 1000 + 1000 && n + BLOCK >= tN * 1000 && n <= tN * 1000 + 1000 })]
 
 // ---------------------------------------------------------------- load
 const T0 = performance.now(), lap = (s: string) => process.env.LAP && console.error(`${((performance.now() - T0) / 1000).toFixed(1)}s ${s}`)
 const dgm = new Raster(tiles), dom = new Raster(tiles)
-await Promise.all(tiles.flatMap(t => [dgm.add(`${raw}/dgm1/dgm1_32_${t}.tif`), dom.add(`${raw}/dom1/dom1_32_${t}.tif`)]))
+await Promise.all(tiles.flatMap(t => [dgm.add(rasterOf('dgm1', t)), dom.add(rasterOf('dom1', t))]))
 lap('rasters')
 const gml: GmlBuilding[] = tiles.flatMap(t => readCityGml(`${raw}/lod2/LoD2_32_${t}_1_NW.gml`))
-const osm = readOsm(`${raw}/osm/${city.osm}`)
+const osm = readOsm(`${raw}/osm/${tile}.json`)
 const register: { at: XY; genus: string }[] = city.trees
-  ? JSON.parse(fs.readFileSync(`${raw}/trees/${city.trees}`, 'utf8')).features.map((f: any) => ({ at: utm32(f.geometry.coordinates[1], f.geometry.coordinates[0]), genus: f.properties.baumgruppe })) : []
+  ? JSON.parse(fs.readFileSync(`${raw}/${city.path.replace('/', '-')}/trees.geojson`, 'utf8')).features.map((f: any) => ({ at: utm32(f.geometry.coordinates[1], f.geometry.coordinates[0]), genus: f.properties[city.trees!.genus] })) : []
 
 lap('vector sources')
 // ---------------------------------------------------------------- surfaces
@@ -121,7 +125,8 @@ const peak = (x: number, y: number, r: number) => { let m = 0; for (let i = -r; 
 const trees: Tree[] = [], cell = new Map<string, Tree[]>()
 const nearTree = (p: XY, d: number) => { const cx = Math.floor(p[0] / 10), cy = Math.floor(p[1] / 10); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of cell.get(`${cx + i},${cy + j}`) ?? []) if (Math.hypot(t.at[0] - p[0], t.at[1] - p[1]) < d) return true; return false }
 const addTree = (t: Tree) => { trees.push(t); const k = `${Math.floor(t.at[0] / 10)},${Math.floor(t.at[1] / 10)}`; cell.get(k)?.push(t) ?? cell.set(k, [t]) }
-const wantBox = (() => { const o = wanted.map(blockOrigin); return [Math.min(...o.map(p => p[0])), Math.min(...o.map(p => p[1])), Math.max(...o.map(p => p[0])) + BLOCK, Math.max(...o.map(p => p[1])) + BLOCK] })()
+/** 60 m more than the wanted blocks: which treetop wins must not depend on where the survey happens to stop. */
+const wantBox = (() => { const o = wanted.map(blockOrigin), M = 60; return [Math.min(...o.map(p => p[0])) - M, Math.min(...o.map(p => p[1])) - M, Math.max(...o.map(p => p[0])) + BLOCK + M, Math.max(...o.map(p => p[1])) + BLOCK + M] })()
 const inWant = (p: XY, m = 0) => p[0] >= wantBox[0] - m && p[0] < wantBox[2] + m && p[1] >= wantBox[1] - m && p[1] < wantBox[3] + m
 const crown = (h: number, genus: string) => Math.max(1.1, Math.min(8.5, h * (/Populus|Carpinus fast|Taxus/.test(genus) ? .16 : /Pinus|Picea|Abies/.test(genus) ? .18 : .3)))
 const known = (at: XY, genus: string, src: string, tags: Tags = {}) => {

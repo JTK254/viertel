@@ -1,7 +1,7 @@
 // Fürstbischöfliches Schloss, today the main building of the University of Münster (Johann Conrad Schlaun, 1767–1787).
 // Seen from the city: x runs from the south wing (−) to the north wing (+), the front looks to −y, the garden is at +y.
 // The ground plan follows the official survey to about 5 cm, heights come from the laser survey, details from photos.
-import { balustrade, band, banded, clock, column, dormer, figure, front, GOLD, hole, IRON, ironBalcony, lump, pilaster, relief, STONE, stoneWindow, vase } from '../../../../../kit/classical.ts'
+import { balustrade, band, banded, clock, column, dormer, figure, front, GOLD, hole, holeOf, IRON, ironBalcony, lump, pilaster, relief, STONE, stoneWindow, vase, wall, type Opening } from '../../../../../kit/classical.ts'
 import { landmark, Part, type Context } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, lathe, prism, sweep, tube } from '../../../../../kit/shapes.ts'
@@ -22,12 +22,8 @@ const ROOF: V2[] = [[10, 3.24], [35.4, 3.24], [35.4, -10.88], [34.35, -10.88], [
 const CURVE: V2[] = [[.12, 13.95], [-.2, 14.5], [-.44, 15.2], [-.64, 16], [-.8, 16.9], [-.92, 17.8], [-1, 18.6]]
 const inset = (z: number) => { for (let i = 0; i + 1 < CURVE.length; i++) if (z <= CURVE[i + 1][1]) { const [a, b] = [CURVE[i], CURVE[i + 1]]; return a[0] + ((b[0] - a[0]) * Math.max(0, z - a[1])) / (b[1] - a[1]) } return -1 }
 
-type Hole = { u: number; v: number; part: Part; ring: (f: Face, u: number, v: number) => V3[] }
-function wall(out: Part, a: V2, b: V2, z0: number, z1: number, p: Paint, list: Hole[], fine: boolean): Face {
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), f = new Face([a[0], a[1], 0], [(b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0])
-  out.m.face([f.at(0, z0), f.at(L, z0), f.at(L, z1), f.at(0, z1)], p, fine ? list.map(h => h.ring(f, h.u, h.v)) : []); for (const h of list) out.on(f, h.part, h.u, h.v); return f
-}
-const rect = (w: number, h: number, arch = 0) => (f: Face, u: number, v: number) => hole(f, u, v, w, h, arch)
+type Hole = Opening
+const rect = holeOf
 const ellipse = (f: Face, u: number, v: number, w: number, h: number, d = 0, n = 22): V3[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.28319; return f.at(u + (Math.cos(a) * w) / 2, v + (Math.sin(a) * h) / 2, d) })
 
 /** Round or oval window in a carved frame. Origin: its centre. */

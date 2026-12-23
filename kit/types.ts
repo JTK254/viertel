@@ -49,7 +49,7 @@ export type Look = {
   surround: 'none' | 'sill' | 'lintel' | 'frame' | 'arch' | 'keystone'; quoins: boolean; course: 'none' | 'ground' | 'all'
   cornice: 'none' | 'simple' | 'rich'; pilasters: number
   roof: Paint; eave: number; verge: number; gutter: string | null; chimneys: number; dormers: 'none' | 'shed' | 'gable' | 'flat'; skylights: number
-  parapet: number; balconies: number; shutters: string | null; blinds: number; bands: boolean
+  parapet: number; balconies: number; shutters: string | null; bands: boolean
   door: 'panel' | 'glass' | 'grand' | 'garage' | 'gate' | 'none'; doorPaint: Paint
   /** Glasshouse: the walls and roof are glazing on a thin frame of this colour. */ glazed?: string
 }
@@ -59,7 +59,9 @@ export type SideLook = DeepLook & { rows?: FacadeRow[]; doors?: { at: number; w?
 export type BuildingEdit = DeepLook & { style?: string; sides?: Partial<Record<Compass, SideLook>>; shop?: { name: string; side?: Compass }[] }
 export type Sign = { text: string; at: readonly [number, number, number]; bearing: number; w: number; h: number; kind: 'street' | 'number' | 'shop' | 'board' | 'plate' | /** letters straight on the wall */ 'letters'; fg?: string; bg?: string }
 export type Recipe = {
-  title: string; stage: Stage; by?: string[]; about?: string
+  title: string; stage: Stage; /** GitHub names, first builder first. */ by?: string[]; about?: string
+  /** Where the block's postcard is taken from: x, y, compass bearing, then if needed pitch, field of view, eye height. */
+  view?: [number, number, number, number?, number?, number?]
   buildings?: Record<string, BuildingEdit>
   hide?: string[]
   /** New surfaces, painted over the survey in this order. */
@@ -74,6 +76,7 @@ export type Recipe = {
   /** Changes surveyed hedges, walls and fences that pass within `r` metres of `at`; h 0 removes them. */
   lineEdits?: { at: [number, number]; r: number; k?: string; h?: number; w?: number; look?: 'brick' | 'stone' }[]
   cars?: [number, number, number][]; noCars?: [number, number, number][]
+  /** Like Sign, but the height is above the ground at that spot. */
   signs?: Sign[]
   /** Hand-modelled buildings: a file in this block's landmarks folder, and the surveyed buildings it stands in for. */
   landmarks?: { src: string; replaces?: string[] }[]

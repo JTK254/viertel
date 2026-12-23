@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Take a task
+    url: https://schwarzfischer1776.github.io/viertel/map/
+    about: Tasks are taken on the map or with "node tools/desk.ts claim", not by hand here.

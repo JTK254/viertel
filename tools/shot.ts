@@ -1,30 +1,52 @@
 // Takes pictures of the game with a headless browser, so an agent can look at its own work.
-//   node tools/shot.ts out.jpg E,N,height,bearing[,pitch[,fov]] [out2.jpg …]   (height: metres above sea level, or +m above ground)
-//   Options: --size 1280x720  --q high|medium|low  --url http://…  --query extra=1
+//   node tools/shot.ts out.jpg E,N,height,bearing[,pitch[,fov]] [out2.jpg …]
+//   node tools/shot.ts out.jpg 404_5757_c4:125,40,350      the same inside a block: x, y in metres from its south-west corner, bearing[, pitch[, fov[, height]]]
+//   height: metres above sea level, or +1.7 for metres above the ground there. bearing: 0 north, 90 east. pitch: up is positive.
+//   Options: --size 1280x720  --q high|medium|low  --url http://…  --query extra=1  --software (no graphics card: slow, use with --q low)
 import { spawn } from 'node:child_process'
 import path from 'node:path'
-import { chromium } from 'playwright-core'
+import { chromium, type Browser } from 'playwright-core'
 import { terrainOf } from '../kit/ground.ts'
 import { blockIdAt, blockOrigin } from '../pipeline/geo.ts'
 import { cities, ROOT, surveyOf } from './world.ts'
 
-const args = process.argv.slice(2), opt = (k: string, d: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args.splice(i, 2)[1] }
-const [W, H] = opt('size', '1280x720').split('x').map(Number), quality = opt('q', 'high'), extra = opt('query', ''), given = opt('url', ''), url = given || 'http://localhost:5317'
-const up = async () => { try { return (await fetch(`${url}/play/`)).ok } catch { return false } }
-let server: ReturnType<typeof spawn> | null = null
-if (!given && !(await up())) { server = spawn(process.execPath, [path.join(ROOT, 'node_modules/vite/bin/vite.js')], { cwd: ROOT, stdio: 'ignore' }); for (let i = 0; i < 60 && !(await up()); i++) await new Promise(r => setTimeout(r, 250)) }
-const browser = await chromium.launch({ channel: process.env.CHROME_PATH ? undefined : 'chrome', executablePath: process.env.CHROME_PATH, headless: true, args: ['--use-angle=' + (process.platform === 'darwin' ? 'metal' : 'default'), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] })
-let bad = 0
-try {
-  for (let i = 0; i + 1 < args.length; i += 2) {
-    const [out, view] = [args[i], args[i + 1]], v = view.split(','), page = await browser.newPage({ viewport: { width: W, height: H } }), t0 = Date.now(), log: string[] = []
-    if (v[2]?.startsWith('+')) { const id = blockIdAt(+v[0], +v[1]), [e, n] = blockOrigin(id), c = cities().find(c => { try { return !!surveyOf(c.path, id) } catch { return false } }); v[2] = String((c ? terrainOf(surveyOf(c.path, id)).at(+v[0] - e, +v[1] - n) : 60) + +v[2]) }
-    page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|ReadPixels/.test(m.text())) log.push(m.text().slice(0, 900)) }); page.on('pageerror', e => log.push(String(e.stack ?? e).slice(0, 900)))
-    await page.goto(`${url}/play/?shot=${v.join(',')}&q=${quality}${extra ? '&' + extra : ''}`)
-    try { await page.waitForFunction('window.viertel && window.viertel.ready', null, { timeout: 60000 }) } catch { log.push('timed out before everything was loaded'); bad = 1 }
-    await page.screenshot({ path: out, type: /\.jpe?g$/.test(out) ? 'jpeg' : 'png', ...(/\.jpe?g$/.test(out) ? { quality: 88 } : {}) })
+export type Shot = { out: string; view: string }
+export type ShotOptions = { size?: string; q?: string; url?: string; query?: string; software?: boolean; quality?: number }
+/** Turns a view as a person writes it into E, N, height, bearing, pitch, fov. */
+export function viewOf(view: string): number[] {
+  const m = /^(\d+_\d+_[a-d][1-4]):(.+)$/.exec(view); let v: string[]
+  if (m) { const [e, n] = blockOrigin(m[1]), [x, y, b, p, f, h] = m[2].split(','); v = [String(e + +x), String(n + +y), `+${h ?? 1.7}`, b ?? '0', p || '0', f || '60'] } else v = view.split(',')
+  const id = blockIdAt(+v[0], +v[1]), [e, n] = blockOrigin(id), c = cities().find(c => surveyOf(c.path, id)); if (!c) throw new Error(`${view} looks from block ${id}, which is not surveyed`)
+  if (v[2]?.startsWith('+')) v[2] = String(terrainOf(surveyOf(c.path, id)).at(+v[0] - e, +v[1] - n) + +v[2]); const out = v.map(Number); if (out.length < 4 || out.some(q => !Number.isFinite(q))) throw new Error(`"${view}" is not a view, expected E,N,height,bearing[,pitch[,fov]] or <block>:x,y,bearing[,pitch[,fov[,height]]]`); return out
+}
+async function launch(software?: boolean): Promise<Browser> {
+  const args = software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : [`--use-angle=${process.platform === 'darwin' ? 'metal' : 'default'}`, '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader']
+  const tries = process.env.CHROME_PATH ? [{ executablePath: process.env.CHROME_PATH }] : [{ channel: 'chrome' }, { channel: 'msedge' }, { channel: 'chromium' }, {}]; let last: unknown
+  for (const t of tries) try { return await chromium.launch({ ...t, headless: true, args }) } catch (e) { last = e }
+  throw new Error(`No browser found. Install Google Chrome, or run "npx playwright-core install chromium", or set CHROME_PATH. (${String((last as Error)?.message).split('\n')[0]})`)
+}
+/** Takes all pictures, three at a time. Starts the dev server if none is running, and stops it again. */
+export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: string; note: string; ok: boolean }[]> {
+  const url = o.url || 'http://localhost:5317', [W, H] = (o.size ?? '1280x720').split('x').map(Number), up = async () => { try { return (await fetch(`${url}/play/`)).ok } catch { return false } }; let server: ReturnType<typeof spawn> | null = null
+  const views = shots.map(s => ({ out: s.out, v: viewOf(s.view) }))
+  if (!o.url && !(await up())) { server = spawn(process.execPath, [path.join(ROOT, 'node_modules/vite/bin/vite.js')], { cwd: ROOT, stdio: 'ignore' }); for (let i = 0; i < 80 && !(await up()); i++) await new Promise(r => setTimeout(r, 250)) }
+  const browser = await launch(o.software).catch(e => { server?.kill(); throw e }), results: { out: string; note: string; ok: boolean }[] = []
+  const one = async ({ out, v }: { out: string; v: number[] }) => {
+    const page = await browser.newPage({ viewport: { width: W, height: H } }), t0 = Date.now(), log: string[] = []; let ok = true
+    page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|ReadPixels|swiftshader/i.test(m.text())) log.push(m.text().slice(0, 900)) }); page.on('pageerror', e => log.push(String(e.stack ?? e).slice(0, 900)))
+    await page.goto(`${url}/play/?shot=${v.join(',')}&q=${o.q ?? 'high'}${o.query ? '&' + o.query : ''}`)
+    try { await page.waitForFunction('window.viertel && window.viertel.ready', null, { timeout: o.software ? 240000 : 60000 }) } catch { log.push('timed out before everything was loaded'); ok = false }
+    const jpg = /\.jpe?g$/.test(out); await page.screenshot({ path: out, type: jpg ? 'jpeg' : 'png', ...(jpg ? { quality: o.quality ?? 88 } : {}), timeout: 120000 })
     const st: any = await page.evaluate('(() => { const v = window.viertel; if (!v) return null; return { calls: v.renderer.info.render.calls, mtris: +(v.renderer.info.render.triangles / 1e6).toFixed(2), errors: v.world.errors } })()').catch(() => null)
-    console.log(`${out}  ${((Date.now() - t0) / 1000).toFixed(1)}s  ${st ? `${st.calls} calls, ${st.mtris} M triangles (with shadows)` : ''}${log.length ? '\n  ' + [...new Set(log)].slice(0, 8).join('\n  ') : ''}`); await page.close()
+    results.push({ out, ok, note: `${out}  ${((Date.now() - t0) / 1000).toFixed(1)}s  ${st ? `${st.calls} calls, ${st.mtris} M triangles (with shadows)` : ''}${log.length ? '\n  ' + [...new Set(log)].slice(0, 8).join('\n  ') : ''}` }); await page.close()
   }
-} finally { await browser.close(); server?.kill() }
-process.exit(bad)
+  try { const q = [...views], n = o.software ? 1 : 3; await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let s = q.shift(); s; s = q.shift()) await one(s) })) } finally { await browser.close(); server?.kill() }
+  return results
+}
+
+if (import.meta.filename === process.argv[1]) {
+  const args = process.argv.slice(2), opt = (k: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? undefined : args.splice(i, 2)[1] }, flag = (k: string) => { const i = args.indexOf(`--${k}`); if (i >= 0) args.splice(i, 1); return i >= 0 }
+  const o: ShotOptions = { size: opt('size'), q: opt('q'), url: opt('url'), query: opt('query'), software: flag('software') }, shots: Shot[] = []; for (let i = 0; i + 1 < args.length; i += 2) shots.push({ out: args[i], view: args[i + 1] })
+  if (!shots.length) { console.log('usage: node tools/shot.ts out.jpg <view> [out2.jpg <view> …]   view: E,N,height,bearing[,pitch[,fov]] or 404_5757_c4:x,y,bearing[,pitch[,fov[,height]]]'); process.exit(1) }
+  try { const r = await shoot(shots, o); for (const s of r) console.log(s.note); process.exit(r.every(s => s.ok) ? 0 : 1) } catch (e) { console.error((e as Error).message); process.exit(1) }
+}

@@ -1,0 +1,57 @@
+# Viertel
+
+**Germany as a 3D world you can walk and drive through, built block by block by people and their coding agents.** The first city is Münster, starting at the Schloss.
+
+![The Schloss in Münster, seen across its forecourt](docs/schloss.jpg)
+
+**[Play](https://schwarzfischer1776.github.io/viertel/play/)** in the browser, nothing to install · **[Map](https://schwarzfischer1776.github.io/viertel/map/)** of all blocks and open tasks
+
+Walk around, take any car, open the map, go anywhere. No missions, no points: the city is the game.
+
+## Point your agent at it
+
+Open Claude Code (or any other coding agent) in an empty folder and paste:
+
+```
+Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.
+```
+
+It asks you how much it may spend, takes an open task in your name, builds, checks its own pictures and opens a pull request from your GitHub account. You can pick the task yourself on the [map](https://schwarzfischer1776.github.io/viertel/map/).
+
+No agent? Tell us what looks wrong in [an issue](https://github.com/schwarzfischer1776/viertel/issues/new/choose). People who know their street are what this needs most.
+
+## How it works
+
+The city is cut into **blocks** of 250 × 250 m, a quarter of a kilometre: that, and the German word for neighbourhood, is the name. Münster has 4,843 of them in 45 districts.
+
+1. **The survey.** Official open data already knows every building's true shape, the terrain, the streets and the trees. A pipeline turns one square kilometre of it into 16 blocks. From that moment you can walk and drive there.
+2. **The recipe.** A contributor looks at photos and the aerial picture and writes down what the data does not know: brick or plaster, 1905 or 1965, lawn or cobbles, hedges, benches. One JSON file per block.
+3. **Landmarks.** Churches, town halls and palaces are small programs that build the real thing out of shapes.
+
+The geometry grows in the player's browser, so a block is a download of about 60 kB instead of many megabytes. Blocks do not know each other and no list has to be kept: open tasks are worked out from the files. That is how it gets from one square to a city, and from a city to a Land.
+
+| Now | |
+|---|---|
+| Surveyed | 2 × 2 km around the Schloss, the old town and the Kreuzviertel: 64 blocks |
+| Built by hand | the Schloss and its surroundings |
+| Open | everything else: see the [map](https://schwarzfischer1776.github.io/viertel/map/) |
+
+## Run it yourself
+
+Node 22.18 or newer.
+
+```
+git clone https://github.com/schwarzfischer1776/viertel && cd viertel
+npm ci --ignore-scripts
+npm run dev            # http://localhost:5317/play/
+```
+
+## Read more
+
+[AGENTS.md](AGENTS.md) how to work here · [spec/BLOCK.md](spec/BLOCK.md) building a block · [spec/RECIPE.md](spec/RECIPE.md) every field · [spec/LANDMARK.md](spec/LANDMARK.md) · [spec/SURVEY.md](spec/SURVEY.md) new ground, new cities · [spec/ENGINE.md](spec/ENGINE.md) · [spec/RULES.md](spec/RULES.md) what we may use · [docs/MAINTAINING.md](docs/MAINTAINING.md)
+
+## Thanks
+
+To Felix Rieseberg for [Ruhrside](https://ruhrside.com), the game about Mülheim an der Ruhr that showed what is possible; Viertel shares the idea, not the code. To Geobasis NRW, the City of Münster and everyone at OpenStreetMap for data that is really open. To Poly Haven for materials and the sky, to Microsoft Rocketbox for the people.
+
+Code: MIT. World data: ODbL 1.0. Details and sources: [LICENSES.md](LICENSES.md).

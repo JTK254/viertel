@@ -1,0 +1,23 @@
+name: A new city
+description: Propose the next city and say who will look after it
+labels: [city]
+body:
+  - type: input
+    id: city
+    attributes:
+      label: Which city, in which Land?
+    validations:
+      required: true
+  - type: input
+    id: seed
+    attributes:
+      label: Where should it begin?
+      description: The square or building everyone there knows.
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who knows the place and will review the first blocks?
+    validations:
+      required: true

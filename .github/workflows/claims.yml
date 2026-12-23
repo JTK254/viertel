@@ -1,0 +1,29 @@
+name: claims
+on:
+  issues:
+    types: [opened, reopened, edited]
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+concurrency:
+  group: claims
+jobs:
+  claims:
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'claim:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Keep claims in order
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/claims.ts

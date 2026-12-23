@@ -5,13 +5,32 @@
   "type": "module",
   "description": "Germany, rebuilt block by block by people and their agents. First city: Münster.",
   "license": "MIT",
+  "repository": "github:schwarzfischer1776/viertel",
+  "homepage": "https://schwarzfischer1776.github.io/viertel/",
   "engines": {
-    "node": ">=22.6"
+    "node": ">=22.18"
   },
-  "scripts": {},
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "desk": "node tools/desk.ts",
+    "check": "node tools/check.ts",
+    "types": "tsc --noEmit -p .",
+    "test": "node --test \"tests/*.test.ts\"",
+    "play-test": "node tools/playtest.ts"
+  },
+  "dependencies": {
+    "@kninnug/constrainautor": "^4.1.0",
+    "delaunator": "^5.1.0",
+    "earcut": "^3.3.0",
+    "n8ao": "2.1",
+    "postprocessing": "6.39",
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.1"
+  },
   "devDependencies": {
     "@fontsource/archivo": "^5.3.1",
-    "@fontsource/bebas-neue": "^5.3.1",
     "@types/earcut": "^3.0.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
@@ -23,14 +42,5 @@
     "sharp": "^0.35.6",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
-  },
-  "dependencies": {
-    "@kninnug/constrainautor": "^4.1.0",
-    "delaunator": "^5.1.0",
-    "earcut": "^3.3.0",
-    "n8ao": "2.1",
-    "postprocessing": "6.39",
-    "three": "^0.187.0",
-    "three-mesh-bvh": "^0.10.1"
   }
 }

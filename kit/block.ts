@@ -42,7 +42,7 @@ export function siteOf(s: Survey, t: Terrain, hide: Set<string>): Site { return 
 
 /** `parts` are the finished landmarks of the block, already placed in block metres. */
 export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts: Part[] = []): BlockOut {
-  const t0 = performance.now(), hide = new Set([...(r?.hide ?? []), ...(r?.landmarks ?? []).flatMap(l => l.replaces ?? [])]), t = terrainOf(s), m = new Mesh(), over = new Mesh(), hit = new Mesh(), clear = new Mesh(), panes = new Panes(), signs: Sign[] = [...(r?.signs ?? [])]
+  const t0 = performance.now(), hide = new Set([...(r?.hide ?? []), ...(r?.landmarks ?? []).flatMap(l => l.replaces ?? [])]), t = terrainOf(s), m = new Mesh(), over = new Mesh(), hit = new Mesh(), clear = new Mesh(), panes = new Panes(), signs: Sign[] = (r?.signs ?? []).map(q => ({ ...q, at: [q.at[0], q.at[1], t.at(q.at[0], q.at[1]) + q.at[2]] as const }))
   const g = buildGround(s, r, t, m, over, fine), site = siteOf(s, t, hide); site.ground = g.z
   const out: Out = { fine, m, panes, clear, hit, signs, plants: [] }
   for (const b of s.buildings) if (!hide.has(b.id)) try { building(b, r?.buildings?.[b.id], site, out) } catch (e) { throw new Error(`block ${s.id}, building ${b.id}: ${(e as Error).message}`) }

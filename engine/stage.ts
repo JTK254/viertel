@@ -19,7 +19,7 @@ export async function openStage(canvas: HTMLCanvasElement, base: string, city: s
   const [index, tex] = await Promise.all([fetch(`${base}data/${city}/index.json`).then(r => { if (!r.ok) throw new Error(`city index: ${r.status}`); return r.json() as Promise<CityIndex> }), loadLayers(renderer, base, q.full), sky.load(renderer, base, 128)])
   ;(scene.fog as THREE.FogExp2).color.copy(sky.uniforms.skyAmbient.value).multiply(new THREE.Color(.30, .33, .36))
   const layers: Layers = tex.layers, mats: Materials = { solid: surfaceMaterial(layers), over: surfaceMaterial(layers, { decal: true }), panes: windowMaterial(sky.uniforms), clear: clearGlass(sky.uniforms), water: waterMaterial(sky.uniforms, time), sign: map => new THREE.MeshStandardMaterial({ map, roughness: .55, side: THREE.DoubleSide, alphaTest: .4 }) }
-  const world = new World(index, index.seed, mats, id => new URL(`${base}data/${city}/${id}.json`, location.href).href); world.near = q.near; scene.add(world.root)
+  const world = new World(index, index.seed, mats, id => new URL(`${base}data/${city}/${id}.bin`, location.href).href); world.near = q.near; scene.add(world.root)
   let composer = makeComposer(renderer, scene, camera, quality); composer.setSize(innerWidth, innerHeight, false)
   const resize = () => { renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }; addEventListener('resize', resize)
   return { renderer, scene, camera, sky, world, layers, mats, time, index, quality, q, texturesFull: tex.full, get composer() { return composer }, resize }

@@ -3,7 +3,7 @@
 import { opening } from './building.ts'
 import { Part } from './landmark.ts'
 import { add, cross, dot, Mesh, sub, unit, type Paint, type V2, type V3 } from './mesh.ts'
-import { box, Face, lathe, random, sweep, tube } from './shapes.ts'
+import { box, Face, lathe, random, sweep, tube, mitres } from './shapes.ts'
 import type { WindowLook } from './types.ts'
 
 export const STONE: Paint = { mat: 'stone', tint: '#c5b390' }, IRON: Paint = { mat: 'paint', tint: '#1d2022' }, GOLD: Paint = { mat: 'metal', tint: '#e0a92f' }
@@ -32,6 +32,20 @@ export function stoneWindow(o: StoneWindow, fine: boolean): Part {
   if (o.apron) f.block(m, -w / 2 - e, -o.apron, w / 2 + e, -.13, 0, d - .01, trim)
   if (o.key) { const y = h - .05, k = (z: number, W: number, D: number) => [f.at(-W, z, D), f.at(W, z, D), f.at(W, z, 0), f.at(-W, z, 0)] as V3[], [a, b] = [k(y, .1, .13), k(y + .48, .16, .2)]; m.paint(trim); m.face([a[0], a[1], b[1], b[0]]); m.face([a[1], a[2], b[2], b[1]]); m.face([a[3], a[0], b[0], b[3]]); m.face([b[0], b[1], b[2], b[3]]); m.face([a[3], a[2], a[1], a[0]]) }
   return p
+}
+
+/** Something set into a wall: `part` hangs at u, v; `ring` is the hole it needs. */
+export type Opening = { u: number; v: number; part: Part; ring: (f: Face, u: number, v: number) => V3[] }
+export const holeOf = (w: number, h: number, arch = 0) => (f: Face, u: number, v: number) => hole(f, u, v, w, h, arch)
+/** Flat wall from a to b (outside on the right, so counter-clockwise round the house) with everything that is set into it. */
+export function wall(out: Part, a: V2, b: V2, z0: number, z1: number, p: Paint, list: Opening[], fine: boolean): Face {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), f = new Face([a[0], a[1], 0], [(b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0])
+  out.m.face([f.at(0, z0), f.at(L, z0), f.at(L, z1), f.at(0, z1)], p, fine ? list.map(h => h.ring(f, h.u, h.v)) : []); for (const h of list) out.on(f, h.part, h.u, h.v); return f
+}
+/** Moulding that follows a line drawn on a wall, for arched cornices and curved gables. The line runs to the right in u, v; the profile lists [out of the wall, above the line], from bottom to top. */
+export function mould(m: Mesh, f: Face, line: readonly V2[], profile: readonly V2[], p?: Paint) {
+  if (p) m.paint(p); const o = mitres(line, false), at = (i: number, k: number) => f.at(line[i][0] - o[i][0] * profile[k][1], line[i][1] - o[i][1] * profile[k][1], profile[k][0])
+  for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k + 1 < profile.length; k++) m.face([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)])
 }
 
 /** Horizontal courses with sunk joints, the usual ground floor of a palace. */

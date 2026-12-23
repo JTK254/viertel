@@ -5,8 +5,18 @@
   "ags": "05515000",
   "crs": "EPSG:25832",
   "seed": [404790, 5757897],
-  "spawn": { "at": [404800, 5757897], "bearing": 266 },
-  "tiles": ["404_5757", "404_5758", "405_5757", "405_5758"],
-  "osm": "muenster-core.json",
-  "trees": "muenster-baumkataster.geojson"
+  "spawn": {
+    "at": [404800, 5757897],
+    "bearing": 266
+  },
+  "trees": {
+    "url": "https://geo.stadt-muenster.de/mapserv/odgruen_serv?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=Baeume&OUTPUTFORMAT=geojson",
+    "genus": "baumgruppe"
+  },
+  "districts": {
+    "url": "https://opendata.stadt-muenster.de/sites/default/files/stadtteile-statistische-bezirke-muenster.geojson",
+    "name": "NAME_STATI",
+    "group": "STADTBEZIR",
+    "source": "Stadt Münster, Statistische Bezirke, dl-de/by-2-0"
+  }
 }

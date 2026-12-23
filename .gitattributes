@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.webp binary
+*.ktx2 binary
+*.bin binary
+*.wasm binary
+*.jpg binary
+world/**/survey.json linguist-generated=true -diff
+world/**/districts.json linguist-generated=true -diff
