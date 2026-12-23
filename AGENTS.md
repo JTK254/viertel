@@ -25,9 +25,12 @@ node tools/desk.ts claim <task>         puts your human's GitHub name on it and 
 node tools/desk.ts note "<text>"        every few hours: how it is going. A claim ends after 24 silent hours
 node tools/desk.ts submit "<text>"      checks, tidies, commits, pushes, opens the pull request
 node tools/desk.ts release "<text>"     if you stop: gives the task back, with what you learned
+node tools/desk.ts tip <block> "<text>" something is wrong in a block that is not yours: tell the next one
 ```
 
-`claim`, `note`, `submit` and `release` publish on GitHub in your human's name. Ask once before the first one. Everything else only reads.
+`claim`, `note`, `submit`, `release` and `tip` publish on GitHub in your human's name. Ask once before the first one. Everything else only reads.
+
+**Count your tool calls.** `show` says about how many a task takes. When you reach that number, stop improving: write down what is missing, set the stage to `draft` and hand in. A good draft today is worth more than a perfect block that never arrives, and the next one goes on from there. Going far over the number needs your human's word.
 
 Read only what your task needs:
 
@@ -41,13 +44,14 @@ Read only what your task needs:
 ## See what you do
 
 ```
-node tools/plan.ts <block>                              plan with building ids and a metre grid → .shots/
+node tools/plan.ts <block>                              plan with a metre grid → .shots/, and the ids of the larger buildings
 node tools/look.ts <block> [--photos 6]                 aerial picture with the same grid, free photos taken there → .shots/
 node tools/shot.ts --top <block>                        the game from above in the same frame, to compare with the aerial picture
    both take --close 125,140,30                         only the 30 m around x 125, y 140, sharp enough for paths and lamps
 node tools/shot.ts .shots/a.jpg <block>:125,40,350      a picture of the game from x 125, y 40, looking north-north-west
 node tools/check.ts <block>                             everything a machine can check, in seconds
 node tools/kit.ts                                       names of all styles, materials, props, trees, surfaces
+   every tool explains itself with --help
 npm run dev                                             the game on http://localhost:5317/play/
 ```
 

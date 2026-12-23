@@ -55,13 +55,13 @@ Everything that appears more than once is a `Part` of its own: a window, a capit
 
 ## Getting it right
 
-1. **Outline from the survey.** The footprint, eaves and ridge heights are in `survey.json` to a few centimetres. Print the building's `foot`, `h`, `z` and turn them into your own coordinates. This is the most important step: a landmark with the right outline is half done.
+1. **Outline from the survey.** The footprint, eaves and ridge heights are in `survey.json` to a few centimetres. Print the building's `foot`, `h`, `z` and turn them into your own coordinates. `h` counts from `z`, the lowest corner of the building; your z = 0 is the ground at `at`, usually a little higher. `node tools/landmark.ts <block>/<name>` prints both, so you see how far apart they are. This is the most important step: a landmark with the right outline is half done.
 2. **Proportions from photos.** Count axes and storeys; measure windows against the known width of the wall.
 3. **Big before small.** Walls, roof, tower first, then a picture; then windows, cornices, doors; ornaments last.
 4. **The far version.** `fine` is false for the version seen from more than about 200 m. Same outline and colours, no openings, simple roofs. Under 8,000 triangles, better 3,000. Skylines are made of these.
 5. **Look from all sides**, near and far, from the ground and from above:
    ```
-   node tools/landmark.ts nw/muenster/<block>/<name>
+   node tools/landmark.ts <block>/<name>
    node tools/shot.ts .shots/n.jpg <block>:x,y,0 .shots/e.jpg <block>:x,y,90 .shots/up.jpg <block>:x,y,180,-25,60,60
    ```
 

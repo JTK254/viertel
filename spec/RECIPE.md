@@ -36,7 +36,7 @@ Everything is optional except `title` and `stage`. Lengths in metres, x east and
 | `door` | `panel`, `glass`, `grand`, `garage`, `gate`, `none` |
 | `glazed` | frame colour; turns the whole building into a glasshouse |
 | `shop` | `[{ "name": "Kaffee am Tor" }]` replaces invented shop names, from left to right |
-| `sides` | the same fields for one side of the building only: `"sides": { "S": { … } }` with `N NE E SE S SW W NW` |
+| `sides` | the same fields for one side only: `"sides": { "S": { … } }` with `N NE E SE S SW W NW`. That means every wall that looks this way, also the short ones of a projecting middle. For one single wall, name a point on it instead: `"sides": { "44.5,12": { … } }` |
 
 A window: `w`, `h` opening; `sill` its height over the floor; `sashes` side by side; `transom` where a cross bar splits off the top (0.7 = at 70 %, 0 = none); `bars` `[columns, rows]` in each sash; `frame` colour, `fw` frame width; `deep` how far it sits back; `arch` rise of the arch (0 straight, half the width = round); `room` behind it: `home`, `office`, `shop`, `hall`, `dark`.
 
@@ -49,7 +49,7 @@ A side can also list its openings exactly. That switches off the automatic windo
 } } }
 ```
 
-`z` is the lower edge above the ground floor; `n` openings are spread evenly between `from` and `to`, or `at` names each axis. Distances run from the left corner, seen from outside.
+`z` is the lower edge above the ground floor; `n` openings are spread evenly between `from` and `to`, or `at` names each axis. Distances run from the left corner of that wall, seen from outside, and every wall that looks this way gets the same rows. An opening needs 0.15 m of wall at both sides and 0.25 m above; one that does not fit is left out, and `node tools/check.ts <block>` tells you where.
 
 `"hide": ["<id>"]` removes a building, for example one that has been torn down.
 
@@ -58,10 +58,11 @@ A side can also list its openings exactly. That switches off the automatic windo
 | Field | |
 |---|---|
 | `paint` | `[{ "s": "grass", "r": "green", "p": [[10, 10], [40, 10], [40, 30]], "holes": [] }]` lays a new surface on top. With `"under": true` it lies below everything surveyed and only fills gaps. `"tint": "#7a756c"` changes the colour, for a gutter of paler stones or an old red path |
+| `beds` | `[{ "of": "flowers", "p": [[60, 40], [66, 40], [66, 43], [60, 43]] }, { "of": "grasses", "at": [72, 41, 1.8], "h": 1.2 }]` plants a bed and puts soil under it. `of`: `flowers`, `grasses`, `leaves` (big ones), `cover` (low), `heather`, `shrubs`, `mixed`. `h` is the height of the plants, `"tint"` one colour for all blossoms, `"labels": true` adds little name plates |
 | `repaint` | `[[x, y, "sett"]]` the surveyed area under this point is really made of something else |
 | `marks` | `[{ "k": "zebra", "w": 3, "p": [[10, 10], [18, 10]] }]` road markings: `dash`, `solid`, `zebra`, `furt` (cycle crossing), `stop`, `bay` (parking) |
 
-Surfaces `s`: `node tools/kit.ts surfaces`. Role `r`: `road`, `lane`, `walk`, `path`, `green`, `yard`, `water`. Roads lie one kerb lower than pavements.
+Surfaces `s`: `node tools/kit.ts surfaces`. Role `r`: `road`, `lane`, `walk`, `path`, `green`, `yard`, `water`. Roads lie one kerb lower than pavements. A pond is a `paint` with `"s": "water", "r": "water"`; it finds its own level, a hand below the lowest point of its edge.
 
 ## What stands on it
 

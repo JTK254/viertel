@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 import { shoot, type ShotOptions } from './shot.ts'
-import { cities, recipeOf, ROOT, surveyOf } from './world.ts'
+import { cities, help, recipeOf, ROOT, surveyOf } from './world.ts'
 
 export const POSTCARD = { w: 960, h: 600, kb: 110 }
 /** Without a chosen view: from the longest named street in the block, along it. */
@@ -20,6 +20,7 @@ export async function postcard(city: string, block: string, o: ShotOptions = {})
   fs.writeFileSync(file, b); fs.rmSync(path.dirname(tmp), { recursive: true }); return { file, kb: b.length / 1024, note: r.note }
 }
 if (import.meta.filename === process.argv[1]) {
+  help(import.meta.filename)
   const software = process.argv.includes('--software'), blocks = process.argv.slice(2).filter(a => !a.startsWith('--')); if (!blocks.length) { console.log('usage: node tools/postcard.ts <block>'); process.exit(1) }
   for (const b of blocks) { const c = cities().find(c => surveyOf(c.path, b)); if (!c) { console.error(`There is no surveyed block ${b}.`); process.exit(1) } try { const p = await postcard(c.path, b, software ? { software, q: 'low' } : {}); console.log(`${path.relative(ROOT, p.file)}  ${p.kb.toFixed(0)} kB. Look at it before you hand it in.`) } catch (e) { console.error((e as Error).message); process.exit(1) } }
 }

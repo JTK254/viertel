@@ -10,17 +10,18 @@ import { blockDirs, cities, districtsOf, recipeOf, ROOT, surveyOf, type City } f
 export type Kind = 'block' | 'landmark' | 'survey' | 'kit' | 'engine'
 export type Size = 'S' | 'M' | 'L'
 export type Task = { key: string; kind: Kind; size: Size; title: string; text: string; city?: string; block?: string; /** Metres from the place the city grows from. */ far: number }
-/** Whole tokens an agent will probably use for a task of this size, reading included. Guesses until enough pull requests have told us. */
-export const TOKENS: Record<Size, string> = { S: 'up to 150k tokens', M: '150k to 400k tokens', L: '400k tokens and more' }
+/** What a task of this size will probably cost: tokens read for the first time and written, not what the cache reads again. From few examples so far. */
+export const TOKENS: Record<Size, string> = { S: 'about 60 tool calls, 250k tokens', M: 'about 150 tool calls, 600k tokens', L: '250 tool calls and more, a million tokens' }
 export const KINDS: Record<Kind, string> = { block: 'Build a 250 m block', landmark: 'Model one important building', survey: 'Add a new square kilometre from open data', kit: 'Give every city new parts', engine: 'Improve the game itself' }
 
-const area = (r: number[]) => { let a = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; a += r[i] * r[j + 1] - r[j] * r[i + 1] } return Math.abs(a) / 2e4 }
+export const area = (r: number[]) => { let a = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; a += r[i] * r[j + 1] - r[j] * r[i + 1] } return Math.abs(a) / 2e4 }
 export function describe(city: string, block: string) {
-  const s = surveyOf(city, block), groups = new Map<string, number>(), streets = new Map<string, number>(); for (const b of s.buildings) if (b.h > 450) groups.set(b.parent ?? b.id, (groups.get(b.parent ?? b.id) ?? 0) + area(b.foot[0]))
+  const s = surveyOf(city, block), groups = new Map<string, { id: string; name?: string; m2: number; h: number; x: number; y: number }>(), streets = new Map<string, number>(); for (const b of s.buildings) if (b.h > 450) { const k = b.parent ?? b.id, a = area(b.foot[0]), g = groups.get(k), r = b.foot[0], at = (i: number) => { let v = 0; for (; i < r.length; i += 2) v += r[i]; return Math.round(v / r.length / 50) }; if (!g) groups.set(k, { id: b.id, name: b.name, m2: a, h: b.h / 100, x: at(0), y: at(1) }); else { g.m2 += a; g.h = Math.max(g.h, b.h / 100); g.name ??= b.name } }
   for (const r of s.roads) { let L = 0; for (let i = 0; i + 3 < r.p.length; i += 2) if ([r.p[i], r.p[i + 1]].every(v => v >= 0 && v <= 25000)) L += Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]) / 100; if (r.n && L > 8) streets.set(r.n, (streets.get(r.n) ?? 0) + L) }
-  return { buildings: s.buildings.length, large: [...groups.values()].filter(a => a > 45).length, trees: s.trees.length, streets: [...streets].sort((a, b) => b[1] - a[1]).map(q => q[0]), names: [...new Set(s.buildings.map(b => b.name).filter(Boolean) as string[])], places: [...new Set(s.places.map(p => p[0]))] }
+  const large = [...groups.values()].filter(g => g.m2 > 45).sort((a, b) => b.m2 - a.m2), monuments = large.filter(g => g.m2 > 700).length
+  return { buildings: s.buildings.length, large, art: (s.art ?? []).map(a => a[2]), weight: large.length + monuments * 5, trees: s.trees.length, streets: [...streets].sort((a, b) => b[1] - a[1]).map(q => q[0]), names: [...new Set(s.buildings.map(b => b.name).filter(Boolean) as string[])], places: [...new Set(s.places.map(p => p[0]))] }
 }
-const size = (n: number): Size => n <= 14 ? 'S' : n <= 45 ? 'M' : 'L', middle = (b: string) => { const [e, n] = blockOrigin(b); return [e + BLOCK / 2, n + BLOCK / 2] }
+const size = (n: number): Size => n <= 14 ? 'S' : n <= 75 ? 'M' : 'L', middle = (b: string) => { const [e, n] = blockOrigin(b); return [e + BLOCK / 2, n + BLOCK / 2] }
 const front = (f: string) => { const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n')); if (!m) throw new Error(`${f} needs a head with title, kind and size`); return { ...Object.fromEntries(m[1].split('\n').map(l => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()])), text: m[2].trim() } as { title: string; kind: Kind; size: Size; text: string } }
 
 /** The district a block belongs to. */
@@ -30,7 +31,7 @@ function cityTasks(c: City): Task[] {
   const out: Task[] = [], far = (e: number, n: number) => Math.round(Math.hypot(e - c.seed[0], n - c.seed[1])), dirs = blockDirs(c.path), tiles = new Set(c.tiles)
   for (const b of dirs) {
     const r = recipeOf(c.path, b), stage = r?.stage ?? 'raw'; if (stage === 'finished') continue; const d = describe(c.path, b), [e, n] = middle(b), where = r?.title ?? (d.streets.slice(0, 2).join(', ') || d.names[0] || d.places[0] || `a corner of ${district(c.path, b)}`)
-    out.push({ key: `block:${b}`, kind: 'block', size: size(d.large), title: `${stage === 'raw' ? 'Build' : 'Finish'} ${where}`, text: `${d.large} larger buildings, ${d.trees} trees${d.names.length ? `. Known here: ${d.names.slice(0, 6).join(', ')}` : ''}.${stage === 'draft' ? ' A first recipe exists; read it and NOTES.md, then bring it to "finished".' : ''}`, city: c.path, block: b, far: far(e, n) })
+    out.push({ key: `block:${b}`, kind: 'block', size: size(d.weight), title: `${stage === 'raw' ? 'Build' : 'Finish'} ${where}`, text: `${d.large.length} larger buildings, ${d.trees} trees${d.names.length ? `. Known here: ${d.names.slice(0, 6).join(', ')}` : ''}.${stage === 'draft' ? ' A first recipe exists; read it and NOTES.md, then bring it to "finished".' : ''}`, city: c.path, block: b, far: far(e, n) })
   }
   const f = `${ROOT}/world/${c.path}/landmarks.json`, marks: Record<string, { name: string; block: string; size: Size; about: string }> = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}
   for (const [slug, m] of Object.entries(marks)) if (!fs.existsSync(`${ROOT}/world/${c.path}/${m.block}/landmarks/${slug}.ts`)) { const [e, n] = middle(m.block); out.push({ key: `landmark:${m.block}/${slug}`, kind: 'landmark', size: m.size, title: m.name, text: m.about, city: c.path, block: m.block, far: far(e, n) }) }

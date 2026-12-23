@@ -30,10 +30,12 @@ test('a task goes from the claim to the pull request', { skip: process.platform 
   fs.writeFileSync(`${ada.dir}/${folder}/recipe.json`, JSON.stringify({ title: 'A test', stage: 'draft', view: [125, 125, 0] })); fs.writeFileSync(`${ada.dir}/kit/more.ts`, '')
   assert.match(ada.desk('submit', 'first try').said, /do not belong to it:\s+kit\/more\.ts/); fs.rmSync(`${ada.dir}/kit/more.ts`)
   fs.copyFileSync(`${ROOT}/world/nw/muenster/404_5757_c4/postcard.webp`, `${ada.dir}/${folder}/postcard.webp`); const soon = Date.now() / 1000 + 60; fs.utimesSync(`${ada.dir}/${folder}/postcard.webp`, soon, soon)
+  assert.match(ada.desk('submit', 'no notes').said, /has no NOTES\.md yet/); fs.writeFileSync(`${ada.dir}/${folder}/NOTES.md`, '# A test\n\nThe yard is missing.\n')
   const done = ada.desk('submit', 'Roofs and walls. The yard is missing.'); assert.ok(done.ok, done.said); const pr = issues()[1]; assert.equal(pr.title, `${block}: A test`); assert.equal(pr.pull_request.head, `ada:block/${block}`); assert.match(pr.body, /Closes #1/); assert.match(pr.body, new RegExp(`raw\\.githubusercontent\\.com/ada/viertel/[0-9a-f]{40}/${folder}/postcard\\.webp`))
   assert.deepEqual(JSON.parse(fs.readFileSync(`${ada.dir}/${folder}/recipe.json`, 'utf8')).by, ['ada']); assert.equal(sh(`${tmp}/ada/viertel.git`, 'log', '-1', '--format=%s', `block/${block}`), `${block}: A test`)
-  assert.match(ada.desk('submit', 'again').said, /Updated https/); assert.match(ada.desk().said, /Pull request #2/); assert.match(bob.desk('review').said, new RegExp(`#2 +${block}: A test +by ada.*changes blocks only`))
+  assert.match(ada.desk('submit', 'again').said, /Updated https/); assert.equal(issues()[1].comments[0].body, 'again'); assert.match(ada.desk().said, /Pull request #2/); assert.match(bob.desk('review').said, new RegExp(`#2 +${block}: A test +by ada.*changes blocks only`))
   const kit = openTasks().find(t => t.kind === 'kit')!.key; assert.ok(bob.desk('claim', kit).ok); assert.ok(bob.desk('release', 'Too big for me. Start with the arches.').ok); assert.equal(issues()[2].state, 'closed'); assert.match(issues()[2].comments[0].body, /Start with the arches/)
+  assert.ok(!bob.desk('tip', block).ok); assert.ok(bob.desk('tip', block, 'The house at the corner is brick.').ok); assert.equal(issues()[3].title, `wrong: ${block}`); const seen = ada.desk('show', task).said; assert.match(seen, /Someone noticed something here/); assert.match(seen, /Hand in +node tools/)
 })
 
 test('claims are kept in order', () => {
@@ -41,9 +43,9 @@ test('claims are kept in order', () => {
   fs.writeFileSync(f, JSON.stringify({ issues: [
     i(1, `claim: ${keys[0]}`, 'ada'), i(2, `claim: ${keys[0]}`, 'bob'), i(3, 'claim: block:1_1_a1', 'bob'), i(4, 'claim: $(touch /tmp/x)', 'eve'), i(5, 'The roof is red', 'eve', 900),
     i(6, `claim: ${keys[1]}`, 'cy', 30), i(7, `claim: ${keys[2]}`, 'cy', 30, { comments: [{ user: { login: 'cy' }, created_at: ago(3), body: 'still here' }] }), i(8, `claim: ${keys[3]}`, 'cy', 90), i(9, 'My work', 'cy', 5, { pull_request: { head: `cy:${keys[3].replace(':', '/')}` } }), i(10, `claim: ${keys[4]}`, 'cy', 30, { comments: [{ user: { login: 'eve' }, created_at: ago(1), body: 'not the owner' }] }),
-    ...[5, 6, 7, 8].map((k, n) => i(11 + n, `claim: ${keys[k]}`, 'dan')),
+    ...[5, 6, 7, 8].map((k, n) => i(11 + n, `claim: ${keys[k]}`, 'dan')), i(15, 'wrong: 404_5757_c4', 'eve', 900),
   ] }))
   const r = spawnSync(process.execPath, ['--import', './tests/fake-github.ts', 'tools/claims.ts'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FAKE_GITHUB: f, GITHUB_TOKEN: 'none', GITHUB_EVENT_NAME: 'schedule' } }); assert.equal(r.status, 0, r.stderr)
   const l = JSON.parse(fs.readFileSync(f, 'utf8')).issues as any[], closed = l.filter(q => q.state === 'closed').map(q => q.number); assert.deepEqual(closed, [2, 3, 6, 10, 14], r.stdout); for (const n of closed) assert.ok(l[n - 1].comments.at(-1).body.length > 20)
-  assert.deepEqual(l[0].labels.map((q: any) => q.name), ['claim', keys[0].split(':')[0]]); assert.equal(l[3].labels.length + l[4].labels.length, 0)
+  assert.deepEqual(l[0].labels.map((q: any) => q.name), ['claim', keys[0].split(':')[0]]); assert.equal(l[3].labels.length + l[4].labels.length, 0); assert.deepEqual(l[14].labels.map((q: any) => q.name), ['wrong'])
 })

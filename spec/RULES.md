@@ -22,8 +22,8 @@ Facts are free: that a house is red, has four floors and a slate roof. Write fac
 
 - **Real brands and logos.** Shops get invented names; the kit does that by itself. Names of public institutions, streets, churches and historic houses are fine.
 - **People.** No names on doorbells, no number plates from reality, no portraits of living people, nothing that tells who lives where.
-- **Works of art** by artists who are alive or died less than 70 years ago. Leave the spot empty, or put a plain block there and note it.
-- **What endangers someone**: camera positions, guards, barriers and entrances of police, courts, refuges, places of worship under protection, power supply. The outside as everyone sees it is fine; security details are not.
+- **Works of art** by artists who are alive or died less than 70 years ago. Leave the spot empty, or put a plain block there and note it. The same goes for reliefs and figures on buildings when you cannot find out who made them. `node tools/desk.ts show <block>` lists the works the map knows.
+- **What endangers someone**: camera positions, guards, barriers, fences and entrances of police, military, courts, refuges, places of worship under protection, power supply. The outside as everyone sees it is fine; security details are not.
 - **Politics and jokes.** No slogans, no election posters, no hidden messages. The city as it is on an ordinary day.
 
 If someone who lives or works in a place asks for a change, we make it.

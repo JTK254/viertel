@@ -1,13 +1,18 @@
 // Draws the survey of a block (or any window) as a north-up plan, with building ids and a metre grid.
-//   node tools/plan.ts 404_5757_c4 [out.png] [--px 1400] [--no-labels] [--pad 10]
+//   node tools/plan.ts 404_5757_c4 [out.png] [--ids] [--px 1400] [--no-labels] [--pad 10]
 //   node tools/plan.ts 404250,5757550,405150,5758250 out.png
+// The labels are the last 8 characters of the ids; a list of the larger buildings follows, --ids lists all of them.
+// Red-brown: buildings (dark: public ones). Green circles: trees. Dark boxes: parked cars. Lines: green hedges, black walls and fences.
+// Dots: yellow lamps, blue benches, red traffic lights, black everything else. Purple: bridges.
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 import { BLOCK, blockOrigin } from '../pipeline/geo.ts'
+import { area } from './tasks.ts'
+import { help, surveyOf } from './world.ts'
 
 const root = path.resolve(import.meta.dirname, '..')
-const args = process.argv.slice(2), flag = (n: string) => { const i = args.indexOf(n); if (i < 0) return undefined; const v = args[i + 1]; args.splice(i, n.startsWith('--no') ? 1 : 2); return v ?? '' }
+help(import.meta.filename); const args = process.argv.slice(2), ids = args.includes('--ids') && !!args.splice(args.indexOf('--ids'), 1), flag = (n: string) => { const i = args.indexOf(n); if (i < 0) return undefined; const v = args[i + 1]; args.splice(i, n.startsWith('--no') ? 1 : 2); return v ?? '' }
 const px = +(flag('--px') ?? 1400), pad = +(flag('--pad') ?? 8), labels = flag('--no-labels') === undefined, city = flag('--city') ?? 'nw/muenster'
 const [target, outArg] = args
 if (!target) { console.log('usage: node tools/plan.ts <block | e0,n0,e1,n1> [out.png]'); process.exit(1) }
@@ -40,4 +45,5 @@ for (const id of fs.readdirSync(dir)) {
 const W = Math.round((X1 - X0) * S), H = Math.round((Y1 - Y0) * S)
 fs.mkdirSync(path.dirname(out), { recursive: true })
 await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif"><rect width="100%" height="100%" fill="#efe9dc"/>${g}${t}</svg>`)).png().toFile(out)
-console.log(out)
+console.log(path.relative(root, out))
+if (one && !target.includes(',')) { const s = surveyOf(city, target), l = s.buildings.map(b => ({ b, a: area(b.foot[0]) })).filter(q => ids || (q.b.h > 450 && q.a > 45)).sort((p, q) => q.a - p.a), at = (r: number[], k: number) => { let v = 0; for (let i = k; i < r.length; i += 2) v += r[i]; return (v / r.length / 50).toFixed(0) }; console.log(`\n${l.length} ${ids ? 'buildings' : 'larger buildings (--ids: all of them)'}\n  ${'id'.padEnd(42)} m²    m high  x,y`); for (const { b, a } of l.slice(0, ids ? 999 : 40)) console.log(`  ${b.id.padEnd(42)} ${a.toFixed(0).padEnd(5)} ${(b.h / 100).toFixed(1).padEnd(7)} ${at(b.foot[0], 0)},${at(b.foot[0], 1)}${b.name ? `  ${b.name}` : ''}`); if (l.length > 40 && !ids) console.log(`  … ${l.length - 40} more`) }

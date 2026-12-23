@@ -11,7 +11,7 @@ import { terrainOf } from '../kit/ground.ts'
 import { blockIdAt, blockOrigin } from '../pipeline/geo.ts'
 import { frameOf, gridOf, PX, stepOf } from './frame.ts'
 import { gameServer } from './serve.ts'
-import { cities, ROOT, surveyOf } from './world.ts'
+import { cities, help, ROOT, surveyOf } from './world.ts'
 
 export type Shot = { out: string; view: string }
 export type ShotOptions = { size?: string; q?: string; url?: string; query?: string; software?: boolean; quality?: number }
@@ -59,6 +59,7 @@ async function fromAbove(block: string, close: string | undefined, o: ShotOption
 }
 
 if (import.meta.filename === process.argv[1]) {
+  help(import.meta.filename)
   const args = process.argv.slice(2), opt = (k: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? undefined : args.splice(i, 2)[1] }, flag = (k: string) => { const i = args.indexOf(`--${k}`); if (i >= 0) args.splice(i, 1); return i >= 0 }
   const o: ShotOptions = { size: opt('size'), q: opt('q'), url: opt('url'), query: opt('query'), software: flag('software') }, top = opt('top'), close = opt('close'), shots: Shot[] = []
   if (top) try { process.exit(await fromAbove(top, close, o) ? 0 : 1) } catch (e) { console.error((e as Error).message); process.exit(1) }

@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import type { Recipe } from '../kit/types.ts'
 import { cities, recipeOf, ROOT } from './world.ts'
-const ORDER = ['title', 'stage', 'by', 'about', 'view', 'landmarks', 'buildings', 'hide', 'paint', 'repaint', 'marks', 'lines', 'lineEdits', 'props', 'removeProps', 'trees', 'cars', 'noCars', 'signs']
+const ORDER = ['title', 'stage', 'by', 'about', 'view', 'landmarks', 'buildings', 'hide', 'paint', 'beds', 'repaint', 'marks', 'lines', 'lineEdits', 'props', 'removeProps', 'trees', 'cars', 'noCars', 'signs']
 const flat = (v: unknown): string => Array.isArray(v) ? `[${v.map(flat).join(', ')}]` : v && typeof v === 'object' ? `{ ${Object.entries(v).filter(e => e[1] !== undefined).map(([k, x]) => `${JSON.stringify(k)}: ${flat(x)}`).join(', ')} }` : JSON.stringify(v)
 export function formatRecipe(r: Recipe): string {
   const keys = Object.keys(r).filter(k => (r as any)[k] !== undefined).sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99)

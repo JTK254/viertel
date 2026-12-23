@@ -1,5 +1,6 @@
 name: Something looks wrong
 description: A building, a street, a tree that is not like that in reality
+title: "wrong: "
 labels: [wrong]
 body:
   - type: input

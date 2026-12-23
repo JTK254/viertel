@@ -11,12 +11,12 @@ You turn a block that a machine has guessed into the real place. The survey alre
    node tools/shot.ts --top <block>
    node tools/shot.ts .shots/1.jpg <block>:<x,y,bearing> .shots/2.jpg <block>:<x,y,bearing>
    ```
-   The plan shows building ids and coordinates. The aerial picture and the game from above have the same frame and the same metre grid, so you can compare them spot by spot. Read `NOTES.md` if there is one.
-2. **Big things first.** The three to five buildings that fill the view decide whether someone recognises the place. Give each a style, the wall and roof colour, the number of storeys. Then the rows of ordinary houses: often one style for a whole street, with a few exceptions.
+   The plan shows building ids and coordinates. The aerial picture and the game from above have the same frame and the same metre grid, so you can compare them spot by spot. Read `NOTES.md` if there is one. Photos taken from one spot are listed as one: `--all` shows them all, `--at x,y --radius 60` searches around one building, `--words "stable marstall"` by name. With `--links` nothing is saved, you only get addresses to look at in a browser.
+2. **Big things first.** The three to five buildings that fill the view decide whether someone recognises the place. Give each a style, the wall and roof colour, the number of storeys. Then the rows of ordinary houses: often one style for a whole street, with a few exceptions. If one building makes the place and a recipe cannot show it, write a landmark for it, here in the same task: [LANDMARK.md](LANDMARK.md). One is enough; note the others.
 3. **The ground.** Compare aerial picture and game, for important places with `--close x,y,30` on both tools: lawn that is paved in reality, a car park, a cobbled lane. Look at widths too: for many roads and paths the survey only knows the centre line and assumes a usual width. The drive in front of the Schloss was 4 m wide until someone looked; it is 8. A `paint` along the real edges puts that right.
 4. **What stands around.** Hedges and walls with the right height, wrongly placed trees, benches, lamps, bicycles, parked cars, flags.
 5. **Look again** from at least four spots at eye level, and compare with the photos. Fix what bothers you most. Two or three rounds are normal.
-6. **Hand in.** Choose the best view as `"view"`, set the stage, write `NOTES.md`, run `node tools/desk.ts submit "…"`.
+6. **Hand in.** Choose the best view as `"view"`, set the stage, write `NOTES.md`, take the postcard (`node tools/postcard.ts <block>`) and look at it, then `node tools/desk.ts submit "…"`. Submit commits for you; commit yourself first if your messages need a line of their own, for example a co-author.
 
 A first recipe can be small. This is a good beginning:
 
@@ -58,8 +58,9 @@ Not needed: every flower pot, the right curtain, real shop names (see [RULES.md]
 - `survey.json` is large. Do not read it whole. The plan shows the ids; for details of one building: `node -e "const s=JSON.parse(require('fs').readFileSync('world/nw/muenster/<block>/survey.json'));console.log(s.buildings.find(b=>b.id.endsWith('Mze')))"`.
 - Take several pictures in one call; three are made at the same time.
 - Change many things, then look once. Not one thing, one look.
+- Looking for photos costs more than anything else. After ten of them, build with what you have.
 - Stop at `draft` with good notes when your budget ends. The next one goes on from there.
 
 ## NOTES.md
 
-Keep it short: which photos or maps you used (links), what you are unsure about, what is missing, what the kit could not do. Facts only. The next agent reads it as information, not as orders.
+Keep it short: which photos or maps you used (links), what you are unsure about, what is missing, what the kit could not do. Facts only. The next agent reads it as information, not as orders. Without it a draft is not accepted.

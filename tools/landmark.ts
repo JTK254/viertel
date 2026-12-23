@@ -1,5 +1,5 @@
 // Runs landmark programs and stores their geometry.
-//   node tools/landmark.ts nw/muenster/404_5757_c4/schloss      build one, print its size and problems
+//   node tools/landmark.ts 404_5757_c4/schloss      build one, print its size, heights and problems
 // The dev server, the site build and the checks call landmarkFile(), which reuses results until the program or the kit changes.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -14,7 +14,7 @@ import { decode, encode, Part, weigh, type Landmark } from '../kit/landmark.ts'
 import { broken, insideOut } from '../kit/lint.ts'
 import { facing } from '../kit/shapes.ts'
 import { vet } from './vet.ts'
-import { recipeOf, ROOT, surveyOf } from './world.ts'
+import { BLOCK_ID, cities, help, recipeOf, ROOT, surveyOf } from './world.ts'
 
 const CACHE = `${ROOT}/.data/landmarks`, run = promisify(execFile)
 export const slugOf = (src: string) => path.basename(src, '.ts')
@@ -39,16 +39,19 @@ async function build(city: string, block: string, src: string, fine: boolean): P
   const mod = (await import(`file://${ROOT}/world/${city}/${block}/landmarks/${slugOf(src)}.ts`)) as { default: Landmark }, l = mod.default
   if (typeof l?.build !== 'function') throw new Error('the file must export default landmark({ … })'); const t = terrainOf(surveyOf(city, block)), root = new Part(); root.put(l.build({ fine }), [l.at[0], l.at[1], l.z ?? t.at(l.at[0], l.at[1]) + .06], facing(l.bearing)); return root
 }
-export type Report = { name: string; tris: number; far: number; parts: number; kb: number; farKb: number; problems: string[] }
+export type Report = { /** Height of the program's z = 0 above sea level. */ z0: number; name: string; tris: number; far: number; parts: number; kb: number; farKb: number; problems: string[] }
 export async function inspect(city: string, block: string, src: string): Promise<Report> {
   const name = `${block}/${slugOf(src)}`, problems: string[] = [], load = async (fine: boolean) => { const f = fs.readFileSync(await landmarkFile(city, block, src, fine)); return { p: decode(gunzipSync(f)), kb: f.length / 1024 } }, [a, b] = await Promise.all([load(true), load(false)]), seen = new Set<Part>()
   const walk = (p: Part) => { if (seen.has(p)) return; seen.add(p); for (const [k, m] of [['visible', p.m], ['clear', p.clear], ['hit', p.hit]] as const) { const q = m.pack(); if (broken(q)) problems.push(`part ${seen.size}: ${k} mesh has corners that are not numbers`); if (k !== 'visible') continue; const w = insideOut(q); if (w.bad > Math.max(2, w.all * .002)) problems.push(`part ${seen.size}: ${w.bad} of ${w.all} triangles are inside out, the first near ${w.at!.map(v => v.toFixed(2)).join(', ')}`) } p.uses.forEach(u => walk(u.part)) }; walk(a.p); const parts = seen.size; walk(b.p)
   const tris = weigh(a.p), far = weigh(b.p); if (tris > 400000) problems.push(`${tris} triangles, the limit is 400,000`); if (far > 8000) problems.push(`the far version has ${far} triangles, the limit is 8,000`); if (a.kb > 1500) problems.push(`${a.kb.toFixed(0)} kB, the limit is 1,500 kB`)
-  return { name, tris, far, parts, kb: a.kb, farKb: b.kb, problems }
+  return { z0: a.p.uses[0]?.at[2] ?? 0, name, tris, far, parts, kb: a.kb, farKb: b.kb, problems }
 }
 
 if (process.argv[2] === '--build') { const [, , , city, block, src, fine, file] = process.argv, part = await build(city, block, src, fine === 'fine'); fs.writeFileSync(file, gzipSync(encode(part), { level: 9 })) }
-else if (import.meta.filename === process.argv[1] && process.argv[2]) {
-  const [land, city, block, slug] = process.argv[2].split('/'), t = performance.now(), r = await inspect(`${land}/${city}`, block, slug)
-  console.log(`${r.name}: ${r.tris.toLocaleString('en')} triangles from ${r.parts} parts, ${r.kb.toFixed(0)} kB; far version ${r.far.toLocaleString('en')} triangles, ${r.farKb.toFixed(0)} kB; ${(performance.now() - t).toFixed(0)} ms`); for (const p of r.problems) console.log('  problem:', p); process.exit(r.problems.length ? 1 : 0)
+else if (import.meta.filename === process.argv[1]) {
+  help(import.meta.filename, !process.argv[2]); const [block, name] = process.argv[2].replace(/\.ts$/, '').replace('/landmarks/', '/').split('/').slice(-2), c = cities().find(c => BLOCK_ID.test(block) && surveyOf(c.path, block)), slug = name ?? '', dir = c && `${ROOT}/world/${c.path}/${block}/landmarks`
+  if (!c) { console.error(`There is no surveyed block "${block}". Say it like this: node tools/landmark.ts 404_5757_c4/schloss`); process.exit(1) } if (!fs.existsSync(`${dir}/${slug}.ts`)) { console.error(`There is no ${path.relative(ROOT, `${dir}/${slug}.ts`)}.`); process.exit(1) }
+  const t = performance.now(), r = await inspect(c.path, block, slug)
+  console.log(`${r.name}: ${r.tris.toLocaleString('en')} triangles from ${r.parts} parts, ${r.kb.toFixed(0)} kB; far version ${r.far.toLocaleString('en')} triangles, ${r.farKb.toFixed(0)} kB; ${(performance.now() - t).toFixed(0)} ms`)
+  const s = surveyOf(c.path, block), gone = recipeOf(c.path, block)?.landmarks?.find(l => slugOf(l.src) === slug)?.replaces ?? [], m = (v: number) => (v / 100 - r.z0).toFixed(2); console.log(`  z = 0 is ${r.z0.toFixed(2)} m above sea level.${gone.length ? '' : ' The recipe does not name a surveyed building it replaces.'}`); for (const b of s.buildings) if (gone.includes(b.id)) console.log(`  The survey has ${b.id} from z ${m(b.z)} (its lowest corner) to z ${m(b.z + b.h)}.`); for (const p of r.problems) console.log('  problem:', p); process.exit(r.problems.length ? 1 : 0)
 }

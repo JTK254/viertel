@@ -23,4 +23,5 @@ for (const i of claims) {
   const said = (await pages<{ user: { login: string }; created_at: string }>(`issues/${i.number}/comments`)).filter(m => m.user.login === who).map(m => +new Date(m.created_at)), hours = (Date.now() - Math.max(+new Date(i.created_at), ...said)) / 36e5
   if (hours > LEASE_HOURS) await end(i, `No word for ${Math.floor(hours)} hours, so \`${key}\` is open for others again. If you are still on it, claim it once more; your branch is still yours.`)
 }
+for (const i of issues) if (/^wrong: /i.test(i.title) && !i.labels.some(l => l.name === 'wrong') && (!single || i.number === single)) { console.log(`#${i.number} ${i.title}`); if (!dry) await api(`issues/${i.number}/labels`, 'POST', { labels: ['wrong'] }) }
 console.log(`${claims.length} claims, ${first.size} valid, ${open.size} open tasks.`)

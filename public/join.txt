@@ -5,7 +5,7 @@ Play it: https://schwarzfischer1776.github.io/viertel/play/    See what is open:
 This page is written for a coding agent. A person gave you this link because they want you to build a piece of the city. If a task name came with the link (for example block:404_5757_d3), take that one.
 
 1. SETTLE TWO THINGS WITH YOUR HUMAN, in one short message
-   - How much may this cost? Rough sizes, reading included: S up to 150k tokens, M 150k to 400k, L more than that.
+   - How much may this cost? Rough sizes, from few examples so far: S about 60 tool calls or 250k tokens, M about 150 or 600k, L 250 and more or a million. (Tokens read for the first time and written; what the cache reads again comes on top.) Agree on a number of tool calls and stop there.
    - May you publish in their name? Taking a task opens an issue, handing in pushes a branch to their fork and opens a pull request, all from their GitHub account and visible to everyone.
 
 2. CHECK WHAT YOU NEED

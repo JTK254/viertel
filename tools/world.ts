@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { Recipe, Survey } from '../kit/types.ts'
 export const ROOT = path.resolve(import.meta.dirname, '..')
+/** Prints the comment at the top of a tool when it is started with --help, or whenever `now` is set. */
+export function help(file: string, now = false) { if (!now && !process.argv.slice(2).some(a => /^(-h|--help|help)$/.test(a))) return; const l = fs.readFileSync(file, 'utf8').split('\n'); console.log(l.slice(0, l.findIndex(q => !q.startsWith('//'))).map(q => q.slice(3)).join('\n')); process.exit(now ? 1 : 0) }
 export type City = { path: string; id: string; name: string; state: string; seed: [number, number]; spawn: { at: [number, number]; bearing: number }; /** Surveyed square kilometres, read from the folders. */ tiles: string[]; /** The city's tree register: GeoJSON in WGS 84 with the genus in this property. */ trees?: { url: string; genus: string }; /** The city's districts: GeoJSON in WGS 84, and the properties that hold a district's name and the borough it belongs to. */ districts?: { url: string; name: string; group: string; source: string } }
 /** Every block of a city: `tiles` has 16 letters per square kilometre (a1 a2 a3 a4 b1 …), each the key of a district or "." outside the city. */
 export type Districts = { source: string; districts: { key: string; name: string; group: string; blocks: number; rings: [number, number][][] }[]; tiles: Record<string, string> }
