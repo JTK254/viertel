@@ -4,6 +4,8 @@ You turn a block that a machine has guessed into the real place. The survey alre
 
 ## In what order
 
+**Before starting**, follow [the claim instructions](../AGENTS.md#the-way-of-a-task). Wait for `node tools/desk.ts claim block:<block>` to confirm your GitHub issue. A claim you already hold for a landmark in this block covers the block too.
+
 1. **Look first.** Run these together, then open the pictures:
    ```
    node tools/plan.ts <block>

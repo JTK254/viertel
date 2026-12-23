@@ -14,11 +14,9 @@ import { blockOrigin } from '../pipeline/geo.ts'
 import { formatRecipe } from './format.ts'
 import {
   claimIn,
-  claimsIn,
   gh,
   git,
   givenBack,
-  isQuiet,
   LEASE_HOURS,
   login,
   MAX_CLAIMS,
@@ -26,12 +24,14 @@ import {
   placeOf,
   projectRemote,
   remotes,
+  SITE,
   SLUG,
   Stop,
   type Claim,
   type Issue,
 } from './github.ts'
-import { branchOf, describe, keyOf, KINDS, openTasks, TOKENS, type Task } from './tasks.ts'
+import { branchOf, describe, KINDS, openTasks, TOKENS, type Task } from './tasks.ts'
+import { current, pulls, taskOn, valid, checkScope, editedBlocks } from './ownership.ts'
 import { BLOCK_ID, cities, recipeOf, ROOT } from './world.ts'
 
 const args = process.argv.slice(2),
@@ -54,22 +54,9 @@ const size = opt('size')?.toUpperCase(),
   say = (s = '') => console.log(s)
 const line = (t: Task) => `  ${t.size}  ${t.key.padEnd(30)} ${t.title}`,
   node = (...a: string[]) => spawnSync(process.execPath, a, { cwd: ROOT, stdio: 'inherit' }).status === 0
-/** The claims that count. One that has run out does not, even when the robot has not been there to close it: GitHub lets it run late and sometimes
- *  not at all, and nobody should have to wait for that. What is handed in does not run out. */
-function valid(l: Issue[]) {
-  const quiet = l.filter(i => claimIn(i.title) && isQuiet(i.updated_at))
-  if (quiet.length)
-    try {
-      const handedIn = new Set(pulls().map(p => `${p.author?.login}:${p.headRefName}`))
-      l = l.filter(i => !quiet.includes(i) || handedIn.has(`${i.user.login}:${branchOf(claimIn(i.title)!)}`))
-    } catch {
-      /* without an account one cannot ask that; then they count */
-    }
-  return claimsIn(l)
-}
 const claims = async () => {
   try {
-    return valid(await openIssues())
+    return valid(await openIssues(), true)
   } catch (e) {
     say(`(Could not read who works on what: ${(e as Error).message.split('\n')[0]})`)
     return []
@@ -88,13 +75,6 @@ async function close(no: number) {
   gh(['api', `repos/${SLUG}/issues/${no}`, '--method', 'PATCH', '-f', 'state=closed', '-f', 'state_reason=not_planned']) // "gh issue close" cannot say why before 2.16
   await caughtUp(l => !l.some(i => i.number === no))
 }
-/** What is handed in and not merged yet, by this person or by anyone. Asks for all and picks, because with "--author" gh asks GitHub's search, which runs behind. */
-const pulls = (who?: string, fields = 'url,headRefName', ...only: string[]) =>
-  (JSON.parse(gh(['pr', 'list', '-R', SLUG, '--state', 'open', '--limit', '1000', ...only, '--json', `${fields},author`])) as any[]).filter(
-    p => !who || p.author?.login === who,
-  )
-/** The task that a branch belongs to, if it belongs to one. */
-const taskOn = (branch: string) => (/^(block|landmark|survey|kit|engine)\//.test(branch) ? keyOf(branch) : undefined)
 /** What is not committed, also for people who have told git not to list new files. */
 const dirty = () => git('status', '--porcelain', '--untracked-files=normal')
 /** Stops while a merge waits for someone to choose. Committed as they are, these files would hold both versions and the marks between them. */
@@ -196,6 +176,7 @@ async function next() {
   if (!l.length) say('  Nothing that fits. Try another size or kind.')
   if (l.length < total) say(`  … ${total - l.length} more: --all, or --size, --kind, --near <block>`)
   say(`\nnode tools/desk.ts show ${l[0]?.key ?? '<task>'}`)
+  say('Before working on a square, run node tools/desk.ts claim <task> and wait for confirmation.')
 }
 const DONE: Record<string, string[]> = {
   block: [
@@ -283,13 +264,13 @@ async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Is
       ? `\nSomeone is here already. Others: node tools/desk.ts next${t.block ? ` --near ${t.block}` : ''}`
       : claim
         ? `\nOn the way  node tools/desk.ts note "<how it is going>"   every few hours\nHand in     node tools/desk.ts submit "<what you did, what is still missing>"\nGive back   node tools/desk.ts release "<what the next one should know>"`
-        : `\nTake it     node tools/desk.ts claim ${t.key}`,
+        : `\nRequired before starting: node tools/desk.ts claim ${t.key}`,
   )
 }
 /** Whether this person may take the task now. Reads the files as they are, so the project's main has to lie in the folder. */
 async function mayTake(key: string, me: string, hint: string) {
   const t = task(key, hint),
-    held = await claims(),
+    held = valid(await openIssues()),
     other = held.find(c => c.place === placeOf(t.key)),
     mine = held.filter(c => c.user === me)
   if (other && other.user !== me)
@@ -443,8 +424,13 @@ async function claim(key: string | undefined) {
       await close(no)
       throw new Stop(`${first.user} was a moment faster (#${first.number}). Take another one: node tools/desk.ts next`)
     }
+    if (!first || first.key !== t.key || first.user !== me)
+      throw new Stop(
+        `Do not start. GitHub has not confirmed that you hold ${t.key}. Check ${url} and retry: node tools/desk.ts claim ${t.key}`,
+      )
     say(`${t.key} is yours: ${url}`)
   } else say(`${t.key} is already yours: ${other.url}`)
+  if (t.block) say(`Your block on the map: ${SITE}map/#${t.block}`)
   say(`Branch ${branch}, ${here || there ? `with what you did before and everything new from ${main}` : `fresh from ${main}`}.`)
   if (left && from)
     say(`${left} of your commits stay on ${from}. If they belong to this task, bring them here: git cherry-pick ${main}..${from}`)
@@ -452,24 +438,6 @@ async function claim(key: string | undefined) {
     `Say something every few hours: node tools/desk.ts note "<how it is going>"\nHand in: node tools/desk.ts submit "<what you did, what is still missing>"`,
   )
 }
-async function current(): Promise<{ me: string; c: Claim }> {
-  const me = login(),
-    b = git('branch', '--show-current'),
-    held = valid(await openIssues()),
-    c = held.find(c => c.user === me && branchOf(c.key) === b)
-  if (c) return { me, c }
-  const key = taskOn(b),
-    now = key && held.find(c => c.place === placeOf(key)),
-    why = `A claim ends when its pull request is merged, and after ${LEASE_HOURS} hours without a word.`
-  throw new Stop(
-    !key
-      ? `Branch "${b}" does not belong to a task. Your claims are listed by: node tools/desk.ts`
-      : now
-        ? `You do not hold ${key} any more. ${why} ${now.user === me ? 'You are' : `${now.user} is`} working there now (${now.key}): ${now.url}\nYour work is safe on this branch. Ask your human how to go on.`
-        : `You do not hold ${key}. ${why} To go on, commit your work and claim it again, you keep this branch: node tools/desk.ts claim ${key}`,
-  )
-}
-
 /** Pushes the way gh does it itself: with gh's sign-in, so that nobody has to set up git for GitHub as well. */
 function push(main: string, key: string) {
   const how = 'credential.https://github.com.helper'
@@ -510,29 +478,28 @@ async function submit() {
           ...git('ls-files', '--others', '--exclude-standard').split('\n'),
         ]),
       ].filter(Boolean)
-  const touched = [
-    ...new Set(
-      files()
-        .map(f => /^world\/([a-z]+\/[a-z-]+)\/(\d+_\d+_[a-d][1-4])\//.exec(f)?.slice(1).join(' '))
-        .filter(Boolean) as string[],
-    ),
-  ].map(s => s.split(' '))
-  if (!files().length) throw new Stop('Nothing has changed yet.')
-  const code = files().filter(f => /\.(ts|css|html)$/.test(f) && fs.existsSync(`${ROOT}/${f}`))
+  const changed = files(),
+    authored = editedBlocks(changed),
+    touched = [
+      ...new Set(
+        changed.map(f => /^world\/([a-z]+\/[a-z-]+)\/(\d+_\d+_[a-d][1-4])\//.exec(f)?.slice(1).join(' ')).filter(Boolean) as string[],
+      ),
+    ].map(s => s.split(' '))
+  if (!changed.length) throw new Stop('Nothing has changed yet.')
+  if (authored.length) checkScope(c.key, changed)
+  const code = changed.filter(f => /\.(ts|css|html)$/.test(f) && fs.existsSync(`${ROOT}/${f}`))
   if (code.length) node('node_modules/prettier/bin/prettier.cjs', '--log-level', 'warn', '--write', '--', ...code)
   if (k === 'block' || k === 'landmark') {
-    const { upToDate } = await import('./postcard.ts') // only here, because it brings the whole browser along
+    const { upToDate, postcard } = await import('./postcard.ts') // only here, because it brings the whole browser along
     const own = c.key.split(':')[1].split('/')[0],
-      stray = files().filter(f => !/^world\/[a-z]+\/[a-z-]+\/\d+_\d+_[a-d][1-4]\//.test(f))
+      stray = changed.filter(f => !/^world\/[a-z]+\/[a-z-]+\/\d+_\d+_[a-d][1-4]\//.test(f))
     if (stray.length)
       throw new Stop(
         `This task lives in world/…/${own}/ only. These files do not belong to it:\n  ${stray.join('\n  ')}\nUndo them; if the kit or the engine lacks something, say so in NOTES.md or take a kit task.`,
       )
     if (!touched.some(t => t[1] === own)) throw new Stop(`Nothing has changed in block ${own}.`)
-    // only a landmark may reach into the next block, see spec/LANDMARK.md
-    if (k === 'block' && touched.length > 1 && !files().some(f => f.includes(`/${own}/landmarks/`)))
-      throw new Stop(`A block task changes one block, this branch changes ${touched.map(t => t[1]).join(', ')}.`)
     for (const [city, b] of touched) {
+      if (!authored.includes(b)) continue
       const f = `${ROOT}/world/${city}/${b}/recipe.json`,
         r = recipeOf(city, b)
       if (!r) continue
@@ -542,7 +509,11 @@ async function submit() {
       if (s !== fs.readFileSync(f, 'utf8')) fs.writeFileSync(f, s)
       if (r.stage !== 'raw' && !(await upToDate(city, b))) {
         say('Taking the postcard …')
-        if (!node('tools/postcard.ts', b)) throw new Stop('The postcard could not be taken.')
+        try {
+          await postcard(city, b)
+        } catch (e) {
+          throw new Stop(`The postcard could not be taken. ${(e as Error).message}`)
+        }
       }
     }
   }
@@ -565,6 +536,10 @@ async function submit() {
     (!touched.length && !shared) || node('tools/check.ts', ...(shared ? ['--all'] : touched.map(t => t[1]))),
   ]
   if (ok.includes(false)) throw new Stop('Not handed in: fix what the checks say, then submit again.')
+  // Tests and rendering can take a while. Never push after a release or with a replacement claim.
+  const latest = (await current()).c
+  if (latest.number !== c.number || latest.key !== c.key)
+    throw new Stop('The claim changed during checks. Check your task and submit again.')
   const city = touched[0]?.[0],
     title =
       k === 'block'
@@ -700,7 +675,7 @@ try {
     }
     await show(
       t,
-      valid(l).find(c => c.place === placeOf(t.key)),
+      valid(l, true).find(c => c.place === placeOf(t.key)),
       l.filter(i => t.block && reports(i, t.block)),
       old.filter(i => placeOf(claimIn(i.title)!) === placeOf(t.key)),
       me,

@@ -1,5 +1,7 @@
 # Modelling a landmark
 
+**Before starting**, follow [the claim instructions](../AGENTS.md#the-way-of-a-task). Wait for `node tools/desk.ts claim landmark:<block>/<name>` to confirm your GitHub issue. If you already hold the block, use that claim and branch for the landmark too.
+
 A landmark is a building that everyone knows and no style can describe: a church, a town hall, a tower. You write a small program that builds it from shapes. The program runs once, when the site is built, in a locked process that can load the kit and nothing else; visitors only download the finished geometry.
 
 Two examples to learn from, in the same folder: the bandstand of the palace garden is short and complete, [musikpavillon.ts](../world/nw/muenster/404_5757_c4/landmarks/musikpavillon.ts). The Schloss shows how a large building is put together, [schloss.ts](../world/nw/muenster/404_5757_c4/landmarks/schloss.ts).

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
+import { SLUG } from '../tools/github.ts'
 import { bench, BLOCKS, ENGINE, folder, KIT, sh } from './bench.ts'
 
 const { issues, join, change, robot, build } = bench(),
@@ -37,6 +38,7 @@ test('a task goes from the claim to the pull request', () => {
   assert.ok(done.ok, done.said)
   assert.doesNotMatch(done.said, /Taking the postcard/) // what the desk itself has tidied up is no reason for a new one
   const pr = issues()[1]
+  assert.ok(pr.html_url.endsWith(`/${SLUG}/pull/2`), pr.html_url)
   assert.equal(pr.title, `${block}: A test`)
   assert.equal(pr.pull_request.head, `ada:block/${block}`)
   assert.match(pr.body, /Closes #1/)
@@ -132,4 +134,43 @@ test('whoever takes a block hears what others have reported there', () => {
   tell(`The block ${block} is nice`)
   const heard = [...ada.desk('show', block).said.matchAll(/noticed something here.*\/(\d+)/g)].map(m => +m[1])
   assert.deepEqual(heard, [issues().length - 3, issues().length - 2])
+})
+
+test('work waits for GitHub to show the claim, and a retry finds the same issue', () => {
+  const cy = join('cy'),
+    block = BLOCKS[3],
+    task = `block:${block}`,
+    n = issues().length,
+    pending = cy.deskWith({ FAKE_LAG: '10' }, ['claim', task])
+  assert.ok(!pending.ok)
+  assert.match(pending.said, /do not start/i)
+  assert.equal(issues()[n].title, `claim: ${task}`)
+  assert.equal(issues()[n].state, 'open')
+  const retry = cy.desk('claim', task)
+  assert.ok(retry.ok, retry.said)
+  assert.ok(retry.said.includes(issues()[n].html_url))
+  assert.ok(retry.said.includes(`map/#${block}`))
+  assert.equal(issues().length, n + 1)
+})
+
+test('a kit claim cannot write a block or hand it in', () => {
+  const dan = join('dan'),
+    block = BLOCKS[4],
+    dir = `${dan.dir}/${folder(block)}`,
+    code = `${dan.dir}/kit/more.ts`,
+    original = 'export const trees=0\n'
+  assert.ok(dan.desk('claim', KIT).ok)
+  build(dan, block, 'draft')
+  fs.writeFileSync(code, original)
+  const recipe = fs.readFileSync(`${dir}/recipe.json`, 'utf8'),
+    submit = dan.desk('submit', 'Changed the kit and a block.')
+  assert.ok(!submit.ok)
+  assert.ok(submit.said.includes(`claim block:${block}`), submit.said)
+  assert.equal(fs.readFileSync(code, 'utf8'), original)
+  for (const result of [dan.postcard(block), dan.deskWith({}, [block], 'tools/format.ts')]) {
+    assert.ok(!result.ok)
+    assert.match(result.said, /claim/i)
+  }
+  assert.equal(fs.readFileSync(`${dir}/recipe.json`, 'utf8'), recipe)
+  assert.ok(!fs.existsSync(`${dir}/postcard.webp`))
 })

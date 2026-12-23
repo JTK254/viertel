@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 import type { Recipe } from '../kit/types.ts'
+import { requireBlock } from './ownership.ts'
 import { formatRecipe } from './format.ts'
 import { shoot, type ShotOptions } from './shot.ts'
 import { cities, help, recipeOf, ROOT, surveyOf } from './world.ts'
@@ -86,6 +87,7 @@ if (import.meta.filename === process.argv[1]) {
       process.exit(1)
     }
     try {
+      await requireBlock(b)
       const p = await postcard(c.path, b, software ? { software, q: 'low' } : {})
       console.log(`${path.relative(ROOT, p.file)}  ${p.kb.toFixed(0)} kB. Look at it before you hand it in.`)
     } catch (e) {

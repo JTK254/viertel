@@ -1,6 +1,7 @@
 // Writes a recipe the same way every time: one thing per line, so that changes are easy to read.
 //   node tools/format.ts 404_5757_c4 [--check]
 import fs from 'node:fs'
+import { requireBlock } from './ownership.ts'
 import type { Recipe } from '../kit/types.ts'
 import { cities, recipeOf, ROOT } from './world.ts'
 const ORDER = [
@@ -57,13 +58,28 @@ export function formatRecipe(r: Recipe): string {
     })
     .join(',\n')}\n}\n`
 }
-if (import.meta.filename === process.argv[1])
-  for (const b of process.argv.slice(2).filter(a => !a.startsWith('--')))
-    for (const c of cities()) {
-      const r = recipeOf(c.path, b)
-      if (r) {
-        const f = `${ROOT}/world/${c.path}/${b}/recipe.json`
-        fs.writeFileSync(f, formatRecipe(r))
-        console.log(`${b} is tidy`)
+if (import.meta.filename === process.argv[1]) {
+  try {
+    for (const b of process.argv.slice(2).filter(a => !a.startsWith('--')))
+      for (const c of cities()) {
+        const r = recipeOf(c.path, b)
+        if (r) {
+          const f = `${ROOT}/world/${c.path}/${b}/recipe.json`
+          const tidy = formatRecipe(r)
+          if (process.argv.includes('--check')) {
+            if (fs.readFileSync(f, 'utf8') !== tidy) {
+              console.error(`${b} needs formatting`)
+              process.exitCode = 1
+            }
+            continue
+          }
+          await requireBlock(b)
+          fs.writeFileSync(f, tidy)
+          console.log(`${b} is tidy`)
+        }
       }
-    }
+  } catch (e) {
+    console.error((e as Error).message)
+    process.exitCode = 1
+  }
+}

@@ -12,7 +12,8 @@ import { broken, insideOut } from '../kit/lint.ts'
 import type { Packed } from '../kit/mesh.ts'
 import { validate } from '../kit/validate.ts'
 import { inspect, partsOf, slugOf } from './landmark.ts'
-import { projectRemote } from './github.ts'
+import { openIssues, projectRemote } from './github.ts'
+import { checkPullClaim, editedBlocks } from './ownership.ts'
 import { vet } from './vet.ts'
 import { POSTCARD, upToDate } from './postcard.ts'
 import { BLOCK_ID, blockDirs, cities, help, recipeOf, ROOT, surveyOf } from './world.ts'
@@ -164,6 +165,22 @@ else if (!blocks.length) {
               ? 'kit: every block is checked'
               : 'engine, docs or tools'
     console.log(`Kind of change: ${kind}`)
+    // Merging closes the claim, so only check it on the pull request. A new city's first block
+    // has no task yet. Generated surveys and changes outside block folders need no block claim.
+    if (process.env.GITHUB_EVENT_NAME === 'pull_request' && editedBlocks(changed).length) {
+      const existing = new Set(git('ls-tree', '-r', '--name-only', from, '--', 'world').filter(f => f.endsWith('/city.json')))
+      const files = changed.filter(f => existing.has(f.split('/').slice(0, 3).join('/') + '/city.json'))
+      if (editedBlocks(files).length) {
+        try {
+          const pr = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH!, 'utf8')).pull_request
+          const c = checkPullClaim(files, pr, await openIssues())
+          console.log(`Confirmed ${c.key} for ${c.user} (#${c.number}).`)
+        } catch (e) {
+          console.error(`Cannot confirm the block claim. ${(e as Error).message}`)
+          process.exit(1)
+        }
+      }
+    }
     if (own.size && other.length && !survey.length) {
       console.log('A block change must stay inside its block folder. Outside it:')
       for (const f of other.slice(0, 20)) console.log('  ' + f)

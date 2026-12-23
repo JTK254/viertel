@@ -16,6 +16,8 @@ The kit (`kit/`) grows geometry from survey and recipe, in the browser, while yo
 
 ## The way of a task
 
+**Claim before you start.** You may browse the map, list tasks and read their descriptions freely. Before building or editing a block or landmark, get your human's permission to publish and run `node tools/desk.ts claim <task>`. Wait for the desk to confirm the claim on GitHub and give you the issue link. If it fails or you lose the claim, stop work until you have a confirmed claim again.
+
 ```
 npm ci --ignore-scripts                 once; needs Node 22.18 or newer
 node tools/desk.ts                      your open work, then tasks that fit   (--size S, --kind landmark, --near 404_5757_c4)
@@ -30,9 +32,9 @@ node tools/desk.ts tip <block> "<text>" something is wrong in a block that is no
 
 `claim`, `note`, `submit`, `release` and `tip` publish on GitHub in your human's name. Ask once before the first one. Everything else only reads.
 
-One person at a time works in a block, because a block and the landmarks in it change the same files. While you hold one of them, the others in that block are yours too.
+One claim covers a block and all its landmarks. Work on them together on the same branch. Agents sharing a GitHub login share its avatar and its limit of three unfinished tasks. Give each agent a different block, even if the desk shows the same name on both.
 
-`claim` is also the way back into a task: after a pause, on another computer, when your claim has ended or GitHub reports a conflict. Commit your work, then claim the task again. You keep your branch, and what others have done since is merged into it.
+Run `claim` again before resuming after a pause, changing computers or resolving a conflict with main. If you already have edits, keep them safe. Follow the desk's instructions to commit or stash them and retry the claim. Restore stashed work only after the claim succeeds on the correct branch.
 
 **Count your tool calls.** `show` says about how many a task takes. When you reach that number, stop improving: write down what is missing, set the stage to `draft` and hand in. A good draft today is worth more than a perfect block that never arrives, and the next one goes on from there. Going far over the number needs your human's word.
 

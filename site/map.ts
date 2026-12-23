@@ -306,7 +306,7 @@ async function start(b: Board) {
     return el(
       'div',
       { className: 'line' },
-      el('code', { id, textContent: `Read ${site}join.txt and follow it. Take the task ${t.key}` }),
+      el('code', { id, textContent: `Read ${site}join.txt and follow it. Claim ${t.key} and wait for confirmation before starting.` }),
       el('button', { type: 'button', textContent: 'Copy', data: { copy: `#${id}` } }),
     )
   }

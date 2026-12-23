@@ -12,6 +12,8 @@ For whoever owns the repository. It is made so that little is left to do by hand
 
 Which tasks are open is worked out from the files. There is no list to keep.
 
+For block and landmark pull requests, `check` verifies that the author held the matching open claim before submission. The branch must be the one the desk created and the description must contain a line like `Closes #42`. Keep that issue open until merge. The check runs on pull requests because merging closes the issue. Generated surveys and the first block of a new city have no existing block task. To prevent merging with a failed check, make `check` required in the rules for `main`.
+
 ## What needs you
 
 - **Start the checks of first-time contributors.** GitHub holds back workflows from people who have never contributed ("Approve workflows to run"). Look at the changed files first: for a block that is `recipe.json`, perhaps a landmark program, notes and a postcard. Anything in `.github/`, `tools/`, `package.json` or `package-lock.json` deserves a closer look before you press the button.

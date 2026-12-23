@@ -64,7 +64,7 @@ export function bench() {
     project = `${tmp}/${SLUG}.git`,
     seed = `${tmp}/seed`,
     // a test starts Node a hundred times; with this it does not read the same programs anew every time
-    env = { ...process.env, FAKE_GITHUB: state, NODE_COMPILE_CACHE: `${tmp}/cache` },
+    env = { ...process.env, GITHUB_EVENT_NAME: '', FAKE_GITHUB: state, NODE_COMPILE_CACHE: `${tmp}/cache` },
     issues = () => (fs.existsSync(state) ? JSON.parse(fs.readFileSync(state, 'utf8')).issues : []) as any[]
   after(() => fs.rmSync(tmp, { recursive: true, force: true }))
   fs.mkdirSync(bin)
