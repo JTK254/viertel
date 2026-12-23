@@ -14,7 +14,7 @@ export type Site = {
   /** Nearest named or unnamed road. */ street: (x: number, y: number) => { d: number; name: string } | null
   dense: boolean
 }
-export type Out = { fine: boolean; m: Mesh; panes: Panes; clear: Mesh; hit: Mesh; signs: Sign[]; /** x, y, floor, height, seed */ plants: [number, number, number, number, number][] }
+export type Out = { /** What a recipe asked for and did not get; the checks print it. */ notes: string[]; fine: boolean; m: Mesh; panes: Panes; clear: Mesh; hit: Mesh; signs: Sign[]; /** x, y, floor, height, seed */ plants: [number, number, number, number, number][] }
 
 type Wall = { f: Face; L: number; poly: V2[]; top: [number, number]; mid: number; open: number; look: Look; side?: SideLook; street: number }
 type Hole = { ring: V2[]; u0: number; v0: number; u1: number; v1: number; kind: 'win' | 'door'; w: WindowLook; door?: Look['door']; level: number }
@@ -32,6 +32,11 @@ export const opening = (u0: number, v0: number, u1: number, v1: number, rise: nu
   return o
 }
 
+/** Colours in the map data were picked by eye and are often far too strong for a wall in the sun. Keeps the hue, calms the rest. */
+export function calm(hex: string) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = (hi + lo) / 2, room = 1 - Math.abs(2 * l - 1), s = room ? (hi - lo) / room : 0, L = Math.min(.92, Math.max(.22, l)), k = room && s ? (Math.min(s, .42) * (1 - Math.abs(2 * L - 1))) / (hi - lo) : 0
+  return '#' + [r, g, b].map(v => Math.round(Math.min(1, Math.max(0, L + (v - l) * k)) * 255).toString(16).padStart(2, '0')).join('')
+}
 export function lookOf(b: SurveyBuilding, edit: BuildingEdit | undefined, site: Site, r: Random): Look {
   let area = 0; const f = b.foot[0] ?? []; for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) area += (f[j] * f[i + 1] - f[i] * f[j + 1]) / 20000
   const c: V2 = [f[0] / 100, f[1] / 100]; let hits = 0, n = 0
@@ -40,8 +45,11 @@ export function lookOf(b: SurveyBuilding, edit: BuildingEdit | undefined, site: 
   const preset = STYLES[name]; if (!preset) throw new Error(`building ${b.id}: there is no style "${name}" (${Object.keys(STYLES).join(', ')})`)
   let look = mergeLook(BASE, preset(random((b.parent ?? b.id) + 's'), b)); void c; void r
   const t = b.t ?? {}, colour = t['building:colour'], rc = t['roof:colour'], hex = (q?: string) => q && /^#[0-9a-f]{6}$/i.test(q) ? q : undefined
-  if (hex(colour) && !look.glazed && typeof look.wall === 'object' && look.wall.mat === 'plaster') look = { ...look, wall: { ...look.wall, tint: shade(colour!, 1.02) } }
-  if (hex(rc) && typeof look.roof === 'object') look = { ...look, roof: { ...look.roof, tint: rc! } }
+  // a wall the map knows to be brick or plaster is that, whatever the style would have
+  const known = ({ brick: 'brick-fine', plaster: 'plaster' } as const)[t['building:material'] as 'brick' | 'plaster'], brick = typeof look.wall === 'object' && /^brick/.test(look.wall.mat)
+  if (known && !edit?.style && !look.glazed && typeof look.wall === 'object' && (look.wall.mat === 'plaster' || brick) && brick !== (known !== 'plaster')) look = { ...look, wall: { mat: known, tint: known === 'plaster' ? '#e3dccb' : '#85523f' } }
+  if (hex(colour) && !look.glazed && typeof look.wall === 'object' && /^(plaster|brick)/.test(look.wall.mat)) look = { ...look, wall: { ...look.wall, tint: shade(calm(colour!), 1.02) } }
+  if (hex(rc) && typeof look.roof === 'object') look = { ...look, roof: { ...look.roof, tint: calm(rc!) } }
   return mergeLook(look, edit)
 }
 
@@ -50,7 +58,7 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
   if (b.cls === 51009 || b.t?.building === 'roof') return canopy(b, look, site, out)
 
   // ---- walls as flat sheets
-  const walls: Wall[] = []
+  const walls: Wall[] = [], spots = Object.keys(edit?.sides ?? {}).filter(k => k.includes(',')).map(k => ({ k, p: k.split(',').map(Number), hit: false }))
   for (const raw of b.walls) {
     const p = v3(raw); if (p.length < 3) continue
     const nn = normalOf(p); if (Math.abs(nn[2]) > .3) { m.solid = false; m.face(p, look.wall); continue }
@@ -58,9 +66,10 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     const f = new Face([p[k][0], p[k][1], base], n, t), poly = p.map((q, i): V2 => [s[i] - u0, q[2] - base])
     const topAt = (u: number) => Math.max(...poly.filter(q => Math.abs(q[0] - u) < .05).map(q => q[1])), top: [number, number] = [topAt(0), topAt(L)], mid = Math.min(...top)
     let open = 0; const N = 5; for (let i = 0; i < N; i++) { const q = f.at((L * (i + .5)) / N, mid * .55, .45); if (!taken(q[0], q[1], q[2])) open += 1 / N }
-    const c = f.at(L / 2, 0, 1.5), st = site.street(c[0], c[1]), c0 = f.at(L / 2, 0, -3), st0 = site.street(c0[0], c0[1]), dir = SIDES[Math.round(compass(n) / 45) % 8], side = edit?.sides?.[dir]
+    const c = f.at(L / 2, 0, 1.5), st = site.street(c[0], c[1]), c0 = f.at(L / 2, 0, -3), st0 = site.street(c0[0], c0[1]), dir = SIDES[Math.round(compass(n) / 45) % 8], spot = spots.find(q => { const x = q.p[0] - f.o[0], y = q.p[1] - f.o[1], u = x * t[0] + y * t[1]; return Math.abs(x * n[0] + y * n[1]) < .8 && u > -.2 && u < L + .2 }), side = edit?.sides?.[spot?.k ?? dir]; if (spot) spot.hit = true
     walls.push({ f, L, poly, top, mid, open, look: mergeLook(look, side), side, street: open > .4 && L > 2.4 && st ? st.d + (st0 && st0.d < st.d ? 60 : 0) - (b.t?.['addr:street'] && st.name === b.t['addr:street'] ? 12 : 0) : 1e9 })
   }
+  for (const q of spots) if (!q.hit) out.notes.push(`building ${b.id}: no wall runs through the point "${q.k}" of its sides`)
   for (const w of walls) { hit.solid = true; hit.face(w.poly.map(q => w.f.at(q[0], q[1])), 'plain') }
   if (look.glazed) { glasshouse(b, walls, look, site, out); return }
 
@@ -95,10 +104,11 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
       const win: WindowLook = { ...l.win, w: Math.min(W ?? dw, w.L - .5), h: Math.min(HH ?? dh, room - .35), arch: kind === 'grand' ? .5 : 0, room: 'hall', sashes: 2, transom: 0, bars: [1, 1] }
       return win.h > 1.7 && put(u, g, win, 0, 'door', kind)
     }
-    for (const d of w.side?.doors ?? []) gate(d.at, d.kind ?? l.door, d.w, d.h)
+    const lost = (what: string, k: number, of: number) => { if (k) out.notes.push(`building ${b.id}, the ${w.L.toFixed(1)} m wall from ${w.f.o[0].toFixed(1)},${w.f.o[1].toFixed(1)} looking ${SIDES[Math.round(compass(w.f.n) / 45) % 8]}, has no room for: ${k} of ${of} ${what}`) }
+    for (const d of w.side?.doors ?? []) if (!gate(d.at, d.kind ?? l.door, d.w, d.h)) lost(`doors at ${d.at} m`, 1, 1)
     const sh = shops.get(w)?.sort((a, c) => a.u - c.u)
     if (sh) shopfront(w, sh, put)
-    if (w.side?.rows) { for (const q of w.side.rows) { const ww = { ...l.win, ...q }, at = q.at ?? Array.from({ length: q.n ?? 1 }, (_, i) => { const a = q.from ?? l.edge, e = q.to ?? w.L - l.edge; return a + ((e - a) * (i + .5)) / (q.n ?? 1) }); for (const u of at) put(u, levels[0] + q.z, ww, 1) } continue }
+    if (w.side?.rows) { for (const q of w.side.rows) { const ww = { ...l.win, ...q }, at = q.at ?? Array.from({ length: q.n ?? 1 }, (_, i) => { const a = q.from ?? l.edge, e = q.to ?? w.L - l.edge; return a + ((e - a) * (i + .5)) / (q.n ?? 1) }); lost(`openings at z ${q.z}`, at.filter(u => !put(u, levels[0] + q.z, ww, 1)).length, at.length) } continue }
     const span = w.L - 2 * l.edge, axes: number[] = []
     if (span > l.win.w) { const n = Math.max(1, Math.floor((span - l.win.w) / l.bay + 1.12)), step = n > 1 ? Math.min(l.bay * 1.4, (span - l.win.w) / (n - 1)) : 0; for (let i = 0; i < n; i++) axes.push(w.L / 2 + (i - (n - 1) / 2) * step) } else if (w.L > l.win.w + .7) axes.push(w.L / 2)
     if (w === front && !w.side?.doors && l.door !== 'none' && !sh) {
@@ -166,7 +176,7 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
       if (l.shutters && h.level < 100) for (const s of [-1, 1]) { const c = s < 0 ? h.u0 - h.w.w * .28 : h.u1 + h.w.w * .28; w.f.block(m, c - h.w.w * .24, h.v0, c + h.w.w * .24, h.v1, .01, .05, { mat: 'paint', tint: l.shutters }) }
     }
     // plinth, bands, pilasters
-    if (l.base && l.baseH > .05) { let u = 0; m.paint(l.base); const v = street + l.baseH; for (const h of [...list].filter(h => h.v0 < v - .05).sort((a, c) => a.u0 - c.u0)) { if (h.u0 > u + .05) w.f.block(m, u, 0, h.u0, v, 0, .035); u = Math.max(u, h.u1) } if (w.L > u + .05 && v < w.mid) w.f.block(m, u, 0, w.L, v, 0, .035) }
+    if (l.base && l.baseH > .05) { let u = 0; m.paint(l.base); const v = street + l.baseH; for (const h of [...list].filter(h => h.v0 < v - .05).sort((a, c) => a.u0 - c.u0)) { if (h.u0 > u + .05) w.f.block(m, u, 0, h.u0, v, 0, .035); if (h.kind === 'win' && h.u0 > u - .05) { if (h.v0 > .1) w.f.block(m, h.u0, 0, h.u1, h.v0 - .02, 0, .035); if (h.v1 < v - .1) w.f.block(m, h.u0, h.v1 + .02, h.u1, v, 0, .035) } u = Math.max(u, h.u1) } if (w.L > u + .05 && v < w.mid) w.f.block(m, u, 0, w.L, v, 0, .035) }
     if (l.bands) for (let k = 1; k < floors; k++) if (levels[k] < w.mid - .3) w.f.block(m, 0, levels[k] - .28, w.L, levels[k] + .06, 0, .025, l.trim)
     if (l.pilasters && w.L > 6) { const n = Math.round(w.L / l.pilasters); for (let i = 0; i <= n; i++) { const u = Math.max(.35, Math.min(w.L - .35, (w.L * i) / n)); if (!list.some(h => h.u0 < u + .3 && h.u1 > u - .3)) w.f.block(m, u - .28, street, u + .28, w.mid - .3, 0, .1, l.trim) } }
   }
@@ -211,13 +221,29 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
   const nr = b.t?.['addr:housenumber'], door = front && holes.get(front)!.find(h => h.kind === 'door' || h.w.room === 'shop')
   if (nr && front && door) { const u = door.u1 + .32 < front.L ? door.u1 + .32 : door.u0 - .32; out.signs.push({ text: nr, at: front.f.at(u, door.v0 + 1.95, .03), bearing: compass(front.f.n), w: .2 + .05 * Math.max(0, nr.length - 2), h: .2, kind: 'number' }) }
 
-  roofs(b, look, site, out, r, street, walls.filter(w => w.open > .3))
+  const n = roofs(b, look, site, out, r, street, walls.filter(w => w.open > .3)); if (out.fine && !n && edit?.dormers && edit.dormers !== 'none') out.notes.push(`building ${b.id}: no room for dormers, the roof is too low or too flat`)
 }
 
 // ---- roofs ------------------------------------------------------------------------------------------
 type Plane = { ring: V3[]; holes: V3[][]; n: V3; edges: { kind: 'eave' | 'verge' | 'inner' | 'wall'; mate: number }[] }
+/** The survey often cuts one slope into triangles. Joined again, it has room for dormers and skylights. */
+function joined(l: Plane[]) {
+  const same = (a: V3, c: V3) => Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1]) + Math.abs(a[2] - c[2]) < .005, turned = (r: V3[], k: number) => [...r.slice(k), ...r.slice(0, k)]
+  const join = (p: Plane, q: Plane): Plane | undefined => {
+    if (dot(p.n, q.n) < .9986) return
+    for (let k = 0; k < p.ring.length; k++) {
+      const a = p.ring[k], c = p.ring[(k + 1) % p.ring.length], h = q.ring.findIndex((v, i) => same(v, c) && same(q.ring[(i + 1) % q.ring.length], a)); if (h < 0) continue
+      const ring = [...turned(p.ring, (k + 1) % p.ring.length), ...turned(q.ring, (h + 1) % q.ring.length).slice(1, -1)]
+      for (let i = 0; i < ring.length && ring.length > 3; i++) if (same(ring[(i + ring.length - 1) % ring.length], ring[(i + 1) % ring.length])) { const next = ring[(i + 1) % ring.length]; ring.splice(i, 1); ring.splice(ring.indexOf(next), 1); i = -1 } // there and back again
+      if (ring.length < 3 || ring.some((v, i) => ring.some((w, j) => j > i && same(v, w)))) return
+      const n = normalOf(ring); return dot(n, p.n) > .9986 && dot(n, q.n) > .9986 ? { ring, holes: [...p.holes, ...q.holes], n, edges: [] } : undefined
+    }
+  }
+  for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const p = join(l[i], l[j]); if (p) { l[i] = p; l.splice(j, 1); j = i } }
+  return l
+}
 function planes(b: SurveyBuilding, taken: (x: number, y: number, z: number) => boolean): Plane[] {
-  const l: Plane[] = b.roofs.map(p => { let ring = v3(p[0]), n = ring.length > 2 ? normalOf(ring) : [0, 0, 1] as V3; if (n[2] < 0) { ring = ring.reverse(); n = [-n[0], -n[1], -n[2]] } return { ring, holes: p.slice(1).map(v3).filter(h => h.length > 2), n, edges: [] } }).filter(p => p.ring.length > 2)
+  const l: Plane[] = joined(b.roofs.map(p => { let ring = v3(p[0]), n = ring.length > 2 ? normalOf(ring) : [0, 0, 1] as V3; if (n[2] < 0) { ring = ring.reverse(); n = [-n[0], -n[1], -n[2]] } return { ring, holes: p.slice(1).map(v3).filter(h => h.length > 2), n, edges: [] } }).filter(p => p.ring.length > 2))
   const close = (p: V3, a: V3, c: V3) => { const d = add(c, a, -1), t = Math.max(0, Math.min(1, dot(add(p, a, -1), d) / (dot(d, d) || 1))), q = add(a, d, t); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < .06 }
   l.forEach((p, i) => {
     const down = unit([p.n[0], p.n[1], 0]), flat = p.n[2] > .996
@@ -241,9 +267,11 @@ function grow(p: Plane, by: (k: number) => number): V3[] {
     return [v[0] + x, v[1] + y, v[2] - (p.n[0] * x + p.n[1] * y) / p.n[2]]
   })
 }
+/** Returns how many dormers found room. */
 function roofs(b: SurveyBuilding, look: Look, site: Site, out: Out, r: Random, street: number, open: Wall[]) {
   const { fine, m, panes, hit } = out, taken = (x: number, y: number, z: number) => site.taken(x, y, z, b.id), l = planes(b, taken), steep = l.filter(p => p.n[2] < .985).length > 0, metal: Paint = { mat: 'metal', tint: look.gutter ?? '#7d8388' }
   const tile: Paint = look.roof, isFlatMat = typeof tile === 'object' && tile.mat === 'roof-flat', wood: Paint = { mat: 'plain', tint: '#d8d3c6' }
+  let dormers = 0
   for (const [i, p] of l.entries()) {
     hit.solid = true; hit.face(p.ring, 'plain', p.holes)
     m.solid = false
@@ -269,7 +297,7 @@ function roofs(b: SurveyBuilding, look: Look, site: Site, out: Out, r: Random, s
     })
     if (fine) onSlope(p)
   }
-  if (!fine) return
+  if (!fine) return 0
   // downpipes at the corners of the street and garden fronts
   if (look.gutter && steep) for (const w of open) if (w.L > 3.5 && Math.abs(w.top[0] - w.top[1]) < .1 && w.mid - street > 2.2) {
     const u = .22, a = w.f.at(u, w.mid - .12, look.eave * .9), c = w.f.at(u, w.mid - .75, .075), g = site.ground(c[0], c[1]); if (taken(a[0], a[1], a[2] - 1)) continue
@@ -279,6 +307,8 @@ function roofs(b: SurveyBuilding, look: Look, site: Site, out: Out, r: Random, s
   const ridges = l.flatMap(p => p.edges.flatMap((e, k) => { const a = p.ring[k], c = p.ring[(k + 1) % p.ring.length]; return e.kind === 'inner' && Math.abs(a[2] - c[2]) < .1 && Math.hypot(a[0] - c[0], a[1] - c[1]) > 2.5 && a[2] > b.z / 100 + b.h / 100 - 1.2 ? [[a, c] as [V3, V3]] : [] }))
   for (let i = 0; i < look.chimneys && ridges.length; i++) { const [a, c] = r.pick(ridges), t = r.range(.12, .88), turn = Math.atan2(c[1] - a[1], c[0] - a[0]), o = r.pick([-.7, .7]), x = a[0] + (c[0] - a[0]) * t - Math.sin(turn) * o, y = a[1] + (c[1] - a[1]) * t + Math.cos(turn) * o, w = r.range(.5, .9), h = r.range(.75, 1.2); box(m, [x, y, a[2] - 1.4], w, .5, 1.4 + h, turn, r.chance(.7) ? { mat: 'brick', tint: '#7a4a3c' } : { mat: 'plaster', tint: '#b9b2a4' }); box(m, [x, y, a[2] + h], w + .1, .6, .07, turn, { mat: 'concrete', tint: '#8f8a80' }); box(m, [x, y, a[2] + h + .07], w * .5, .2, .16, turn, { mat: 'paint', tint: '#9a5a44' }) }
 
+  return dormers
+
   function onSlope(p: Plane) {
     const k = p.edges.map((e, i) => ({ e, i })).filter(q => q.e.kind === 'eave').sort((a, c) => len(c.i) - len(a.i))[0]?.i; if (k === undefined) return
     const a = p.ring[k], c = p.ring[(k + 1) % p.ring.length], L = len(k), t = unit(add(c, a, -1)), o: V3 = [t[1], -t[0], 0], tan = Math.hypot(p.n[0], p.n[1]) / p.n[2], plan = p.ring.map((q): V2 => [dot(add(q, a, -1), t), -dot(add(q, a, -1), o)])
@@ -286,10 +316,11 @@ function roofs(b: SurveyBuilding, look: Look, site: Site, out: Out, r: Random, s
     function len(i: number) { const q = p.ring[i], e = p.ring[(i + 1) % p.ring.length]; return Math.hypot(q[0] - e[0], q[1] - e[1]) }
     let placed: number[] = []
     if (look.dormers !== 'none' && tan > .65 && tan < 2.2 && L > 4.5) {
-      const W = 1.35, HF = 1.45, s0 = .9 / tan * .7 + .35, rise = look.dormers === 'shed' ? .28 * tan : 0, D = HF / (tan - rise), n = Math.floor((L - 1.6) / (look.bay * 1.55)), step = n > 1 ? (L - 2.4 - W) / (n - 1) : 0
-      for (let i = 0; i < n; i++) {
+      // full size where the roof is deep enough, smaller on a low roof, none if they would be hatches
+      const s0 = .9 / tan * .7 + .35, rise = look.dormers === 'shed' ? .28 * tan : 0, HF = Math.min(1.45, (Math.max(...plan.map(q => q[1])) - s0 - .15) * (tan - rise)), W = HF < 1.2 ? 1.15 : 1.35, D = HF / (tan - rise), n = Math.floor((L - 1.6) / (look.bay * 1.55)), step = n > 1 ? (L - 2.4 - W) / (n - 1) : 0
+      if (HF > .8) for (let i = 0; i < n; i++) {
         const u = n > 1 ? 1.2 + W / 2 + i * step : L / 2; if (!inside(u - W / 2 - .3, s0) || !inside(u + W / 2 + .3, s0) || !inside(u - W / 2 - .2, s0 + D) || !inside(u + W / 2 + .2, s0 + D)) continue
-        placed.push(u); const z0 = z(s0) + .1, f = new Face(P(u - W / 2, s0, z0), o, t), cheek: Paint = r.chance(.5) ? { mat: 'roof-slate', tint: '#565a60' } : { mat: 'metal', tint: '#7d8388' }, tp = z0 + HF, back = s0 + D
+        placed.push(u); dormers++; const z0 = z(s0) + .1, f = new Face(P(u - W / 2, s0, z0), o, t), cheek: Paint = r.chance(.5) ? { mat: 'roof-slate', tint: '#565a60' } : { mat: 'metal', tint: '#7d8388' }, tp = z0 + HF, back = s0 + D
         m.face([f.at(0, 0), f.at(W, 0), f.at(W, HF), f.at(0, HF)], cheek); m.face([P(u - W / 2, back, tp + rise * D), P(u - W / 2, s0, z0), P(u - W / 2, s0, tp)], cheek); m.face([P(u + W / 2, s0, z0), P(u + W / 2, back, tp + rise * D), P(u + W / 2, s0, tp)], cheek)
         panes.add(f, .13, .18, W - .13, HF - .12, .02, { ...look.win, arch: 0, transom: 0, sashes: 2, room: 'home' }, r(), 3); f.block(m, .08, .12, W - .08, .18, 0, .06, look.trim)
         const e = .16, th = .1

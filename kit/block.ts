@@ -14,7 +14,7 @@ export type BlockOut = {
   id: string; e: number; n: number; fine: boolean
   solid: Packed; over: Packed; water: Packed; clear: Packed; panes: PackedPanes; signs: Sign[]; inst: Instances
   collider: { pos: Float32Array; idx: Uint32Array } | null; surface: Uint8Array; /** Ground height every metre, 251 × 251, row by row from the south-west (close blocks only). */ heights: Float32Array
-  stats: { tris: number; windows: number; failed: number; ms: number }
+  stats: { tris: number; windows: number; failed: number; ms: number }; notes: string[]
 }
 
 /** Answers "is there a building here?" quickly. */
@@ -45,7 +45,7 @@ export function siteOf(s: Survey, t: Terrain, hide: Set<string>): Site { return 
 export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts: Part[] = []): BlockOut {
   const t0 = performance.now(), hide = new Set([...(r?.hide ?? []), ...(r?.landmarks ?? []).flatMap(l => l.replaces ?? [])]), t = terrainOf(s), m = new Mesh(), over = new Mesh(), hit = new Mesh(), clear = new Mesh(), panes = new Panes(), signs: Sign[] = (r?.signs ?? []).map(q => ({ ...q, at: [q.at[0], q.at[1], t.at(q.at[0], q.at[1]) + q.at[2]] as const }))
   const g = buildGround(s, r, t, m, over, fine), site = siteOf(s, t, hide); site.ground = g.z
-  const out: Out = { fine, m, panes, clear, hit, signs, plants: [] }
+  const out: Out = { notes: [], fine, m, panes, clear, hit, signs, plants: [] }
   for (const b of s.buildings) if (!hide.has(b.id)) try { building(b, r?.buildings?.[b.id], site, out) } catch (e) { throw new Error(`block ${s.id}, building ${b.id}: ${(e as Error).message}`) }
   for (const p of parts) place(p, out)
   const inst = furnish(s, r, g, site, out, over); for (const [x, y, z, h, seed] of out.plants) { const palm = h > 1.9; inst.trees.push(x, y, z, h, h * (palm ? .4 : .55), SPECIES.indexOf(palm ? 'palm' : 'shrub'), seed) }
@@ -56,7 +56,7 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     take(m, 0); take(hit, 1); collider = { pos: new Float32Array(pos), idx: new Uint32Array(idx) }
   }
   const heights = new Float32Array(fine ? 251 * 251 : 0); if (fine) for (let j = 0; j <= 250; j++) for (let i = 0; i <= 250; i++) heights[j * 251 + i] = g.z(Math.min(249.99, i), Math.min(249.99, j))
-  return { id: s.id, e: s.e, n: s.n, fine, solid: m.pack(), over: over.pack(), water: g.water.pack(), clear: clear.pack(), panes: panes.pack(), signs, inst, collider, surface: g.surface, heights, stats: { tris: m.tris + over.tris, windows: panes.count, failed: g.failed, ms: performance.now() - t0 } }
+  return { id: s.id, e: s.e, n: s.n, fine, solid: m.pack(), over: over.pack(), water: g.water.pack(), clear: clear.pack(), panes: panes.pack(), signs, inst, collider, surface: g.surface, heights, notes: out.notes, stats: { tris: m.tris + over.tris, windows: panes.count, failed: g.failed, ms: performance.now() - t0 } }
 }
 /** Buffers a worker can hand over without copying. */
 export const transferables = (b: BlockOut): ArrayBuffer[] => { const l: ArrayBuffer[] = []; const take = (o: object) => { for (const v of Object.values(o)) if (ArrayBuffer.isView(v)) l.push(v.buffer as ArrayBuffer) }; for (const p of [b.solid, b.over, b.water, b.clear, b.panes]) take(p); if (b.collider) take(b.collider); l.push(b.surface.buffer as ArrayBuffer, b.heights.buffer as ArrayBuffer); return l }

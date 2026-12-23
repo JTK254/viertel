@@ -7,8 +7,9 @@ import type { Out, Site } from './building.ts'
 import { PROPS, propModel } from './props.ts'
 import type { Instances } from './block.ts'
 import type { Recipe, Survey } from './types.ts'
-import { speciesOf } from './species.ts'
+import { SPECIES, speciesOf } from './species.ts'
 import { lilyPads, reedTuft } from './shore.ts'
+import { plantBed } from './beds.ts'
 
 type P2 = [number, number]
 const cmPath = (p: number[]): P2[] => { const o: P2[] = []; for (let i = 0; i + 1 < p.length; i += 2) o.push([p[i] / 100, p[i + 1] / 100]); return o }
@@ -45,6 +46,8 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
       for (let k = 0; k < rows; k++) { const o = ((k + .5) / rows - .5) * l.w + rnd.range(-.3, .3) * d, f = rnd.range(-.4, .4) * d, x = q[0] + ((b[0] - a[0]) * f - (b[1] - a[1]) * o) / L, y = q[1] + ((b[1] - a[1]) * f + (b[0] - a[0]) * o) / L; if (!full || !rnd.chance(reeds ? .8 : .72) || x < 0 || y < 0 || x >= 250 || y >= 250) continue
         const c = g.codeAt(x, y), wet = c === SURFACE_CODE.water; if (reeds ? wet || c >= SURFACE_CODE.forest || c === SURFACE_CODE.grass : wet) { if (reeds) reedTuft(m, x, y, g.z(x, y), l.h * (.8 + .25 * Math.sin(i * .6 + k)), rnd); else lilyPads(m, x, y, g.z(x, y), 4, .62, rnd) } } }
   }
+
+  if (fine) for (const [i, b] of (r?.beds ?? []).entries()) { const q = random(`${s.id}bed${i}`); plantBed(m, b, g.z, q, (x, y) => !props.some(p => p[0] !== 'rock' && Math.abs(p[1] - x) < .9 && Math.abs(p[2] - y) < .9), (x, y, h) => { if (!site.taken(x, y, g.z(x, y) + .5)) inst.trees.push(x, y, g.z(x, y), h, h * .55, SPECIES.indexOf('shrub'), Math.floor(q() * 4096)) }) }
 
   // ---- hedges, walls, fences
   const lines = [...s.lines.map(l => { const o = { k: l.k as string, h: l.h / 100, w: l.w / 100, look: undefined as string | undefined, p: cmPath(l.p) }; for (const e of r?.lineEdits ?? []) if ((!e.k || e.k === l.k) && steps(o.p, 1).some(q => Math.hypot(q[0] - e.at[0], q[1] - e.at[1]) < e.r)) { o.h = e.h ?? o.h; o.w = e.w ?? o.w; o.look = e.look ?? o.look } return o }).filter(l => l.h > 0), ...(r?.lines ?? []).map(l => ({ k: l.k as string, h: l.h, w: l.w ?? .3, look: l.look as string | undefined, p: l.p as P2[] }))]

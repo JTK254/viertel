@@ -1,6 +1,7 @@
 // The two files that describe a block.
 //   survey.json  what the land survey, OpenStreetMap and the city know. Generated, never edited by hand.
 //   recipe.json  what a contributor adds on top. See spec/RECIPE.md.
+import type { Bed } from './beds.ts'
 import type { Paint } from './mesh.ts'
 
 // ---- survey: whole centimetres from the block's south-west corner; z in centimetres above sea level; bearings in compass degrees
@@ -25,6 +26,8 @@ export type Survey = {
   bridges: { w: number; k: string; s: string; p: number[] }[]
   roads: { n: string; c: string; p: number[] }[]
   places: [string, number, number, string][]
+  /** Works of art in public space, with name or artist. Nothing is built there by itself: see spec/RULES.md. */
+  art?: [number, number, string][]
 }
 
 // ---- recipe: metres from the block's south-west corner; heights in metres above the ground at that spot
@@ -56,7 +59,7 @@ export type Look = {
 export type DeepLook = Partial<Omit<Look, 'win'>> & { win?: Partial<WindowLook> }
 export type FacadeRow = Partial<WindowLook> & { /** Lower edge above the ground floor. */ z: number; /** Even spacing … */ n?: number; from?: number; to?: number; /** … or exact window axes in metres from the left corner. */ at?: number[] }
 export type SideLook = DeepLook & { rows?: FacadeRow[]; doors?: { at: number; w?: number; h?: number; kind?: Look['door'] }[] }
-export type BuildingEdit = DeepLook & { style?: string; sides?: Partial<Record<Compass, SideLook>>; shop?: { name: string; side?: Compass }[] }
+export type BuildingEdit = DeepLook & { style?: string; /** By compass side, or by a point on one wall: "44.5,12". */ sides?: Record<string, SideLook>; shop?: { name: string; side?: Compass }[] }
 export type Sign = { text: string; at: readonly [number, number, number]; bearing: number; w: number; h: number; kind: 'street' | 'number' | 'shop' | 'board' | 'plate' | /** letters straight on the wall */ 'letters'; fg?: string; bg?: string }
 export type Recipe = {
   title: string; stage: Stage; /** GitHub names, first builder first. */ by?: string[]; about?: string
@@ -66,6 +69,8 @@ export type Recipe = {
   hide?: string[]
   /** New surfaces, painted over the survey in this order. */
   paint?: { s: Surface; r: Role; p: [number, number][]; holes?: [number, number][][]; tint?: string; /** Lie below everything surveyed: fills the gaps the map leaves. */ under?: boolean }[]
+  /** Planted beds, with soil under them. */
+  beds?: Bed[]
   /** The surveyed area under this point is really made of something else. */
   repaint?: [number, number, Surface][]
   marks?: { k: 'dash' | 'solid' | 'zebra' | 'furt' | 'stop' | 'bay'; w: number; p: [number, number][] }[]

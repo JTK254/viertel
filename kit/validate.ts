@@ -1,4 +1,5 @@
 // Checks recipe.json by hand-written rules, so that the message says what to do and not only that something is wrong.
+import { BEDS } from './beds.ts'
 import { MAT_NAMES } from './materials.ts'
 import { PROPS } from './props.ts'
 import { STYLES } from './styles.ts'
@@ -20,8 +21,8 @@ const side = obj({}, { ...look, rows: list(obj({ z: num(-3, 80) }, { ...win, n: 
 const surface = one(['asphalt', 'concrete', 'paving', 'paving-red', 'sett', 'gravel', 'compacted', 'dirt', 'grass', 'grass-paver', 'wood', 'metal', 'sand', 'tartan', 'water', 'forest', 'scrub', 'soil', 'steps']), role = one(['road', 'lane', 'walk', 'path', 'green', 'yard', 'water']), prop = one([...Object.keys(PROPS), 'bikes']), wall = one(['brick', 'stone'])
 const recipe = obj({ title: text(60), stage: one(['raw', 'draft', 'finished']) }, {
   by: list(is(v => /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(v), 'must be a GitHub name'), 40), about: text(400), view: row(num(-250, 500), num(-250, 500), bearing, maybe(num(-60, 60)), maybe(num(15, 100)), maybe(num(.3, 120))),
-  buildings: map(obj({}, { ...look, style: one(Object.keys(STYLES)), sides: (v, at, bad) => { map(side)(v, at, bad); for (const k in v ?? {}) if (!SIDES.includes(k)) bad(at, `"${k}" is no compass side (${SIDES.join(', ')})`) }, shop: list(obj({ name: text(40) }, { side: one(SIDES) }), 12) })), hide: list(text(60), 200),
-  paint: list(obj({ s: surface, r: role, p: path }, { holes: list(path, 40), under: yes, tint: colour }), 300), repaint: list(row(x, x, surface), 200), marks: list(obj({ k: one(['dash', 'solid', 'zebra', 'furt', 'stop', 'bay']), w: num(.05, 8), p: path }), 300),
+  buildings: map(obj({}, { ...look, style: one(Object.keys(STYLES)), sides: (v, at, bad) => { map(side)(v, at, bad); for (const k in v ?? {}) if (!SIDES.includes(k) && !/^-?\d+(\.\d+)?, ?-?\d+(\.\d+)?$/.test(k)) bad(at, `"${k}" is neither a compass side (${SIDES.join(', ')}) nor a point on a wall ("44.5,12")`) }, shop: list(obj({ name: text(40) }, { side: one(SIDES) }), 12) })), hide: list(text(60), 200),
+  paint: list(obj({ s: surface, r: role, p: path }, { holes: list(path, 40), under: yes, tint: colour }), 300), beds: list((v, at, bad) => { obj({ of: one(BEDS) }, { p: path, at: row(x, x, num(.2, 40)), h: num(.05, 4), tint: colour, labels: yes })(v, at, bad); if (v && !v.p === !v.at) bad(at, 'needs either "p", its outline, or "at": [x, y, radius]') }, 400), repaint: list(row(x, x, surface), 200), marks: list(obj({ k: one(['dash', 'solid', 'zebra', 'furt', 'stop', 'bay']), w: num(.05, 8), p: path }), 300),
   props: list(row(prop, x, x, bearing, maybe(is(v => typeof v === 'number' || typeof v === 'string', 'must be a number or text'))), 1500), removeProps: list(spot, 500), trees: obj({}, { add: list(row(x, x, num(1, 45), num(.4, 16), maybe(text(40))), 1500), remove: list(spot, 500), set: map(text(40)) }),
   lines: list(obj({ k: one(['hedge', 'fence', 'wall', 'guard_rail', 'rail', 'chain', 'reeds', 'lilies']), h: num(.1, 8), p: path }, { w: num(.03, 12), look: wall }), 400), lineEdits: list(obj({ at: point, r: num(.2, 250) }, { k: one(['hedge', 'fence', 'wall', 'guard_rail']), h: num(0, 8), w: num(.03, 4), look: wall }), 200), cars: list(row(x, x, bearing), 400), noCars: list(spot, 200),
   signs: list(obj({ text: text(80), at: row(x, x, num(-2, 120)), bearing, w: num(.05, 20), h: num(.05, 6), kind: one(['street', 'number', 'shop', 'board', 'plate', 'letters']) }, { fg: colour, bg: colour }), 200), landmarks: list(obj({ src: is(v => /^[a-z0-9-]+$/.test(v), 'must be the name of a file in landmarks/, without folder and .ts') }, { replaces: list(text(60), 60) }), 8),
@@ -30,7 +31,8 @@ const recipe = obj({ title: text(60), stage: one(['raw', 'draft', 'finished']) }
 /** Everything wrong with a recipe; empty when it is fine. */
 export function validate(r: Recipe, s: Survey): string[] {
   const out: string[] = [], bad = (at: string, why: string) => { if (out.length < 40) out.push(`${at || 'recipe'} ${why}`) }; recipe(r, '', bad); if (out.length) return out
-  const ids = new Set(s.buildings.map(b => b.id)), known = (id: string, at: string) => { if (!ids.has(id)) bad(at, `names building "${id}", which is not in this block's survey.json`) }
+  for (const [i, p] of (r.paint ?? []).entries()) if ((p.s === 'water') !== (p.r === 'water')) bad(`paint[${i}]`, 'has "water" as surface or role only; a pond needs both')
+  const ids = new Set(s.buildings.map(b => b.id)), known = (id: string, at: string) => { if (ids.has(id)) return; const like = [...ids].filter(k => k.endsWith(id)); bad(at, `names building "${id}", which is not in this block's survey.json${like.length === 1 ? `. Did you mean "${like[0]}"?` : ''}`) }
   for (const id in r.buildings ?? {}) known(id, 'buildings'); for (const id of r.hide ?? []) known(id, 'hide'); for (const l of r.landmarks ?? []) for (const id of l.replaces ?? []) known(id, `landmarks "${l.src}"`)
   if (r.stage !== 'raw' && !r.by?.length) bad('by', 'must name at least one GitHub user once the stage is not raw'); return out
 }

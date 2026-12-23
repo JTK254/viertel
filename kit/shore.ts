@@ -4,11 +4,11 @@ import type { Random } from './shapes.ts'
 
 const REED = ['#5f7a33', '#6b8039', '#56702f', '#7d8a45'], DRY = ['#a08d58', '#8f8a52'], PAD = ['#5f7f34', '#6c8a3a', '#7b9140', '#547230']
 
-/** One leaf that bends outwards, seen from both sides. */
-function blade(m: Mesh, x: number, y: number, z: number, h: number, dir: number, lean: number, w: number) {
+/** One leaf that bends outwards, seen from both sides. `foot` is how wide it starts, as a part of its full width. */
+export function blade(m: Mesh, x: number, y: number, z: number, h: number, dir: number, lean: number, w: number, foot = 1) {
   const c = Math.cos(dir), s = Math.sin(dir), px = -s * w, py = c * w, at = (k: number, half: number): V3 => { const o = lean * k * k; return [x + c * o + px * half, y + s * o + py * half, z + h * k * (1 - lean * k * k * .12 / h)] }
-  const ring = [at(0, -.5), at(0, .5), at(.55, -.5), at(.55, .5), at(1, 0)] // normals lean upwards so that a bed looks lit from the sky, not like a stack of planks
-  for (const side of [1, -1]) { const f = m.verts; ring.forEach((p, i) => m.vert(p[0], p[1], p[2], c * .42 * side, s * .42 * side, .81, i & 1, p[2] - z, i < 2 ? .55 : 1)); for (const [i, j, k] of [[0, 1, 2], [1, 3, 2], [2, 3, 4]]) side > 0 ? m.tri(f + i, f + j, f + k) : m.tri(f + i, f + k, f + j) }
+  const ring = [at(0, -.5 * foot), at(0, .5 * foot), at(.55, -.5), at(.55, .5), at(1, 0)] // normals lean upwards so that a bed looks lit from the sky, not like a stack of planks
+  for (const side of [1, -1]) { const f = m.verts, [q, up] = side > 0 && lean > h * .45 ? [.92, .3] : [.42, .81] /* a leaf that lies flat has a real underside */; ring.forEach((p, i) => m.vert(p[0], p[1], p[2], c * q * side, s * q * side, up, i & 1, p[2] - z, i < 2 ? .55 : 1)); for (const [i, j, k] of [[0, 1, 2], [1, 3, 2], [2, 3, 4]]) side > 0 ? m.tri(f + i, f + j, f + k) : m.tri(f + i, f + k, f + j) }
 }
 /** A tuft of cattails about half a metre across. */
 export function reedTuft(m: Mesh, x: number, y: number, z: number, h: number, r: Random) {

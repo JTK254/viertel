@@ -23,7 +23,7 @@ export class Part {
   /** Places a part on a wall, `u` to the right and `v` up. The part is modelled with the wall as its y = 0 plane. */
   on(f: Face, part: Part, u: number, v: number, d = 0): this { return this.put(part, f.at(u, v, d), Math.atan2(f.t[1], f.t[0])) }
 }
-export type Context = { /** False for the light version seen from far away: keep it under about 5,000 triangles. */ fine: boolean }
+export type Context = { /** False for the light version seen from far away: at most 8,000 triangles, better 3,000. */ fine: boolean }
 export type Landmark = {
   title: string; /** Where the shapes and sizes come from: links, plans, own photos. */ sources: string[]
   /** Block-local metres of the origin, and the compass bearing the front looks to. */ at: [number, number]; bearing: number

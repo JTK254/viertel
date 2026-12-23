@@ -5,6 +5,7 @@
 - Aerial picture (Geobasis NRW): the cobbled axis and the drive around the lawns (both far wider than the survey's centre lines suggest), promenade, hedges, stone figures in the lawn, courtyards of the cavalier houses, lamps, benches.
 - Wikimedia Commons: "Munster, Kerstmarkt 2013 - panoramio" (axis, gutters, lamps), "Münster, Fürstbischöfliches Schloss -- 2020 -- 6397" (drive, height of the hedges), "Münster - panoramio - Nikolai Karaneschev (7)" (stone posts with chains, the round shrub).
 - Marstall: the photos are listed in `landmarks/marstall.ts`.
+- Small house beside the riding stable (…Q8Jc): brick, slate and the dormers are on "Schlossplatz 03 Unigebäude A IMG 3044" (RoxFuchs) and in the aerial picture; its windows are a guess.
 
 ## Doubts
 

@@ -1,6 +1,7 @@
 // The ground: terrain, every painted surface, kerbs, gutters, road markings and water, as one watertight mesh.
 import Delaunator from 'delaunator'
 import Constrainautor from '@kninnug/constrainautor'
+import { outline } from './beds.ts'
 import { Mesh, type Paint, type V3 } from './mesh.ts'
 import { mitres, random, ribbon } from './shapes.ts'
 import type { Recipe, Role, Surface, Survey } from './types.ts'
@@ -80,16 +81,18 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
   const areas: Area[] = [], push = (sf: Surface, role: Role, rings: number[][], lvl?: number, tint?: string) => {
     if (!fine && role !== 'water') rings = rings.map(q => thin(q, 18)).filter(q => q.length >= 6)
     if (!rings.length) return
+    const pond = role === 'water' && lvl === undefined; if (pond) { lvl = 1e9; for (let i = 0; i < rings[0].length; i += 2) lvl = Math.min(lvl, t.at(rings[0][i] / 100, rings[0][i + 1] / 100) * 100 - 12) } // a painted pond: a hand below the lowest point of its edge
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < rings[0].length; i += 2) { x0 = Math.min(x0, rings[0][i]); x1 = Math.max(x1, rings[0][i]); y0 = Math.min(y0, rings[0][i + 1]); y1 = Math.max(y1, rings[0][i + 1]) }
     for (const q of rings.slice(1)) for (let i = 0; i < q.length; i += 2) { x0 = Math.min(x0, q[i]); x1 = Math.max(x1, q[i]); y0 = Math.min(y0, q[i + 1]); y1 = Math.max(y1, q[i + 1]) }
     areas.push({ s: sf, r: role, rings, box: [x0, y0, x1, y1], lvl, tint, dir: LOOKS[sf].hug ? direction(rings) : 0 })
+    if (pond) { const p = rings[0].flatMap((_, i, l) => i % 2 ? [] : [[l[i], l[i + 1]] as [number, number]]), off = mitres(p, true), size = (q: number[]) => { let k = 0; for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) k += q[j] * q[i + 1] - q[i] * q[j + 1]; return Math.abs(k) }, by = (d: number) => p.flatMap((q, i) => [Math.round(q[0] + off[i][0] * d), Math.round(q[1] + off[i][1] * d)]), a = by(28), b = by(-28); areas.push({ s: sf, r: role, rings: [size(a) < size(b) ? a : b], box: [x0, y0, x1, y1], lvl, dir: 0 }) } // corners inside, so that it has a floor to go down to
   }
   const dense = s.cover > .28
   areas.push({ s: dense ? 'paving' : 'grass', r: 'yard', rings: [[0, 0, SIZE, 0, SIZE, SIZE, 0, SIZE]], box: [0, 0, SIZE, SIZE], dir: 0 })
   const cm = (p: [number, number][]) => p.flatMap(q => [Math.round(Math.max(0, Math.min(250, q[0])) * 100), Math.round(Math.max(0, Math.min(250, q[1])) * 100)]), added = (under: boolean) => { for (const p of r?.paint ?? []) if (!!p.under === under) push(p.s, p.r, [p.p, ...(p.holes ?? [])].map(cm), undefined, p.tint) }
   added(true); for (const p of s.paint) push(p.s, p.r, p.p, p.lvl)
   for (const [x, y, sf] of r?.repaint ?? []) for (let a = areas.length - 1; a >= 0; a--) if (inRings(x * 100, y * 100, areas[a].rings)) { areas[a].s = sf; areas[a].dir = LOOKS[sf].hug ? direction(areas[a].rings) : 0; break }
-  added(false)
+  added(false); for (const b of r?.beds ?? []) push('soil', 'green', [cm(outline(b))])
 
   // which areas matter where: 5 m cells list candidates from the top down and stop at the first that covers the cell
   const C = 500, N = SIZE / C, pick: number[][] = Array.from({ length: N * N }, () => []), done = new Uint8Array(N * N)

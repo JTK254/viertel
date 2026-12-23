@@ -10,6 +10,7 @@
 - Pond with cattails on the west and east shore, water lilies in the south and east, a weeping willow on the island.
 - Tropical house and its neighbours as glasshouses. The register calls the northern strip (…Myh) a home; the aerial picture shows glass.
 - Rock garden: boulders and cushions, scattered by a small script over soft ground only.
+- Beds with `beds`: heath garden, perennials by the lake, the large rhododendrons. Outlines from the aerial picture, the choice of plants is invented.
 
 ## Doubts
 

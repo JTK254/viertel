@@ -200,7 +200,7 @@ for (const id of wanted) {
     const j0 = (degree.get(nodeKey(r.line[0])) ?? 0) > 2 ? 7 : 0, j1 = (degree.get(nodeKey(r.line[r.line.length - 1])) ?? 0) > 2 ? 7 : 0, l = trim(r.line, j0, L - j1); if (l.length < 2) continue
     for (let i = 1; i < lanes; i++) { const off = -r.w / 2 + (r.w * i) / lanes, mid = !oneWay(t) && i === Math.round(lanes / 2); markCut(mid && lanes > 2 ? 'solid' : 'dash', .12, offsetLine(l, off)) }
   }
-  const props: (string | number)[][] = [], prop = (k: string, p: XY, deg = 0, ...x: number[]) => { if (within(p)) props.push([k, q(p[0] - E), q(p[1] - N), Math.round(((deg % 360) + 360) % 360), ...x]) }
+  const art: [number, number, string][] = [], props: (string | number)[][] = [], prop = (k: string, p: XY, deg = 0, ...x: number[]) => { if (within(p)) props.push([k, q(p[0] - E), q(p[1] - N), Math.round(((deg % 360) + 360) % 360), ...x]) }
   const roadAt = (p: XY, d = 9) => { let b: { d: number; q: XY; t: XY; r: typeof R[0] } | null = null; for (const r of R) { const n = nearestOn(p, r.line); if (n.d < d && (!b || n.d < b.d)) b = { ...n, r } } return b }
   const deg = (t: XY) => (Math.atan2(t[0], t[1]) * 180) / Math.PI // compass bearing
   for (const n of nodes) {
@@ -231,7 +231,8 @@ for (const id of wanted) {
     else if (t.highway === 'bus_stop') { const r = roadAt(n.at, 12); prop('bus-stop', n.at, r ? deg([r.q[0] - n.at[0], r.q[1] - n.at[1]]) : 0) }
     else if (t.advertising === 'column') prop('ad-column', n.at)
     else if (t.tourism === 'information' && t.information !== 'office') prop('info-board', n.at, num(t.direction) ?? 0)
-    else if (t.historic === 'memorial' || t.tourism === 'artwork') prop('memorial', n.at)
+    else if (t.tourism === 'artwork') { if (within(n.at)) art.push([q(n.at[0] - E), q(n.at[1] - N), t.name ?? t.artist_name ?? 'work of art']) } // spec/RULES.md: noted, never built by a machine
+    else if (t.historic === 'memorial' && !['plaque', 'stolperstein', 'plate', 'tree', 'bench', 'building'].includes(t.memorial)) prop('memorial', n.at)
     else if (t.amenity === 'vending_machine' && /parking/.test(t.vending ?? '')) prop('ticket-machine', n.at)
     else if (t.emergency === 'fire_hydrant' && t['fire_hydrant:type'] === 'pillar') prop('hydrant', n.at)
   }
@@ -293,9 +294,9 @@ for (const id of wanted) {
   const places = osm.flatMap(f => { const n = f.tags.name; if (!n || !(f.tags.tourism || f.tags.historic || f.tags.amenity === 'place_of_worship' || f.tags.leisure === 'park' || f.tags.leisure === 'garden' || f.tags.building === 'university' || f.tags.place === 'square')) return []; const at = f.type === 'node' ? f.at : f.type === 'area' ? (() => { const b = bounds(f.rings); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] as XY })() : null; return at && within(at) && f.tags.tourism !== 'information' ? [[n, q(at[0] - E), q(at[1] - N), f.tags.tourism ?? f.tags.historic ?? f.tags.leisure ?? f.tags.amenity ?? 'place']] : [] })
   const deck = bridges.filter(b => within(b.line[0])).map(b => ({ w: q(b.w), k: b.tags.highway, s: SURFACE[b.tags.surface] ?? 'asphalt', p: b.line.flatMap(p => [q(p[0] - E), q(p[1] - N), q(dgm.at(p[0], p[1]))]) }))
   const cover = mine.reduce((a, b) => a + Math.abs(areaOf(b.foot.slice(0, 1).map(r => { const o: XY[] = []; for (let i = 0; i < r.length; i += 2) o.push([r[i] / 100, r[i + 1] / 100]); return o }))), 0) / (BLOCK * BLOCK)
-  const out = { v: 1, id, e: E, n: N, cover: +cover.toFixed(3), terrain: { step: 2, size: S, lo: q(lo), z: Buffer.from(zi.buffer).toString('base64') }, paint, drops, marks, buildings: mine, near, trees: tr, props, lines, cars, bridges: deck, roads: names, places }
+  const out = { v: 1, id, e: E, n: N, cover: +cover.toFixed(3), terrain: { step: 2, size: S, lo: q(lo), z: Buffer.from(zi.buffer).toString('base64') }, paint, drops, marks, buildings: mine, near, trees: tr, props, lines, cars, bridges: deck, roads: names, places, ...(art.length ? { art } : {}) }
   const dir = path.join(root, 'world', cityArg, id); fs.mkdirSync(dir, { recursive: true })
-  const js = JSON.stringify(out).replace(/("(?:paint|drops|marks|buildings|near|trees|props|lines|cars|bridges|roads|places)":)/g, '\n$1')
+  const js = JSON.stringify(out).replace(/("(?:paint|drops|marks|buildings|near|trees|props|lines|cars|bridges|roads|places|art)":)/g, '\n$1')
   fs.writeFileSync(path.join(dir, 'survey.json'), js + '\n')
   stats.push(`${id} ${(js.length / 1024).toFixed(0)}kB bld ${mine.length} paint ${paint.length} trees ${tr.length} props ${props.length} cars ${cars.length} marks ${marks.length}`)
 }
