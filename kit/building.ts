@@ -6,6 +6,7 @@ import { shade } from './materials.ts'
 import { box, compass, Face, prism, random, sweep, tube, type Random } from './shapes.ts'
 import { autoStyle, BASE, mergeLook, STYLES } from './styles.ts'
 import { nameFor } from './names.ts'
+import { under, type Stains } from './stains.ts'
 import type { BuildingEdit, Compass, Look, SideLook, Sign, SurveyBuilding, WindowLook } from './types.ts'
 
 export type Site = {
@@ -28,6 +29,7 @@ export type Out = {
   hit: Mesh
   signs: Sign[]
   /** x, y, floor, height, seed */ plants: [number, number, number, number, number][]
+  stains: Stains
 }
 
 type Wall = {
@@ -181,6 +183,9 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     base = b.z / 100,
     look = lookOf(b, edit, site, r),
     taken = (x: number, y: number, z: number) => site.taken(x, y, z, b.id)
+  // neighbours were painted in different years
+  const wear = look.wear ?? random(`${b.parent ?? b.id} wear`).range(0.45, 1.45)
+  m.wear = wear
   if (b.cls === 51009 || b.t?.building === 'roof') return canopy(b, look, site, out)
 
   // ---- walls as flat sheets
@@ -507,6 +512,7 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     const l = w.look,
       list = holes.get(w)!,
       to = (q: V2) => w.f.at(q[0], q[1])
+    m.wear = l.wear ?? wear
     if (!fine) {
       m.face(w.poly.map(to), l.wall)
       for (const h of list) {
@@ -697,6 +703,49 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     f.block(m, a - 0.02, v + 0.98, e + 0.02, v + 1.03, D - 0.07, D, steel)
   }
 
+  // ---- where rain runs down and dirt gathers
+  m.wear = wear
+  const drip = (w: Wall, v: number, len: number, strength: number) =>
+    under(w.L, v, len, holes.get(w)!, (a, b2, c, d) => out.stains.on(w.f, 'ledge', a, b2, c, d, strength * (w.look.wear ?? wear)))
+  if (fine) {
+    const q = random(b.id + ' stains')
+    for (const w of walls) {
+      const l = w.look,
+        list = holes.get(w)!
+      if (l.surround !== 'none')
+        for (const h of list) {
+          if (h.kind === 'door' || h.w.room === 'shop' || h.level >= 100) continue
+          const floor = Math.max(
+              street + (l.base ? l.baseH : 0.1),
+              ...list.filter(o => o !== h && o.u1 > h.u0 - 0.13 && o.u0 < h.u1 + 0.13 && o.v0 < h.v0).map(o => o.v1 + 0.32),
+            ),
+            top = h.v0 - 0.07
+          out.stains.on(
+            w.f,
+            'sill',
+            h.u0 - 0.13,
+            Math.max(floor, top - q.range(0.5, 1.3)),
+            h.u1 + 0.13,
+            top,
+            q.range(0.55, 1) * (l.wear ?? wear),
+          )
+        }
+      if (w.open < 0.3) continue
+      if (l.bands) for (let k = 1; k < floors; k++) if (levels[k] < w.mid - 0.3) drip(w, levels[k] - 0.28, 0.6, 0.5)
+      if (Math.abs(w.top[0] - w.top[1]) < 0.05 && w.mid > floor0 + 2)
+        drip(w, w.mid - { rich: 0.54, simple: 0.32, none: 0.02 }[look.cornice], look.cornice === 'none' ? 0.7 : 0.9, 0.55)
+      // the strip of ground along the wall
+      const n = Math.max(1, Math.ceil(w.L / 2.5)),
+        foot = Array.from({ length: n + 1 }, (_, i): V2 => {
+          const p = w.f.at((w.L * i) / n, 0, 0.02)
+          return [p[0], p[1]]
+        }),
+        mid = w.f.at(w.L / 2, 0, 0.4)
+      if (w.L > 0.6 && Math.min(...w.poly.map(p => p[1])) < street + 0.3 && !taken(mid[0], mid[1], site.ground(mid[0], mid[1]) + 0.5))
+        out.stains.strip('foot', foot, 0, 0.5, (x, y) => site.ground(x, y) + 0.012, 0.8, [false, false])
+    }
+  }
+
   // ---- mouldings that run round corners
   if (fine) {
     const chain = (z: (w: Wall) => boolean) => {
@@ -728,7 +777,8 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
       return runs
     }
     if (look.course !== 'none')
-      for (let k = 1; k < (look.course === 'all' ? floors : Math.min(2, floors)); k++)
+      for (let k = 1; k < (look.course === 'all' ? floors : Math.min(2, floors)); k++) {
+        for (const w of walls) if (w.open > 0.3 && w.mid > levels[k] + 0.6 && !w.side?.rows) drip(w, levels[k] - 0.22, 0.9, 0.6)
         for (const q of chain(w => w.mid > levels[k] + 0.6 && !w.side?.rows))
           sweep(
             m,
@@ -745,6 +795,7 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
             look.trim,
             q.closed,
           )
+      }
     if (look.cornice !== 'none') {
       const tops = new Set(walls.filter(w => w.open > 0.3 && Math.abs(w.top[0] - w.top[1]) < 0.05).map(w => Math.round(w.mid * 5)))
       for (const t of tops)
@@ -1051,6 +1102,7 @@ function roofs(b: SurveyBuilding, look: Look, site: Site, out: Out, r: Random, s
           g = site.ground(c[0], c[1])
         if (taken(a[0], a[1], a[2] - 1)) continue
         tube(m, [a, [a[0], a[1], a[2] - 0.1], c, [c[0], c[1], g + 0.02]], 0.042, 6, metal)
+        out.stains.on(w.f, 'damp', 0.02, g - w.f.o[2] - 0.05, 0.75, g - w.f.o[2] + r.range(0.5, 1.3), 0.8 * m.wear, 0.045)
       }
   // chimneys sit just off a ridge
   const ridges = l.flatMap(p =>

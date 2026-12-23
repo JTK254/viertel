@@ -46,6 +46,8 @@ const resolve = (p: Paint) =>
     ? { mat: p as MatName, tint: undefined, k: 1, uv: 1, turn: false }
     : { mat: p.mat, tint: p.tint, k: p.k ?? 1, uv: p.uv ?? 1, turn: p.turn ?? false }
 
+/** Wear from 0 to 2 as the byte next to the normal: 0 there means as usual. */
+const age = (wear: number) => Math.round((Math.max(0, Math.min(2, wear)) - 1) * 127)
 export class Mesh {
   pos = new Float32Array(3 * 1024)
   nor = new Int8Array(4 * 1024)
@@ -59,6 +61,8 @@ export class Mesh {
   hards = 0
   /** While false, new faces are decoration: visible, but nothing bumps into them. */
   solid = true
+  /** How weathered new faces are: 0 like new, 1 as usual, 2 run down. */
+  wear = 1
   // current paint, resolved
   private r = 255
   private g = 255
@@ -98,6 +102,7 @@ export class Mesh {
     this.nor[i * 4] = Math.round(nx * 127)
     this.nor[i * 4 + 1] = Math.round(ny * 127)
     this.nor[i * 4 + 2] = Math.round(nz * 127)
+    this.nor[i * 4 + 3] = age(this.wear)
     this.uv[i * 2] = this.turn ? v * this.scale : u * this.scale
     this.uv[i * 2 + 1] = this.turn ? u * this.scale : v * this.scale
     this.col[i * 4] = this.r * k
@@ -199,6 +204,7 @@ export class Mesh {
       this.nor[j * 4] = Math.round(nx * c - ny * s)
       this.nor[j * 4 + 1] = Math.round(nx * s + ny * c)
       this.nor[j * 4 + 2] = o.nor[i * 4 + 2]
+      this.nor[j * 4 + 3] = age(this.wear * (1 + o.nor[i * 4 + 3] / 127))
       this.uv[j * 2] = o.uv[i * 2]
       this.uv[j * 2 + 1] = o.uv[i * 2 + 1]
       for (let k = 0; k < 4; k++) this.col[j * 4 + k] = o.col[i * 4 + k]
@@ -227,6 +233,7 @@ export class Mesh {
       nor[i * 4] = this.nor[i * 4]
       nor[i * 4 + 1] = this.nor[i * 4 + 2]
       nor[i * 4 + 2] = -this.nor[i * 4 + 1]
+      nor[i * 4 + 3] = this.nor[i * 4 + 3]
     }
     return {
       pos,

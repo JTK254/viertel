@@ -33,6 +33,7 @@ Everything is optional except `title` and `stage`. Lengths in metres, x east and
 | `eave`, `verge`, `gutter`, `parapet` | how far the roof stands out, colour of the gutter or `null`, height of the parapet on flat roofs |
 | `chimneys`, `dormers`, `skylights` | how many; `none`/`shed`/`gable`/`flat`; share of places with a roof window (0 to 1) |
 | `balconies`, `shutters` | share of window axes with a balcony, on the sides away from the street (0 to 1); shutter colour or `null` |
+| `wear` | dirt, rain streaks and moss: 0 like new, 1 as usual, 2 run down. Left out, every house gets its own amount. See [SURFACES.md](SURFACES.md) |
 | `door` | `panel`, `glass`, `grand`, `garage`, `gate`, `none` |
 | `glazed` | frame colour; turns the whole building into a glasshouse |
 | `shop` | `[{ "name": "Kaffee am Tor" }]` replaces invented shop names, from left to right |
@@ -78,7 +79,7 @@ Surfaces `s`: `node tools/kit.ts surfaces`. Role `r`: `road`, `lane`, `walk`, `p
 
 ## Landmarks
 
-`"landmarks": [{ "src": "schloss", "replaces": ["DENW49AL00009MyN"] }]` puts `landmarks/schloss.ts` into the block and removes the surveyed buildings it stands for. See [LANDMARK.md](LANDMARK.md).
+`"landmarks": [{ "src": "schloss", "replaces": ["DENW49AL00009MyN"] }]` puts `landmarks/schloss.ts` into the block and removes the surveyed buildings it stands for. `"wear": 0.6` makes it cleaner, as for buildings. See [LANDMARK.md](LANDMARK.md).
 
 ## A complete small example
 

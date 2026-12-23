@@ -4,6 +4,8 @@ import Constrainautor from '@kninnug/constrainautor'
 import { outline } from './beds.ts'
 import { Mesh, type Paint, type V3 } from './mesh.ts'
 import { mitres, random, ribbon } from './shapes.ts'
+import { wearRoads } from './roads.ts'
+import { Stains } from './stains.ts'
 import type { Recipe, Role, Surface, Survey } from './types.ts'
 
 export type Terrain = { at: (x: number, y: number) => number; normal: (x: number, y: number) => V3 }
@@ -212,7 +214,7 @@ export type Ground = {
 }
 
 /** Builds the ground of one block into `m` (solid) and `over` (markings and gutters that lie on it). `fine` false gives the distant version. */
-export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mesh, over: Mesh, fine = true): Ground {
+export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mesh, over: Mesh, fine = true, stains = new Stains()): Ground {
   const areas: Area[] = [],
     push = (sf: Surface, role: Role, rings: number[][], lvl?: number, tint?: string) => {
       if (!fine && role !== 'water') rings = rings.map(q => thin(q, 18)).filter(q => q.length >= 6)
@@ -498,57 +500,75 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
     }
 
   if (fine) {
-    // kerbs: walk every edge between carriageway and anything higher, with the road on the left
-    const next = new Map<number, number[]>()
-    for (let e = 0; e < tri.length; e++) {
-      const o = half[e]
-      if (o < 0) continue
-      const a = label[(e / 3) | 0],
-        b = label[(o / 3) | 0]
-      if (!isRoad(a) || isRoad(b) || areas[b].r === 'water') continue
-      let p = tri[e],
-        q = tri[e % 3 === 2 ? e - 2 : e + 1]
-      if (flat(((e / 3) | 0) * 3) < 0) [p, q] = [q, p]
-      const l = next.get(p)
-      l ? l.push(q) : next.set(p, [q])
-    }
-    const starts = new Set(next.keys())
-    for (const l of next.values()) for (const q of l) starts.delete(q)
-    const run = (p: number) => {
-      const l = [p]
-      for (;;) {
-        const o = next.get(l[l.length - 1])
-        if (!o?.length) break
-        const q = o.pop()!
-        if (!o.length) next.delete(l[l.length - 1])
-        l.push(q)
-        if (q === p) break
+    /** Every line along which an area like `mine`, on its left, meets one like `other`, with a point about every metre. */
+    const borders = (mine: (a: number) => boolean, other: (a: number) => boolean) => {
+      const next = new Map<number, number[]>()
+      for (let e = 0; e < tri.length; e++) {
+        const o = half[e]
+        if (o < 0) continue
+        const a = label[(e / 3) | 0],
+          b = label[(o / 3) | 0]
+        if (!mine(a) || !other(b)) continue
+        let p = tri[e],
+          q = tri[e % 3 === 2 ? e - 2 : e + 1]
+        if (flat(((e / 3) | 0) * 3) < 0) [p, q] = [q, p]
+        const l = next.get(p)
+        l ? l.push(q) : next.set(p, [q])
       }
-      return l
-    }
-    const chains = [...starts].map(run)
-    while (next.size) chains.push(run(next.keys().next().value!))
-    for (const l of chains) {
-      if (l.length < 2) continue
-      // stones of about a metre, each its own shade of granite
-      const path: [number, number][] = [[px[l[0]] / 100, py[l[0]] / 100]]
-      for (let i = 1; i < l.length; i++) {
-        const [x0, y0] = path[path.length - 1],
-          x1 = px[l[i]] / 100,
-          y1 = py[l[i]] / 100,
-          d = Math.hypot(x1 - x0, y1 - y0),
-          n = Math.max(1, Math.round(d))
-        if (d < 0.02) continue
-        for (let k = 1; k <= n; k++) path.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n])
+      const starts = new Set(next.keys())
+      for (const l of next.values()) for (const q of l) starts.delete(q)
+      const run = (p: number) => {
+        const l = [p]
+        for (;;) {
+          const o = next.get(l[l.length - 1])
+          if (!o?.length) break
+          const q = o.pop()!
+          if (!o.length) next.delete(l[l.length - 1])
+          l.push(q)
+          if (q === p) break
+        }
+        return l
       }
-      if (path.length < 2) continue
-      const closed = l[0] === l[l.length - 1],
-        off = mitres(path, closed),
+      const chains = [...starts].map(run)
+      while (next.size) chains.push(run(next.keys().next().value!))
+      return chains.flatMap(l => {
+        const path: [number, number][] = [[px[l[0]] / 100, py[l[0]] / 100]]
+        for (let i = 1; i < l.length; i++) {
+          const [x0, y0] = path[path.length - 1],
+            x1 = px[l[i]] / 100,
+            y1 = py[l[i]] / 100,
+            d = Math.hypot(x1 - x0, y1 - y0),
+            n = Math.max(1, Math.round(d))
+          if (d < 0.02) continue
+          for (let k = 1; k <= n; k++) path.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n])
+        }
+        return path.length < 2 ? [] : [{ path, closed: l[0] === l[l.length - 1] }]
+      })
+    }
+    // people cut corners and step aside: grass is thin where a lawn meets a path
+    const lawn = (a: number) => areas[a].s === 'grass',
+      trodden = (a: number) => !lawn(a) && ['walk', 'path', 'lane', 'yard'].includes(areas[a].r)
+    for (const { path } of borders(lawn, trodden))
+      stains.strip('trodden', [...path].reverse(), 0, 0.8, (x, y) => t.at(x, y) + lift(false, x * 100, y * 100) + 0.014)
+    // kerbs between the carriageway and anything higher, in stones of about a metre, each its own shade of granite
+    for (const { path, closed } of borders(isRoad, b => !isRoad(b) && areas[b].r !== 'water')) {
+      const off = mitres(path, closed),
         z = path.map(([x, y]) => {
           const g = t.at(x, y),
             k = s.drops.length ? drop(x * 100, y * 100) : 1
           return [g - LIFT * k, g + LIFT * k + 0.012]
         })
+      // the gutter gathers dirt, and every twenty metres or so a drain
+      stains.strip(
+        'foot',
+        [...path].reverse(),
+        0.012,
+        0.42,
+        (x, y) => t.at(x, y) - LIFT * (s.drops.length ? drop(x * 100, y * 100) : 1) + 0.014,
+        0.75,
+      )
+      for (let i = Math.round(rnd.range(3, 16)); i + 1 < path.length; i += Math.round(rnd.range(16, 27)))
+        drain(path[i], path[i + 1], z[i][0])
       for (let i = 0; i + 1 < path.length; i++) {
         const [a, b] = [path[i], path[i + 1]],
           [oa, ob] = [off[i], off[i + 1]],
@@ -581,6 +601,17 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
         )
       }
     }
+  }
+
+  function drain(a: [number, number], b: [number, number], z: number) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (l < 0.6) return
+    const [u, v] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+      at = (d: number, o: number, h: number): V3 => [a[0] + u * d - v * o, a[1] + v * d + u * o, z + h],
+      plate = (d0: number, d1: number, o0: number, o1: number, h: number, p: Paint) =>
+        over.face([at(d0, o0, h), at(d1, o0, h), at(d1, o1, h), at(d0, o1, h)], p)
+    plate(0.05, 0.55, 0.02, 0.34, 0.01, { mat: 'metal', tint: '#53514d' })
+    for (let i = 0; i < 6; i++) plate(0.1 + i * 0.072, 0.135 + i * 0.072, 0.06, 0.3, 0.012, { mat: 'metal', tint: '#0d0d0d' })
   }
 
   // road markings
@@ -649,69 +680,29 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
           )
     }
   }
-  if (fine)
-    for (const [a, ar] of areas.entries())
-      if (ar.r === 'road' && ar.s === 'asphalt') {
-        // patches, manholes and drains give plain asphalt a history
-        const n = Math.round(((ar.box[2] - ar.box[0]) * (ar.box[3] - ar.box[1])) / 9e6) + 2
-        for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
-          const x = rnd.range(ar.box[0], ar.box[2]) / 100,
-            y = rnd.range(ar.box[1], ar.box[3]) / 100
-          if (
-            areaAt(x * 100, y * 100) !== a ||
-            [
-              [1.6, 0],
-              [-1.6, 0],
-              [0, 1.6],
-              [0, -1.6],
-            ].some(o => areaAt((x + o[0]) * 100, (y + o[1]) * 100) !== a)
-          )
-            continue
-          i++
-          const turn = ar.dir + rnd() * 0.1,
-            c = Math.cos(turn),
-            q = Math.sin(turn)
-          if (rnd.chance(0.45)) {
-            const R = 0.33,
-              ring = Array.from({ length: 14 }, (_, k): V3 => {
-                const w = (k / 14) * Math.PI * 2,
-                  X = x + Math.cos(w) * R,
-                  Y = y + Math.sin(w) * R
-                return [X, Y, roadZ(X, Y) + 0.007]
-              })
-            over.face(ring, { mat: 'metal', tint: '#4b4a48' })
-            over.face(
-              ring.map(v => [x + (v[0] - x) * 0.72, y + (v[1] - y) * 0.72, v[2] + 0.002] as V3),
-              { mat: 'concrete', tint: '#6a6864' },
-            )
-          } else {
-            const w = rnd.range(0.5, 1.5),
-              h = rnd.range(0.8, 3)
-            over.face(
-              [
-                [-w, -h],
-                [w, -h],
-                [w, h],
-                [-w, h],
-              ].map(([u, v]): V3 => {
-                const X = x + (u * c - v * q) / 2,
-                  Y = y + (u * q + v * c) / 2
-                return [X, Y, roadZ(X, Y) + 0.006]
-              }),
-              { mat: 'asphalt', tint: rnd.pick(['#45464a', '#5f6064', '#4d4e52']) },
-            )
-          }
-        }
-      }
-
-  const surface = new Uint8Array(fine ? MAP_CELLS * MAP_CELLS : 0),
-    code = areas.map((a, i) => (i === 0 ? (dense ? 4 : 7) : SURFACE_CODE[a.s]))
+  // which area lies where, in half-metre squares: looking it up in the outlines again and again takes seconds in some blocks
+  const where = new Uint16Array(fine ? MAP_CELLS * MAP_CELLS : 0)
   if (fine)
     for (let j = 0; j < MAP_CELLS; j++)
       for (let i = 0; i < MAP_CELLS; i++) {
         const cell = pick[Math.floor(j / 10) * N + Math.floor(i / 10)]
-        surface[j * MAP_CELLS + i] = code[cell.length === 1 ? cell[0] : areaAt(i * 50 + 25, j * 50 + 25)]
+        where[j * MAP_CELLS + i] = cell.length === 1 ? cell[0] : areaAt(i * 50 + 25, j * 50 + 25)
       }
+  if (fine)
+    wearRoads(s, {
+      on: (x, y) => {
+        if (x < 0 || y < 0 || x >= 250 || y >= 250) return null
+        const a = where[Math.floor(y * 2) * MAP_CELLS + Math.floor(x * 2)]
+        return isRoad(a) ? areas[a].s : null
+      },
+      z: roadZ,
+      over,
+      stains,
+      r: rnd,
+    })
+
+  const code = areas.map((a, i) => (i === 0 ? (dense ? 4 : 7) : SURFACE_CODE[a.s])),
+    surface = Uint8Array.from(where, a => code[a])
   return {
     surface,
     water,

@@ -113,6 +113,7 @@ export type Look = {
   door: 'panel' | 'glass' | 'grand' | 'garage' | 'gate' | 'none'
   doorPaint: Paint
   /** Glasshouse: the walls and roof are glazing on a thin frame of this colour. */ glazed?: string
+  /** Dirt, rain streaks and moss: 0 like new, 1 as usual, 2 run down. Left out, every house gets its own. */ wear?: number
 }
 export type DeepLook = Partial<Omit<Look, 'win'>> & { win?: Partial<WindowLook> }
 export type FacadeRow = Partial<WindowLook> & {
@@ -178,5 +179,5 @@ export type Recipe = {
   /** Like Sign, but the height is above the ground at that spot. */
   signs?: Sign[]
   /** Hand-modelled buildings: a file in this block's landmarks folder, and the surveyed buildings it stands in for. */
-  landmarks?: { src: string; replaces?: string[] }[]
+  landmarks?: { src: string; replaces?: string[]; /** 0 like new, 1 as usual, 2 run down. */ wear?: number }[]
 }
