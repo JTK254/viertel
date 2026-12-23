@@ -1,7 +1,7 @@
 // Houses that the survey has not got, or has got wrong, built by the kit itself: a made-up survey entry goes through the
 // same building() as all the neighbours, so walls, windows, eaves and roof come out in the same manner.
 // Everything here is written in block metres and metres above sea level; the landmark moves it to its own origin.
-import { building, type Out, type Site } from '../../../../../kit/building.ts'
+import { building, outOf, type Site } from '../../../../../kit/building.ts'
 import { Part } from '../../../../../kit/landmark.ts'
 import type { V2, V3 } from '../../../../../kit/mesh.ts'
 import { Face } from '../../../../../kit/shapes.ts'
@@ -68,9 +68,8 @@ export function raise(h: House, place: Place, part: Part, fine: boolean) {
       foot: [h.foot.flatMap(q => [q[0] * 100, q[1] * 100])],
       walls: h.walls.map(cm),
       roofs: h.roofs.map(r => [cm(r)]),
-    },
-    out: Out = { notes: [], fine, m: part.m, panes: part.panes, clear: part.clear, hit: part.hit, signs: part.signs, plants: [] }
-  building(b, h.edit, siteAt(place), out)
+    }
+  building(b, h.edit, siteAt(place), outOf(part, fine))
   part.m.solid = false
   part.hit.solid = true
 }
