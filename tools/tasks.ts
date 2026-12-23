@@ -190,6 +190,8 @@ export function openTasks(): Task[] {
   ]
 }
 export const branchOf = (key: string) => key.replace(':', '/').replace(/(?<=\/.*)\//, '-')
+/** … and back: the task that a branch belongs to. */
+export const keyOf = (branch: string) => branch.replace('/', ':').replace(/^(landmark:[^-]+)-/, '$1/')
 if (import.meta.filename === process.argv[1]) {
   const t = openTasks(),
     n = (k: string, v: string) => t.filter(x => (x as any)[k] === v).length

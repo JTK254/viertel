@@ -7,7 +7,7 @@ For whoever owns the repository. It is made so that little is left to do by hand
 | | |
 |---|---|
 | `check.yml` | checks every pull request. It has no secrets and may only read |
-| `claims.yml` | keeps claims in order: one holder per task, three per person, ends after 24 silent hours. Works with issues only |
+| `claims.yml` | keeps claims in order: one person per block, three unfinished tasks per person, ends after 24 silent hours. Works with issues only |
 | `pages.yml` | builds and publishes the website after every merge into `main` |
 
 Which tasks are open is worked out from the files. There is no list to keep.
@@ -17,6 +17,9 @@ Which tasks are open is worked out from the files. There is no list to keep.
 - **Start the checks of first-time contributors.** GitHub holds back workflows from people who have never contributed ("Approve workflows to run"). Look at the changed files first: for a block that is `recipe.json`, perhaps a landmark program, notes and a postcard. Anything in `.github/`, `tools/`, `package.json` or `package-lock.json` deserves a closer look before you press the button.
 - **Merge.** The check says which kind of change it is. A block or landmark: look at the postcard in the pull request, read reviews, merge. Kit and engine: read the code, compare the pictures, try the game.
 - **Answer new city proposals.**
+- **Reports about finished blocks** (label `wrong`). Whoever takes an unfinished block is shown what people have reported there; a finished block has no next one. If a report is right, set `"stage"` in the block's `recipe.json` back to `"draft"`: then it is a task again.
+- **Pull requests that conflict with `main`.** GitHub runs no checks on them. The author's desk says so and what to do.
+- **After two quiet months.** When nothing happens in a repository for 60 days, GitHub switches off workflows that have a timetable, here `claims.yml`. Tasks can still be claimed, because everyone's desk follows the same rules, but claims that have run out stay on the map. Switch it on again: *Actions → claims → Enable workflow*.
 
 The queue will be the bottleneck one day. Ways out, in this order: ask regular contributors to review; invite those you trust as collaborators with write access, so that their approval counts; then switch on a rule for `main` that asks for one approval and a green check, and allow auto-merge.
 

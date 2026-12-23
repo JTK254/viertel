@@ -1,9 +1,12 @@
 // The picture of a block that everybody sees: in the pull request, on the map, on the website.
 //   node tools/postcard.ts 404_5757_c4         looks from the recipe's "view" and writes world/…/404_5757_c4/postcard.webp
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
+import type { Recipe } from '../kit/types.ts'
+import { formatRecipe } from './format.ts'
 import { shoot, type ShotOptions } from './shot.ts'
 import { cities, help, recipeOf, ROOT, surveyOf } from './world.ts'
 
@@ -31,20 +34,42 @@ export function viewFor(city: string, block: string): string {
     }
   return `${block}:${at[0].toFixed(1)},${at[1].toFixed(1)},${at[2].toFixed(0)},4,65`
 }
-export async function postcard(city: string, block: string, o: ShotOptions = {}) {
-  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'viertel-')), 'p.png'),
-    [r] = await shoot([{ out: tmp, view: viewFor(city, block) }], { size: '1440x900', ...o })
-  if (!r.ok) throw new Error(r.note)
+/** A fingerprint of everything in the recipe and the landmarks that one can see. The postcard carries it, and so tells which state of the block it shows;
+ *  the dates of the files do not, because git writes new ones with every change of branch. */
+function look(city: string, block: string) {
+  const { title, stage, by, about, ...seen } = recipeOf(city, block)!,
+    dir = `${ROOT}/world/${city}/${block}/landmarks`,
+    h = createHash('sha256').update(formatRecipe(seen as Recipe))
+  if (fs.existsSync(dir))
+    for (const f of fs.readdirSync(dir).sort()) h.update(f + fs.readFileSync(`${dir}/${f}`, 'utf8').replace(/[\s;,'"`()]/g, '')) // how code is laid out changes no picture
+  return h.digest('hex').slice(0, 12)
+}
+/** Whether the postcard shows the block as it is now. Undefined for an old one that does not say. */
+export async function upToDate(city: string, block: string) {
   const file = `${ROOT}/world/${city}/${block}/postcard.webp`
-  let q = 82,
-    b: Buffer
-  do {
-    b = await sharp(tmp).resize(POSTCARD.w, POSTCARD.h).webp({ quality: q, effort: 6 }).toBuffer()
-    q -= 8
-  } while (b.length > POSTCARD.kb * 1024 && q > 30)
-  fs.writeFileSync(file, b)
-  fs.rmSync(path.dirname(tmp), { recursive: true })
-  return { file, kb: b.length / 1024, note: r.note }
+  if (!fs.existsSync(file)) return false
+  const said = /viertel ([0-9a-f]{12})/.exec((await sharp(file).metadata()).exif?.toString('latin1') ?? '')?.[1]
+  return said && said === look(city, block)
+}
+export async function postcard(city: string, block: string, o: ShotOptions = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viertel-')),
+    shot = path.join(dir, 'p.png')
+  try {
+    const [r] = await shoot([{ out: shot, view: viewFor(city, block) }], { size: '1440x900', ...o })
+    if (!r.ok) throw new Error(r.note)
+    const file = `${ROOT}/world/${city}/${block}/postcard.webp`,
+      shows = { IFD0: { ImageDescription: `viertel ${look(city, block)}` } }
+    let q = 82,
+      b: Buffer
+    do {
+      b = await sharp(shot).resize(POSTCARD.w, POSTCARD.h).withExif(shows).webp({ quality: q, effort: 6 }).toBuffer()
+      q -= 8
+    } while (b.length > POSTCARD.kb * 1024 && q > 30)
+    fs.writeFileSync(file, b)
+    return { file, kb: b.length / 1024, note: r.note }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 }
 if (import.meta.filename === process.argv[1]) {
   help(import.meta.filename)

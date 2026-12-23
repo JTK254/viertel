@@ -24,7 +24,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Blocks and landmarks
         env:
-          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # What is checked out for a pull request is its merge with main, so compare with the main in it. The base in the event is older once main has moved.
+          BASE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: node tools/check.ts --pr
       - name: Types
         run: npm run types

@@ -41,7 +41,8 @@ The geometry grows in the player's browser, so a block is a download of about 65
 Node 22.18 or newer.
 
 ```
-git clone https://github.com/schwarzfischer1776/viertel && cd viertel
+git clone https://github.com/schwarzfischer1776/viertel
+cd viertel
 npm ci --ignore-scripts
 npm run dev            # http://localhost:5317/play/
 ```

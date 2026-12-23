@@ -9,16 +9,18 @@ permissions:
   contents: read
   issues: write
   pull-requests: read
+# One run after the other. GitHub drops a waiting run when a newer one arrives. That is fine, because every run looks at all claims,
+# but it means that no run may be skipped: a run for some other issue may be the one that has to sort the claims before it.
 concurrency:
   group: claims
 jobs:
   claims:
-    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'claim:') || startsWith(github.event.issue.title, 'wrong:')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: main # as it is now: a run that had to wait, or is started again, must not judge by yesterday's list of open tasks
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:

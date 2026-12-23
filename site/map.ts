@@ -1,7 +1,7 @@
 // The map page: every block of the city, the open tasks, and who is working on what right now.
 import type { Board } from '../tools/board.ts'
 import { BLOCK, blockOrigin } from '../pipeline/geo.ts'
-import { taken, type Taken } from './claims.ts'
+import { isQuiet, placeOf, taken, type Taken } from './claims.ts'
 import { $, base, copyButtons, el, loadBoard, rich } from './common.ts'
 import { COLOUR, Plan, STAGE } from './plan.ts'
 
@@ -28,6 +28,7 @@ async function start(b: Board) {
     site = `https://${b.repo.split('/')[0]}.github.io/${b.repo.split('/')[1]}/`,
     hub = `https://github.com/${b.repo}`
   let claims: Map<string, Taken> | null = null,
+    asking: Promise<void> | undefined,
     kind = '',
     size = '',
     free = false
@@ -233,8 +234,11 @@ async function start(b: Board) {
       },
     ),
   )
+  const only = $('#sizes').lastElementChild as HTMLElement
+  /** Who is there: on this task, or on another one in the same block. */
+  const holder = (t: Task) => claims?.get(placeOf(t.key))
   const row = (t: Task) => {
-    const c = claims?.get(t.key)
+    const c = holder(t)
     return el(
       'li',
       {},
@@ -244,7 +248,7 @@ async function start(b: Board) {
         el('b', { textContent: t.title }),
         el('span', { textContent: { S: 'Small', M: 'Medium', L: 'Large' }[t.size] }),
         c
-          ? el('span', { className: 'busy', textContent: `${c.user} is on it` })
+          ? el('span', { className: 'busy', textContent: `${c.user} is ${c.key === t.key ? 'on it' : 'working in this block'}` })
           : el('span', { textContent: `${ONE[t.kind]}${t.block ? `, ${districtOf(t.block)}` : ''}` }),
       ),
     )
@@ -254,10 +258,7 @@ async function start(b: Board) {
     const q = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean),
       l = b.tasks.filter(
         t =>
-          (!kind || t.kind === kind) &&
-          (!size || t.size === size) &&
-          (!free || !claims?.has(t.key)) &&
-          q.every(w => words.get(t.key)!.includes(w)),
+          (!kind || t.kind === kind) && (!size || t.size === size) && (!free || !holder(t)) && q.every(w => words.get(t.key)!.includes(w)),
       )
     list.replaceChildren(...l.map(row))
     $('#none').hidden = l.length > 0 || !card.hidden
@@ -283,8 +284,11 @@ async function start(b: Board) {
     )
   }
   const about = (t: Task, title: boolean) => {
-    const c = claims?.get(t.key),
-      ago = c && Math.max(0, Math.round((Date.now() - +new Date(c.since)) / 36e5))
+    const c = holder(t),
+      hours = (t: string) => Math.max(0, Math.round((Date.now() - +new Date(t)) / 36e5)),
+      ago = c && hours(c.since),
+      time = ago ? `for ${ago} hour${ago === 1 ? '' : 's'}` : 'since a moment ago',
+      quiet = c && isQuiet(c.last)
     return [
       title && el('h2', { textContent: t.title }),
       ...rich(t.text),
@@ -295,14 +299,23 @@ async function start(b: Board) {
             {},
             el('a', {
               href: c.url,
-              textContent: `${c.user} has been on it ${ago ? `for ${ago} hour${ago === 1 ? '' : 's'}` : 'since a moment ago'}`,
+              textContent: `${c.user} has been ${c.key === t.key ? 'on it' : 'working in this block'} ${time}`,
             }),
-            '. If it goes quiet, it will be free again.',
+            quiet
+              ? `, without a word for ${hours(c.last)} hours. Either it is handed in and waits for a review, or it is free again. Your agent finds out.`
+              : c.key === t.key
+                ? '. If it goes quiet, it will be free again.'
+                : '. One person at a time, because both would change the same files.',
           )
-        : paste(t),
+        : undefined,
+      (!c || quiet) && paste(t),
     ]
   }
   function open(what: string) {
+    render(what)
+    void ask()
+  }
+  function render(what: string) {
     const task = b.tasks.find(t => t.key === what),
       id = task ? (task.block ?? null) : what,
       near = task ? [] : tasksAt(id!)
@@ -334,7 +347,8 @@ async function start(b: Board) {
             textContent:
               task?.kind === 'landmark'
                 ? task.title
-                : (k?.title ?? (task ? task.title.replace(/^Build /, '') : `A block in ${districtOf(id)}`)),
+                : (k?.title ??
+                  (task ? task.title.replace(/^Build (.)/, (_, c: string) => c.toUpperCase()) : `A block in ${districtOf(id)}`)),
           }),
           el('p', {
             className: 'quiet',
@@ -413,22 +427,42 @@ async function start(b: Board) {
   refresh()
   route()
   void document.fonts?.ready.then(() => p.draw())
-  claims = await taken(b.repo)
-  if (claims) {
+  addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void ask())
+  await ask()
+
+  /** Asks who works on what, also when a page has been open for hours. Answers are kept for two minutes, so this may be called often. */
+  function ask() {
+    return (asking ??= hear().finally(() => {
+      asking = undefined
+    }))
+  }
+  async function hear() {
+    const l = await taken(b.repo),
+      news = !!l && JSON.stringify([...l]) !== JSON.stringify([...(claims ?? [])]),
+      w = decodeURIComponent(location.hash.slice(1)),
+      t = b.tasks.find(t => t.key === w),
+      // who is on the tasks of the open card
+      here = () => JSON.stringify((t && !t.block ? [t] : tasksAt(t?.block ?? w)).map(holder)),
+      before = here()
+    claims = l ?? claims // when GitHub does not answer, what was known stays …
+    $('#unknown').hidden = !!claims // … and when nothing was known, the page says so instead of calling everything free
+    only.hidden = !claims
+    if (!news) return
     p.claimed = new Set(
-      [...claims.keys()].flatMap(k => {
-        const t = b.tasks.find(t => t.key === k)
-        return t?.block
-          ? [t.block]
+      [...l.keys()].flatMap(k =>
+        k.startsWith('block:')
+          ? [k.slice(6)]
           : k.startsWith('survey:')
             ? [...'abcd'].flatMap(c => [1, 2, 3, 4].map(r => `${k.slice(7)}_${c}${r}`))
-            : []
-      }),
+            : [],
+      ),
     )
     refresh()
-    if (!card.hidden) {
-      const w = decodeURIComponent(location.hash.slice(1))
-      if (valid(w)) open(w)
+    // An open card is only written anew when something on it has changed: a screen reader reads all of it again, and the keyboard loses its place.
+    if (!card.hidden && valid(w) && here() !== before) {
+      const y = card.scrollTop
+      render(w)
+      card.scrollTop = y
     }
   }
 }

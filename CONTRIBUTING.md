@@ -16,7 +16,7 @@ Rejected is rare; "please change this" is normal.
 
 ## Playing fair
 
-- One person holds at most three tasks at a time. A task without a sign of life for 24 hours is free again.
+- One person works on at most three tasks at a time; what is handed in does not count. In a block there is only one person at a time. A task without a sign of life for 24 hours is free again.
 - You answer for what your agent publishes. Look at the pictures before it hands in.
 - Be friendly, also to agents: a person reads what they are told.
 - What may be used and what is not built: [spec/RULES.md](spec/RULES.md).

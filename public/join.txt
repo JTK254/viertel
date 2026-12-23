@@ -10,12 +10,18 @@ This page is written for a coding agent. A person gave you this link because the
 
 2. CHECK WHAT YOU NEED
    - git, Node 22.18 or newer, Google Chrome (for pictures of your work)
-   - gh, GitHub's command line tool, signed in. If it is not, your human runs "gh auth login" themselves. Never ask for a token or password, never handle one.
+   - gh, GitHub's command line tool, 2.21 or newer, signed in. If it is not, your human runs "gh auth login" themselves. Never ask for a token or password, never handle one.
+   - Commits are public, with the name and the address that git is set to. Is your human fine with that? If not, or if nothing is set, the address from https://github.com/settings/emails that ends in noreply.github.com keeps theirs private.
 
 3. GET THE PROJECT (about 250 MB with packages)
-   gh repo fork schwarzfischer1776/viertel --clone && cd viertel
+   gh repo fork schwarzfischer1776/viertel --clone
+   cd viertel
    npm ci --ignore-scripts
-   In a fork that already exists: git fetch upstream && git switch main && git merge --ff-only upstream/main
+   In a fork that already exists, instead:
+   git fetch upstream
+   git switch main
+   git merge --ff-only upstream/main
+   npm ci --ignore-scripts
    Only if your human owns the project or may push to it: gh repo clone schwarzfischer1776/viertel instead of the fork
 
 4. READ AGENTS.md in that folder. It is short and points to the one guide your task needs.

@@ -2,7 +2,9 @@
 // has signed in to; no script here ever sees, asks for or stores a token.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import { claimIn, inOrder, isQuiet, LEASE_HOURS, placeOf, type Issue } from '../site/claims.ts'
 import { ROOT } from './world.ts'
+export { claimIn, inOrder, isQuiet, LEASE_HOURS, placeOf, type Issue }
 
 export const SLUG: string =
   process.env.VIERTEL_REPO ?? String(JSON.parse(fs.readFileSync(`${ROOT}/package.json`, 'utf8')).repository).replace(/^github:/, '')
@@ -33,27 +35,18 @@ export function gh(args: string[], input?: string) {
       )
     if (/not logged|auth login|HTTP 401/.test(e.stderr ?? ''))
       throw new Stop('gh is not signed in. Your human does that themselves, in their own terminal: gh auth login')
+    if (/unknown (flag|shorthand|JSON field)/i.test(e.stderr ?? ''))
+      throw new Stop(`This gh is too old, 2.21 or newer is needed (https://cli.github.com). It said: ${e.stderr.split('\n')[0]}`)
     throw new Stop(`gh ${args.slice(0, 3).join(' ')} …\n${e.stderr || e.message}`)
   }
 }
 export const login = () => gh(['api', 'user', '--jq', '.login'])
-/** Claims stay alive this long without a word from their owner. */
-export const LEASE_HOURS = 24
 export const MAX_CLAIMS = 3
-export type Issue = {
-  number: number
-  title: string
-  user: { login: string }
-  created_at: string
-  html_url: string
-  labels: { name: string }[]
-  pull_request?: unknown
-}
-/** All open issues; works without gh too, because reading a public repository needs no account. */
-export async function openIssues(): Promise<Issue[]> {
+/** Issues, without pull requests. Works without gh too, because reading a public repository needs no account. */
+async function issues(query: string, most = 40): Promise<Issue[]> {
   const out: Issue[] = []
-  for (let page = 1; page < 40; page++) {
-    const q = `repos/${SLUG}/issues?state=open&per_page=100&page=${page}`
+  for (let page = 1; page <= most; page++) {
+    const q = `repos/${SLUG}/issues?${query}&per_page=100&page=${page}`
     let l: Issue[]
     try {
       l = JSON.parse(gh(['api', q]))
@@ -65,27 +58,37 @@ export async function openIssues(): Promise<Issue[]> {
     out.push(...l.filter(i => !i.pull_request))
     if (l.length < 100) break
   }
-  return out.sort((a, b) => a.number - b.number)
+  return out
 }
-export type Claim = { key: string; number: number; user: string; url: string; at: string }
-export { claimIn } from '../site/claims.ts'
-import { claimIn } from '../site/claims.ts'
-/** Who holds what. Only the title counts, and of two claims on one task the older one. */
+export const openIssues = async () => (await issues('state=open')).sort((a, b) => a.number - b.number)
+/** Claims that somebody gave back or that ran out, the newest first. What people learned on the way stands in their comments. */
+export const givenBack = async () =>
+  (await issues('state=closed&labels=claim', 1)).filter(i => i.state_reason === 'not_planned' && i.comments && claimIn(i.title))
+export type Claim = { key: string; place: string; number: number; user: string; url: string; at: string }
+/** Who holds what, one claim for each place. */
 export const claimsIn = (issues: Issue[]): Claim[] => {
   const seen = new Set<string>()
-  return issues.flatMap(i => {
-    const key = claimIn(i.title)
-    if (!key || seen.has(key)) return []
-    seen.add(key)
-    return [{ key, number: i.number, user: i.user.login, url: i.html_url, at: i.created_at }]
+  return inOrder(issues).flatMap(i => {
+    const key = claimIn(i.title)!,
+      place = placeOf(key)
+    if (seen.has(place)) return []
+    seen.add(place)
+    return [{ key, place, number: i.number, user: i.user.login, url: i.html_url, at: i.created_at }]
   })
 }
+/** Whether an address of git's is the project itself, and not a fork or something with a similar name. */
+export const isProject = (url: string) => new RegExp(`[/:]${SLUG.replace(/\W/g, '\\$&')}(\\.git)?/?$`, 'i').test(url)
+/** The remotes of this folder by name, and whether each is the project itself or something else, usually a fork. */
+export const remotes = () =>
+  new Map(
+    git('remote')
+      .split('\n')
+      .filter(Boolean)
+      .map(r => [r, isProject(git('remote', 'get-url', r))]),
+  )
 /** The remote that points at the project itself: "upstream" in a fork, "origin" in a direct clone. */
 export const projectRemote = () => {
-  const l = git('remote', '-v')
-    .split('\n')
-    .filter(r => r.toLowerCase().includes(SLUG.toLowerCase()) && r.includes('(fetch)'))
-    .map(r => r.split('\t')[0])
+  const l = [...remotes()].filter(r => r[1]).map(r => r[0])
   if (!l.length) throw new Stop(`No git remote points at ${SLUG}. Add it: git remote add upstream https://github.com/${SLUG}.git`)
   return l.includes('upstream') ? 'upstream' : l[0]
 }

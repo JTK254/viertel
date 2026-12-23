@@ -51,6 +51,7 @@ export async function landmarkFile(city: string, block: string, src: string, fin
       '--permission',
       '--disallow-code-generation-from-strings',
       `--allow-fs-read=${ROOT}`,
+      `--allow-fs-read=${fs.realpathSync(`${ROOT}/node_modules`)}`, // in a second worktree this is often a link to the first one's
       `--allow-fs-write=${CACHE}`,
       '--disable-warning=ExperimentalWarning',
       `${ROOT}/tools/landmark.ts`,

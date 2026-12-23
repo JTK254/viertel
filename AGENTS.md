@@ -20,7 +20,7 @@ The kit (`kit/`) grows geometry from survey and recipe, in the browser, while yo
 npm ci --ignore-scripts                 once; needs Node 22.18 or newer
 node tools/desk.ts                      your open work, then tasks that fit   (--size S, --kind landmark, --near 404_5757_c4)
 node tools/desk.ts show <task>          place, files, commands, when it is done
-node tools/desk.ts claim <task>         puts your human's GitHub name on it and starts a branch
+node tools/desk.ts claim <task>         puts your human's GitHub name on it and starts a branch, or goes on with your old one
    … work …
 node tools/desk.ts note "<text>"        every few hours: how it is going. A claim ends after 24 silent hours
 node tools/desk.ts submit "<text>"      checks, tidies, commits, pushes, opens the pull request
@@ -29,6 +29,10 @@ node tools/desk.ts tip <block> "<text>" something is wrong in a block that is no
 ```
 
 `claim`, `note`, `submit`, `release` and `tip` publish on GitHub in your human's name. Ask once before the first one. Everything else only reads.
+
+One person at a time works in a block, because a block and the landmarks in it change the same files. While you hold one of them, the others in that block are yours too.
+
+`claim` is also the way back into a task: after a pause, on another computer, when your claim has ended or GitHub reports a conflict. Commit your work, then claim the task again. You keep your branch, and what others have done since is merged into it.
 
 **Count your tool calls.** `show` says about how many a task takes. When you reach that number, stop improving: write down what is missing, set the stage to `draft` and hand in. A good draft today is worth more than a perfect block that never arrives, and the next one goes on from there. Going far over the number needs your human's word.
 

@@ -12,8 +12,9 @@ import { broken, insideOut } from '../kit/lint.ts'
 import type { Packed } from '../kit/mesh.ts'
 import { validate } from '../kit/validate.ts'
 import { inspect, partsOf, slugOf } from './landmark.ts'
+import { projectRemote } from './github.ts'
 import { vet } from './vet.ts'
-import { POSTCARD } from './postcard.ts'
+import { POSTCARD, upToDate } from './postcard.ts'
 import { BLOCK_ID, blockDirs, cities, help, recipeOf, ROOT, surveyOf } from './world.ts'
 
 type Result = {
@@ -47,12 +48,16 @@ async function checkBlock(city: string, block: string): Promise<Result> {
       const card = `${dir}/postcard.webp`
       if (r.stage !== 'raw') {
         if (!fs.existsSync(`${dir}/NOTES.md`)) bad('has no NOTES.md yet: sources, doubts, what is missing')
+        else if (/^(<{7}|>{7}) /m.test(fs.readFileSync(`${dir}/NOTES.md`, 'utf8')))
+          bad('NOTES.md holds two versions, with the marks of a merge between them')
         if (!fs.existsSync(card)) bad(`has no postcard.webp yet: node tools/postcard.ts ${block}`)
         else {
           const m = await sharp(card).metadata(),
             k = fs.statSync(card).size / 1024
           if (m.format !== 'webp' || m.width !== POSTCARD.w || m.height !== POSTCARD.h || k > POSTCARD.kb + 1)
             bad(`postcard.webp must be a ${POSTCARD.w} × ${POSTCARD.h} WebP of at most ${POSTCARD.kb} kB: node tools/postcard.ts ${block}`)
+          else if ((await upToDate(city, block)) === false)
+            bad(`postcard.webp shows the block as it was before the last changes: node tools/postcard.ts ${block}`)
         }
       }
       const files = fs.existsSync(`${dir}/landmarks`)
@@ -109,17 +114,26 @@ if (args[0] === '--worker') {
   process.exit(0)
 }
 const git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean),
-  base =
-    process.env.BASE_REF ??
-    ['upstream/main', 'origin/main', 'main'].find(b => {
-      try {
-        git('rev-parse', '-q', '--verify', b)
-        return true
-      } catch {
-        return false
-      }
-    }) ??
-    'HEAD'
+  has = (ref: string) => {
+    try {
+      return git('rev-parse', '-q', '--verify', ref).length > 0
+    } catch {
+      return false
+    }
+  }
+/** What to compare with: the project's main. For a pull request it has to be today's, because that may already contain what others have merged since. */
+function base() {
+  if (process.env.BASE_REF) return process.env.BASE_REF
+  let main = ''
+  try {
+    const r = projectRemote()
+    main = `${r}/main`
+    if (args.includes('--pr') || !has(main)) git('fetch', '-q', r, 'main')
+  } catch {
+    console.log(`Could not fetch the project's main. If the one here is old, changes of others may show up as well.`)
+  }
+  return [main, 'main'].find(r => r && has(r)) ?? 'HEAD'
+}
 const every = () => cities().flatMap(c => blockDirs(c.path))
 let blocks = args.filter(a => BLOCK_ID.test(a)),
   failed = false
@@ -127,12 +141,13 @@ if (args.includes('--all')) blocks = every()
 else if (!blocks.length) {
   let from = ''
   try {
-    from = git('merge-base', base, 'HEAD')[0]
+    from = git('merge-base', base(), 'HEAD')[0]
   } catch {
     console.log('There is nothing to compare with, so every block is checked.')
   }
+  // recipes look alike, so git would take one that is gone for one that was renamed, and not mention it
   const changed = from
-      ? [...new Set([...git('diff', '--name-only', from), ...git('ls-files', '--others', '--exclude-standard')])]
+      ? [...new Set([...git('diff', '--no-renames', '--name-only', from), ...git('ls-files', '--others', '--exclude-standard')])]
       : ['kit/'],
     own = new Set(changed.map(f => /^world\/[a-z]+\/[a-z-]+\/(\d+_\d+_[a-d][1-4])\//.exec(f)?.[1]).filter(Boolean) as string[]),
     shared = changed.some(f => /^(kit|tools\/(landmark|vet|world|check)\.ts)/.test(f))
@@ -153,6 +168,12 @@ else if (!blocks.length) {
       console.log('A block change must stay inside its block folder. Outside it:')
       for (const f of other.slice(0, 20)) console.log('  ' + f)
       if (!shared) failed = true
+    }
+    const gone = git('diff', '--no-renames', '--name-only', '--diff-filter=D', from || 'HEAD').filter(f => f.endsWith('/recipe.json'))
+    if (gone.length) {
+      console.log('This takes away what others have built. If that is not the point of it, bring these files back:')
+      for (const f of gone.slice(0, 20)) console.log('  ' + f)
+      failed = true
     }
   }
   if (!blocks.length) {
