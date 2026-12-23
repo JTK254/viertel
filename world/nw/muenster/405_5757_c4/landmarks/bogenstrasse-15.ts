@@ -4,7 +4,7 @@
 // eaves, a hipped tile roof with flat dormers, a stone ground floor with shop windows and pairs of windows in stone frames.
 // Outline: survey. Height of the eaves: the mean of the survey along the street. Flat top of the roof: aerial picture.
 // ASSUMED: the front to Bogenstraße, of which no photo was found, follows the east front; so does the back.
-import { building, type Out } from '../../../../../kit/building.ts'
+import { building, outOf } from '../../../../../kit/building.ts'
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { V2 } from '../../../../../kit/mesh.ts'
 import type { BuildingEdit } from '../../../../../kit/types.ts'
@@ -95,7 +95,6 @@ export default landmark({
   build({ fine }) {
     const out = new Part(),
       body = new Part(),
-      to: Out = { notes: [], fine, m: body.m, panes: body.panes, clear: body.clear, hit: body.hit, signs: body.signs, plants: [] },
       p3 = (p: V2, z: number) => [cm(p[0]), cm(p[1]), cm(z)]
     building(
       {
@@ -129,7 +128,7 @@ export default landmark({
         street: (x, y) => ({ name: 'Bogenstraße', d: Math.min(away(x, y, [156, 171], [182, 161]), away(x, y, [186, 164], [195, 180])) }),
         dense: true,
       },
-      to,
+      outOf(body, fine),
     )
     return out.put(body, [-174, -180, 0])
   },
