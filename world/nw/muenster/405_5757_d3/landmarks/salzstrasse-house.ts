@@ -1,6 +1,6 @@
 // Houses the survey knows only as a low stump. The kit's own building() raises them, so that windows, gutters, shops and
 // roofs are made exactly like those of the surveyed neighbours; this file writes the survey entry that is missing.
-import { building, type Out, type Site } from '../../../../../kit/building.ts'
+import { building, outOf, type Site } from '../../../../../kit/building.ts'
 import type { Part } from '../../../../../kit/landmark.ts'
 import type { V2, V3 } from '../../../../../kit/mesh.ts'
 import type { BuildingEdit, SurveyBuilding } from '../../../../../kit/types.ts'
@@ -59,7 +59,7 @@ export function raise(out: Part, b: Body, site: Site, fine: boolean) {
     walls,
     roofs: roofs.map(r => [r.flatMap(q => q.map(cm))]),
   }
-  const o: Out = { notes: [], fine, m: out.m, panes: out.panes, clear: out.clear, hit: out.hit, signs: out.signs, plants: [] }
+  const o = outOf(out, fine)
   building(s, b.edit, site, o)
   if (o.notes.length) throw new Error(o.notes.join('; '))
 }
