@@ -1,0 +1,71 @@
+# Making Münster recognisable on foot
+
+**Could a local name the street with the signs covered up?** Look at the width of the houses, the depth of the doorways, the colour of the mortar and the way the paving meets the wall. Those clues should work on an empty street.
+
+| Frauenstraße 24 | Prinzipalmarkt |
+| --- | --- |
+| ![Blue projecting bay above a brick café front on Frauenstraße](../../world/nw/muenster/405_5757_a4/postcard.webp) | ![Sunlit façades and shaded arcades on Prinzipalmarkt](../../world/nw/muenster/405_5757_c3/postcard.webp) |
+| The bay, window bars and recessed door give one house its identity. | A continuous sheltered walk ties together very different houses. |
+
+[Anmol Tukrel’s Bike Around NYC](https://bikearoundnyc.com/) inspired this guide. On Perry Street a succession of steps and railings gives the street its rhythm. On Mercer Street sunlight picks out individual paving stones. In Münster, look for the local equivalent. Use [Viertel’s source rules](../../spec/RULES.md) for all measurements, photos and assets.
+
+## Pick a change
+
+These are suggestions. [Issue #12](https://github.com/schwarzfischer1776/viertel/issues/12) connects the daylight work. Check the [live board](https://schwarzfischer1776.github.io/viertel/map/) and [task briefs](../../tasks/) for current scope and availability. Follow [AGENTS.md](../../AGENTS.md) to claim one task before building. The locations below are comparison points.
+
+| Start with | Try | How to tell it helped |
+| --- | --- | --- |
+| Glass · `engine:window-glass` | Balance room light and street reflections in [glass.ts](../../engine/glass.ts). Keep panes of one shop consistent. | Face a café and find the counter. Walk past it and watch the reflection take over smoothly. |
+| Daylight · `engine:daylight` | Compare the existing colour grade with a neutral version. Keep sky and sun fixed. | Pale sandstone holds detail in sun. Stepping under an arch reveals the joints without a jump in brightness. |
+| The first four metres · `kit:shopfronts` | Use the surveyed trade and building age to choose the entrance, frame, awning and display. Give a pub small panes and a bookshop a deep display window. | Cover the invented names. Can you tell the trades apart? Check the side view for real recesses, sills and handles. |
+| Contact and wear · `engine:contact-shadows`, `kit:wall-weathering` | Anchor small objects in shade. Test a worn threshold between sheltered and exposed stone. | The base meets the ground. Wear follows feet and rain, leaving sheltered surfaces quieter. |
+| Trees · `engine:foliage` | Vary crown gaps and the light on inner leaves using species and size. Preserve the surveyed positions. | Branches show through. A line of trees keeps its individual silhouettes as you approach. |
+
+## Three experiments worth trying
+
+- **A Münster material library.** Compare Westphalian clinker and its mortar, Baumberger sandstone, lime plaster, fired roof tiles and granite setts. Start with one pair that the [current materials](../../kit/materials.ts) struggle to distinguish. Test a shared CC0 scan from [Poly Haven](https://polyhaven.com/textures) or [ambientCG](https://ambientcg.com/) at its real scale. Use the [texture pipeline](../../pipeline/textures.ts) for colour, normals, roughness and occlusion. Inspect the joints from two metres and check for visible repeats from twenty. Keep textures in the kit.
+- **Roof colour from open aerials.** Sample inside each roof outline on the Geobasis NRW orthophoto. Exclude trees, solar panels, deep shadow and roof edges. Compare the median colour with neighbouring roofs. Offer a suggestion with its source and uncertainty for human review. Keep hand-tuned colours and skip poor samples.
+- **Depth across the skyline.** Compare the same distant tower from the street and above the roofs. Try a gentle loss of contrast with distance. Keep the near brickwork crisp and check that the tower still separates from the sky.
+
+## Four repeatable views
+
+Open a fixed view in the published game, or capture all four locally from the [repository root](../../README.md#run-it-yourself). The commands run one at a time so each view has time to load.
+
+| Live view | Inspect |
+| --- | --- |
+| [Frauenstraße 24](https://schwarzfischer1776.github.io/viertel/play/?shot=405077,5757880.3,59.0855,132,7,66&q=high) | Glass, brick, café entrance and pavement |
+| [Prinzipalmarkt](https://schwarzfischer1776.github.io/viertel/play/?shot=405715.5,5757652,61.7075,24,5,68&q=high) | Arcades, gables and the line between sun and shade |
+| [Schlossplatz](https://schwarzfischer1776.github.io/viertel/play/?shot=404800,5757897,61.475,266,3,62&q=high) | Pale stone, grass and tree crowns |
+| [Überwasserkirche from above](https://schwarzfischer1776.github.io/viertel/play/?shot=405440,5757865,100.09,319,-14,50&q=high) | Roof colour, tile scale, tower silhouette and distant contrast |
+
+```sh
+out=.shots/realism-before
+mkdir -p "$out"
+node tools/shot.ts --q high --size 1280x720 "$out/frauenstrasse.jpg" 405077,5757880.3,59.0855,132,7,66
+node tools/shot.ts --q high --size 1280x720 "$out/prinzipalmarkt.jpg" 405715.5,5757652,61.7075,24,5,68
+node tools/shot.ts --q high --size 1280x720 "$out/schlossplatz.jpg" 404800,5757897,61.475,266,3,62
+node tools/shot.ts --q high --size 1280x720 "$out/ueberwasser.jpg" 405440,5757865,100.09,319,-14,50
+```
+
+Repeat with `out=.shots/realism-after`. Keep the camera, resolution and quality fixed. Discard timed-out shots, which can be missing buildings or shadows. Add `--query clean=1` for a separate [wear comparison](../../spec/SURFACES.md).
+
+Walk through the scene on Fast and Best to spot flicker and abrupt changes. For shared changes also follow the [engine review views](../../spec/ENGINE.md#trying-it-out), including a housing estate. Report frame time on Balanced and any change in download size against the [performance budgets](../../spec/ENGINE.md#budgets).
+
+## From one street to a city
+
+1. **Survey the shape.** Compare `node tools/look.ts <block>` and `node tools/shot.ts --top <block>` on their shared grid. Check roof outlines, paths, surface boundaries and adjoining blocks. Record discrepancies in the block notes.
+2. **Describe the street.** Use [recipes](../../spec/RECIPE.md) for recurring building types and individual variations. Compare materials and window spacing against Wikimedia Commons, KartaView, Mapillary or your own photos. Cite the references in `NOTES.md` and distinguish estimates from observations.
+3. **Model the exceptions.** Use a [landmark](../../spec/LANDMARK.md) for a distinctive building the recipe cannot express. When the same problem turns up on several streets, [propose a shared task](../../tasks/README.md) with two examples.
+4. **Automate the comparison.** A useful next tool would run the fixed cameras on two revisions, pair each view side by side and flag missing shots, visual seams and performance regressions. Have someone walk the changed route and judge the result.
+
+## Improve this guide
+
+Add a reproducible example when you find a better approach. Link the pull request with the evidence. Keep task status on the board and keep reference photos out of the repository.
+
+> **Place and camera** — Where can someone reproduce it?
+>
+> **Observation** — What did the source show, and what was uncertain?
+>
+> **Change** — Which detail improved, and where else did you test it?
+>
+> **Evidence** — Link matched views and include the measured cost.
