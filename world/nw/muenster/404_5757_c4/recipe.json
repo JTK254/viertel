@@ -5,16 +5,34 @@
   "about": "The prince-bishop's palace of 1787, today the main building of the University of Münster, with its court and the front of the palace garden.",
   "view": [288, 141, 276, 9, 50],
   "landmarks": [
-    { "src": "schloss", "replaces": ["DENW49AL00009MyN"] }
+    { "src": "schloss", "replaces": ["DENW49AL00009MyN"] },
+    { "src": "musikpavillon", "replaces": ["DENW49AL00009MyH"] },
+    { "src": "gartenhaus", "replaces": ["DENW49AL00009MyG"] }
   ],
   "buildings": {
     "DENW49AL00009MyB": { "style": "baroque", "wall": { "mat": "plaster", "tint": "#e3d8bf" }, "floors": 1, "ground": 4.4, "roof": { "mat": "roof-tile", "tint": "#b9724e" }, "dormers": "none", "chimneys": 1, "quoins": false, "cornice": "simple", "course": "none", "surround": "sill", "sides": { "S": { "rows": [{ "z": 0.35, "n": 10, "from": 2.2, "to": 35.4, "w": 1.75, "h": 3.1, "sashes": 2, "transom": 0.72, "bars": [2, 4] }], "doors": [] } } },
     "DENW49AL00009MyD": { "style": "greenhouse" },
-    "DENW49AL00009MyE": { "style": "greenhouse" }
+    "DENW49AL00009MyE": { "style": "greenhouse" },
+    "UUID_462d654e-00e6-42aa-925c-6ae8b58f072b": { "style": "uni-60s", "wall": { "mat": "brick", "tint": "#86503f" }, "roof": { "mat": "roof-slate", "tint": "#33353b" }, "dormers": "gable", "skylights": 0.05, "chimneys": 0 },
+    "UUID_be45856c-e33f-4a99-8973-3380825d432b": { "style": "uni-60s", "wall": { "mat": "brick", "tint": "#86503f" }, "roof": { "mat": "roof-slate", "tint": "#33353b" }, "dormers": "gable", "skylights": 0.05, "chimneys": 0 },
+    "UUID_7380ec1d-b189-438d-8aca-1a1bb96496a2": { "style": "uni-60s", "wall": { "mat": "brick", "tint": "#86503f" }, "roof": { "mat": "roof-slate", "tint": "#33353b" }, "dormers": "gable", "skylights": 0.05, "chimneys": 0 },
+    "UUID_e2e607aa-f8f0-4768-a991-ade857913dd0": { "style": "uni-60s", "wall": { "mat": "brick", "tint": "#86503f" }, "roof": { "mat": "roof-slate", "tint": "#33353b" }, "dormers": "none", "skylights": 0.05, "chimneys": 0 },
+    "UUID_6e0fa1ff-4c88-4f42-a575-72a29ef71167": { "style": "uni-60s", "wall": { "mat": "brick", "tint": "#86503f" }, "roof": { "mat": "gravel", "tint": "#8d8474" }, "dormers": "none", "skylights": 0, "chimneys": 0, "eave": 0.12, "gutter": "#d8d6cf" },
+    "UUID_d44a455d-51b7-48e2-ba06-658f2e00b6a3": { "style": "uni-60s", "wall": { "mat": "brick", "tint": "#86503f" }, "roof": { "mat": "gravel", "tint": "#8d8474" }, "dormers": "none", "skylights": 0, "chimneys": 0, "eave": 0.12, "gutter": "#d8d6cf" }
   },
+  "paint": [
+    { "s": "compacted", "r": "path", "p": [[68, 243.5], [73.5, 243], [79, 238.5], [85.1, 232.7], [90.4, 228.2], [93.8, 224.1], [101.6, 221.8], [102, 213.2], [96, 216.6], [81, 220.5], [75.5, 223.5], [70.5, 227.5], [67.5, 232], [66.5, 240]] }
+  ],
   "lineEdits": [
     { "at": [75, 122], "r": 45, "k": "hedge", "h": 0.7, "w": 0.6 }
   ],
+  "trees": {
+    "remove": [
+      [69.5, 227.5, 1.5],
+      [75.5, 215.5, 1.5]
+    ],
+    "add": [[65.8, 226.2, 7, 2.1]]
+  },
   "cars": [
     [236.5, 170.2, 184],
     [240.6, 170.4, 3],

@@ -48,13 +48,13 @@ export const bounds = (rs: Rings) => {
   for (const r of rs) for (const p of r) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1] }
   return [x0, y0, x1, y1] as const
 }
-/** Douglas–Peucker for open lines. */
+/** Douglas–Peucker for lines. A roundabout ends where it began: then the distance from that point counts, not the distance from a line without length. */
 export function simplify(l: XY[], tol: number): XY[] {
   if (l.length < 3) return l
   const keep = new Uint8Array(l.length); keep[0] = keep[l.length - 1] = 1
   const go = (a: number, b: number) => {
-    let m = 0, k = -1; const [x1, y1] = l[a], dx = l[b][0] - x1, dy = l[b][1] - y1, L = Math.hypot(dx, dy) || 1e-9
-    for (let i = a + 1; i < b; i++) { const d = Math.abs((l[i][0] - x1) * dy - (l[i][1] - y1) * dx) / L; if (d > m) { m = d; k = i } }
+    let m = 0, k = -1; const [x1, y1] = l[a], dx = l[b][0] - x1, dy = l[b][1] - y1, L = Math.hypot(dx, dy)
+    for (let i = a + 1; i < b; i++) { const d = L < 1e-6 ? Math.hypot(l[i][0] - x1, l[i][1] - y1) : Math.abs((l[i][0] - x1) * dy - (l[i][1] - y1) * dx) / L; if (d > m) { m = d; k = i } }
     if (m > tol) { keep[k] = 1; go(a, k); go(k, b) }
   }
   go(0, l.length - 1)
