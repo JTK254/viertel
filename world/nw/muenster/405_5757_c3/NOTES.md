@@ -45,7 +45,7 @@
 - The arcades building: the glass canopy at the corner (108 to 118, 41 to 50), the glass roofs, and the opening two storeys high at the west end.
 - Dormers in green copper on the Collegium Borromaeum, the oriel of Königsstraße 59, the carving on the gables.
 - The fountain on Michaelisplatz, the city model, the market stalls. The works of art listed in the survey are left out on purpose.
-- `405_5757_b3` got only what stands right beside the museum and this block: setts and paving, a floor under the museum, the removal of false trees, and pavement instead of lawn along Rothenburg and Aegidiistraße (about x 210 to 250, y 22 to 66). Nothing else was touched. It stays at stage raw and is a task for somebody else.
+- The new wing of the museum stands mostly in `405_5757_b3`. Its own simpler model of the wing was taken out of that recipe, and so was the sign that belonged to it; the café tables there stand on this terrace. The last row of the setts in `terrace()` (`lwl-museum-new.ts`) follows the kerb of Rothenburg as `405_5757_b3` draws it.
 - `405_5757_c2` to the south has no recipe: the slabs of Königsstraße end in a colour edge at y 0, and a pink house stands behind it.
 
 ## What the kit could not do

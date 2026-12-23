@@ -337,7 +337,6 @@
   },
   "signs": [
     { "text": "JO 1", "at": [70.19, 153.23, 3.8], "bearing": 78.5, "w": 1.75, "h": 0.64, "kind": "board", "bg": "#2e4e53", "fg": "#faf4dd" },
-    { "text": "Bibelmuseum", "at": [179.25, 122.37, 3.66], "bearing": 77.1, "w": 3.24, "h": 0.52, "kind": "letters", "fg": "#dfc793" },
-    { "text": "LWL-Museum für Kunst und Kultur", "kind": "letters", "at": [205.46, 98.71, 6.83], "bearing": 191.66, "w": 8.51, "h": 0.41, "fg": "#403d38" }
+    { "text": "Bibelmuseum", "at": [179.25, 122.37, 3.66], "bearing": 77.1, "w": 3.24, "h": 0.52, "kind": "letters", "fg": "#dfc793" }
   ]
 }
