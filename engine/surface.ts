@@ -118,7 +118,7 @@ if ( inf.w > .5 ) { reflectedLight.directSpecular *= .25; reflectedLight.indirec
 #ifdef PAINTABLE
 if ( vLayer == ${LAYER.lacquer} ) { // clear coat: sky and skyline mirrored in the paint
   vec3 wn = normalize( ( vec4( normal, 0. ) * viewMatrix ).xyz ), wv = normalize( vWp - cameraPosition ), wr = reflect( wv, wn ); float fr = .045 + .955 * pow( 1. - clamp( - dot( wv, wn ), 0., 1. ), 5. );
-  vec3 mir = wr.y > -.02 ? around( normalize( vec3( wr.x, max( wr.y, .01 ), wr.z ) ) ) : skyAmbient * .12; reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * .35 + min( mir, vec3( 5. ) ) * fr * smoothstep( -.5, .1, wr.y );
+  vec3 mir = mix( airOn( air, wr ), wr.y > -.02 ? around( normalize( vec3( wr.x, max( wr.y, .01 ), wr.z ) ) ) : skyAmbient * .12, smoothstep( .3, .8, airShare( air, wr ) ) ); reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * .35 + min( mir, vec3( 5. ) ) * fr * smoothstep( -.5, .1, wr.y );
 }
 #endif`,
       )

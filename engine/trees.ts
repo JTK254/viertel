@@ -50,7 +50,8 @@ varying vec2 vLuv; varying vec4 vTone; varying vec3 vLeaf, vWn2, vWp2, vWp3; uni
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;')
         .replace(
           '#include <aomap_fragment>',
-          `float occ = mix( .42, 1.12, vTone.x ); reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ * .35; reflectedLight.directDiffuse *= mix( .6, 1., vTone.x ); reflectedLight.directSpecular *= .35;
+          `float occ = mix( .6, 1.25, vTone.x ); reflectedLight.indirectDiffuse += airOn( air, - vWn2 ) * diffuseColor.rgb * vec3( .55, .6, .25 ); reflectedLight.indirectDiffuse *= occ; // and what shines through from behind
+  reflectedLight.indirectSpecular *= occ * .35; reflectedLight.directDiffuse *= mix( .6, 1., vTone.x ); reflectedLight.directSpecular *= .35;
   #if NUM_DIR_LIGHTS > 0
   { vec3 V = normalize( vWp2 - cameraPosition ); float through = pow( clamp( dot( V, sunDir ), 0., 1. ), 3. ) * .9 + .22 * clamp( - dot( vWn2, sunDir ) + .4, 0., 1. ); float sh = 1.;
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 2
@@ -101,7 +102,7 @@ function cardMaterial(albedo: THREE.Texture, normals: THREE.Texture, sun: THREE.
         )
         .replace(
           '#include <aomap_fragment>',
-          'reflectedLight.indirectDiffuse *= .72; reflectedLight.indirectSpecular *= .2; reflectedLight.directSpecular *= .2;',
+          'reflectedLight.indirectDiffuse *= .95; reflectedLight.indirectSpecular *= .2; reflectedLight.directSpecular *= .2;',
         )
   }
   m.customProgramCacheKey = () => 'treecard' + depth

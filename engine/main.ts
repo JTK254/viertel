@@ -38,7 +38,7 @@ try {
   await trees.load(s.renderer, s.layers, s.sky.dir, s.time, base, s.q.trees)
   fleet.load(s.layers, s.sky.uniforms, s.q.trees)
   s.scene.add(trees.group, fleet.group, grass.mesh)
-  const api: any = ((window as any).viertel = { THREE, ...s, trees, fleet, ready: false }),
+  const api: any = ((window as any).viertel = { THREE, ...s, trees, fleet, grass, ready: false }),
     fwd = new THREE.Vector3()
   let full = false
   s.texturesFull.then(() => {
@@ -49,7 +49,9 @@ try {
       const d = s.world.distance(b, e, n)
       return d < near ? b.near : d < s.world.far ? b.far || b.near : true
     })
-  const render = () => {
+  const render = (dt = 0.1) => {
+    const [ce, cn] = s.world.map(s.camera.position)
+    s.light.adapt(ce, cn, s.camera.position.y - (s.world.heightAt(ce, cn) ?? s.camera.position.y), dt)
     s.camera.updateMatrixWorld()
     s.camera.getWorldDirection(fwd)
     fwd.y = 0
@@ -85,10 +87,12 @@ try {
       s.scene.add(a.root)
     }
     let n = 0
+    s.light.instant = true
     s.renderer.setAnimationLoop(() => {
       s.world.stream(cam[0], cam[1])
+      s.light.update(cam[0], cam[1], 0.1)
       render()
-      const done = full && loaded(cam[0], cam[1])
+      const done = full && loaded(cam[0], cam[1]) && s.light.settled
       if (done && ++n === 3) s.sky.refresh()
       if (done && n > 20) api.ready = true
     })
@@ -163,6 +167,7 @@ try {
         st = 0.2
         s.world.stream(e, m)
       }
+      s.light.update(e, m, dt)
       if (!settled && g.settle()) {
         settled = true
         go.disabled = false
@@ -170,8 +175,8 @@ try {
         if (q.has('go')) g.play()
       }
       g.frame(dt)
-      if (!g.atlas.open) render()
-      if (full && settled && loaded(e, m)) {
+      if (!g.atlas.open) render(dt)
+      if (full && settled && loaded(e, m) && s.light.settled) {
         if (++n === 3) s.sky.refresh()
         if (n > 5) api.ready = true
       }
