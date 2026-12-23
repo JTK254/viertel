@@ -350,7 +350,10 @@ async function start(b: Board) {
             { className: 'links' },
             el('a', { href: `${base}play/?at=${e + BLOCK / 2},${m + BLOCK / 2}`, textContent: 'Go there' }),
             el('a', { href: `${hub}/tree/main/world/${b.city}/${id}`, textContent: 'Files' }),
-            el('a', { href: `${hub}/issues/new?template=wrong.yml&where=${id}`, textContent: 'Something looks wrong' }),
+            el('a', {
+              href: `${hub}/issues/new?template=wrong.yml&title=${encodeURIComponent(`wrong: ${id}`)}&where=${id}`,
+              textContent: 'Something looks wrong',
+            }),
           ),
         )
       const l = task ? [task, ...tasksAt(id).filter(t => t !== task)] : near
