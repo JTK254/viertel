@@ -6,10 +6,19 @@ import type { Layers } from './textures.ts'
 import type { SkyUniforms } from './sky.ts'
 
 const NATURAL: MatName[] = ['grass', 'forest', 'soil', 'gravel', 'compacted', 'asphalt', 'asphalt-old', 'foliage'] // sampled twice at different scales to hide repeats
-export const INFO = Array.from({ length: 48 }, (_, i) => { const n = MAT_NAMES[i], d = n ? matDef(n) : null; return new THREE.Vector4(d?.metal ?? 0, n === 'glow' ? 1 : 0, n && NATURAL.includes(n) ? 1 : 0, n === 'grass' || n === 'foliage' || n === 'forest' ? 1 : 0) })
+export const INFO = Array.from({ length: 48 }, (_, i) => {
+  const n = MAT_NAMES[i],
+    d = n ? matDef(n) : null
+  return new THREE.Vector4(
+    d?.metal ?? 0,
+    n === 'glow' ? 1 : 0,
+    n && NATURAL.includes(n) ? 1 : 0,
+    n === 'grass' || n === 'foliage' || n === 'forest' ? 1 : 0,
+  )
+})
 
 /** The surroundings as a shiny surface mirrors them: sky above, the far side of the street below. */
-export const REFLECT = /* glsl */`
+export const REFLECT = /* glsl */ `
 uniform sampler2D skyMap; uniform float skyTurn, skyCover, skyGain; uniform vec3 skyAmbient;
 vec3 skyAt( vec3 d ) { // d: world direction, y up
   float a = atan( d.x, - d.z ) / 6.2831853 + skyTurn, e = acos( clamp( d.y, -1., 1. ) ) / 3.14159265 / skyCover;
@@ -20,22 +29,36 @@ vec3 around( vec3 d ) {
   vec3 s = skyAt( normalize( vec3( d.x, max( d.y, .02 ), d.z ) ) ), town = skyAmbient * mix( vec3( .10, .085, .07 ), vec3( .16, .14, .12 ), h21( vec2( floor( a * 9. ), 9. ) ) );
   return mix( town, s, smoothstep( top - .015, top + .015, d.y ) );
 }`
-export const NOISE = /* glsl */`
+export const NOISE = /* glsl */ `
 float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( h21( i ), h21( i + vec2( 1, 0 ) ), f.x ), mix( h21( i + vec2( 0, 1 ) ), h21( i + vec2( 1, 1 ) ), f.x ), f.y ); }
 `
 export type SurfaceOpts = { decal?: boolean; /** Instanced colour for white lacquer, and mirror-like paint. */ paintable?: boolean }
 export function surfaceMaterial(layers: Layers, o: SurfaceOpts = {}, sky?: SkyUniforms): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
-  if (o.decal) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4 }
+  if (o.decal) {
+    m.polygonOffset = true
+    m.polygonOffsetFactor = -2
+    m.polygonOffsetUnits = -4
+  }
   m.defines = { ...m.defines, ...(o.decal ? { DECAL: 1 } : {}), ...(o.paintable ? { PAINTABLE: 1 } : {}) }
   m.onBeforeCompile = s => {
-    s.uniforms.texA = layers.a; s.uniforms.texN = layers.n; s.uniforms.info = { value: INFO }; if (sky) Object.assign(s.uniforms, sky)
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+    s.uniforms.texA = layers.a
+    s.uniforms.texN = layers.n
+    s.uniforms.info = { value: INFO }
+    if (sky) Object.assign(s.uniforms, sky)
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
 attribute vec2 auv; attribute vec4 tint; varying vec2 vAuv; varying vec3 vTint; flat varying int vLayer; varying vec3 vWp;
 #ifdef PAINTABLE
 attribute vec3 ipaint;
-#endif`).replace('#include <project_vertex>', `#include <project_vertex>
+#endif`,
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
 vAuv = auv; vLayer = int( tint.a * 255. + .5 ); vTint = pow( tint.rgb, vec3( 2.2 ) );
 #ifdef PAINTABLE
 if ( vLayer == ${LAYER.lacquer} && tint.r > .99 && tint.g > .99 && tint.b > .99 ) vTint = ipaint;
@@ -44,8 +67,12 @@ vec4 wpos = vec4( transformed, 1. );
 #ifdef USE_INSTANCING
 wpos = instanceMatrix * wpos;
 #endif
-vWp = ( modelMatrix * wpos ).xyz;`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+vWp = ( modelMatrix * wpos ).xyz;`,
+      )
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
 precision highp sampler2DArray;
 uniform sampler2DArray texA, texN; uniform vec4 info[ 48 ];
 varying vec2 vAuv; varying vec3 vTint; flat varying int vLayer; varying vec3 vWp;
@@ -53,7 +80,11 @@ ${NOISE}
 vec4 surfN;
 #ifdef PAINTABLE
 ${REFLECT}
-#endif`).replace('#include <map_fragment>', `
+#endif`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `
 vec4 inf = info[ vLayer ]; vec2 dU = dFdx( vAuv ), dV = dFdy( vAuv );
 vec4 surfA = textureGrad( texA, vec3( vAuv, float( vLayer ) ), dU, dV ); surfN = textureGrad( texN, vec3( vAuv, float( vLayer ) ), dU, dV );
 if ( inf.z > .5 ) { // second look at another scale and angle, swapped in by large soft patches
@@ -66,34 +97,57 @@ if ( inf.w > .5 ) alb = mix( alb, alb * vec3( 1.28, 1.08, .62 ), smoothstep( .45
 #ifdef DECAL
 { float w = vnoise( vWp.xz * 9. ) * .5 + vnoise( vWp.xz * 2.1 ) * .5; float b = dot( vTint, vec3( .333 ) ); alb = mix( alb, vec3( .12 ), smoothstep( .55, .85, w ) * .55 * smoothstep( .4, .7, b ) ); }
 #endif
-diffuseColor.rgb = alb;`)
+diffuseColor.rgb = alb;`,
+      )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( surfN.b, .05, 1. );')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = inf.x;')
-      .replace('#include <normal_fragment_maps>', `{
+      .replace(
+        '#include <normal_fragment_maps>',
+        `{
   vec3 q0 = dFdx( - vViewPosition ), q1 = dFdy( - vViewPosition ), q1p = cross( q1, normal ), q0p = cross( normal, q0 );
   vec3 T = q1p * dU.x + q0p * dV.x, B = q1p * dU.y + q0p * dV.y; float det = max( dot( T, T ), dot( B, B ) ), sc = det == 0. ? 0. : inversesqrt( det );
   vec2 nn = surfN.rg * 2. - 1.; float nz = sqrt( max( .05, 1. - dot( nn, nn ) ) );
   normal = normalize( T * ( nn.x * sc ) + B * ( nn.y * sc ) + normal * nz );
-}`)
+}`,
+      )
       .replace('#include <emissivemap_fragment>', 'if ( inf.y > .5 ) totalEmissiveRadiance += vTint * 1.6;')
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= surfN.a; reflectedLight.indirectSpecular *= surfN.a * surfN.a;
+      .replace(
+        '#include <aomap_fragment>',
+        `reflectedLight.indirectDiffuse *= surfN.a; reflectedLight.indirectSpecular *= surfN.a * surfN.a;
 if ( inf.w > .5 ) { reflectedLight.directSpecular *= .25; reflectedLight.indirectSpecular *= .3; } // leaves and grass scatter light, they do not shine
 #ifdef PAINTABLE
 if ( vLayer == ${LAYER.lacquer} ) { // clear coat: sky and skyline mirrored in the paint
   vec3 wn = normalize( ( vec4( normal, 0. ) * viewMatrix ).xyz ), wv = normalize( vWp - cameraPosition ), wr = reflect( wv, wn ); float fr = .045 + .955 * pow( 1. - clamp( - dot( wv, wn ), 0., 1. ), 5. );
   vec3 mir = wr.y > -.02 ? around( normalize( vec3( wr.x, max( wr.y, .01 ), wr.z ) ) ) : skyAmbient * .12; reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * .35 + min( mir, vec3( 5. ) ) * fr * smoothstep( -.5, .1, wr.y );
 }
-#endif`)
+#endif`,
+      )
   }
   m.customProgramCacheKey = () => 'surface' + JSON.stringify(o)
   return m
 }
 export function surfaceGeometry(p: Packed): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.nor, 4, true)); g.setAttribute('auv', new THREE.BufferAttribute(p.uv, 2)); g.setAttribute('tint', new THREE.BufferAttribute(p.col, 4, true)); g.setIndex(new THREE.BufferAttribute(p.idx, 1))
+  g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3))
+  g.setAttribute('normal', new THREE.BufferAttribute(p.nor, 4, true))
+  g.setAttribute('auv', new THREE.BufferAttribute(p.uv, 2))
+  g.setAttribute('tint', new THREE.BufferAttribute(p.col, 4, true))
+  g.setIndex(new THREE.BufferAttribute(p.idx, 1))
   return g
 }
 
-const hash2 = (x: number, y: number) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
+const hash2 = (x: number, y: number) => {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
 /** Smooth value noise on the processor side, 0 to 1. */
-export function noiseAt(x: number, y: number): number { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash2(i, j) * (1 - a) + hash2(i + 1, j) * a) * (1 - b) + (hash2(i, j + 1) * (1 - a) + hash2(i + 1, j + 1) * a) * b }
+export function noiseAt(x: number, y: number): number {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    u = x - i,
+    v = y - j,
+    a = u * u * (3 - 2 * u),
+    b = v * v * (3 - 2 * v)
+  return (hash2(i, j) * (1 - a) + hash2(i + 1, j) * a) * (1 - b) + (hash2(i, j + 1) * (1 - a) + hash2(i + 1, j + 1) * a) * b
+}

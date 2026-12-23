@@ -16,48 +16,183 @@ import { vet } from './vet.ts'
 import { POSTCARD } from './postcard.ts'
 import { BLOCK_ID, blockDirs, cities, help, recipeOf, ROOT, surveyOf } from './world.ts'
 
-type Result = { block: string; problems: string[]; /** Things the recipe asked for that did not fit; no reason to refuse a block. */ hints: string[]; note: string }
+type Result = {
+  block: string
+  problems: string[]
+  /** Things the recipe asked for that did not fit; no reason to refuse a block. */ hints: string[]
+  note: string
+}
 export const LIMITS = { recipeKB: 200, tris: 1_400_000, far: 60_000, seconds: 6 }
 /** Checks one block completely: files, recipe, landmarks, and the geometry that comes out. */
 async function checkBlock(city: string, block: string): Promise<Result> {
-  const dir = `${ROOT}/world/${city}/${block}`, problems: string[] = [], hints: string[] = [], bad = (s: string) => { problems.push(s) }; let note = ''
+  const dir = `${ROOT}/world/${city}/${block}`,
+    problems: string[] = [],
+    hints: string[] = [],
+    bad = (s: string) => {
+      problems.push(s)
+    }
+  let note = ''
   try {
-    for (const f of fs.readdirSync(dir, { recursive: true }) as string[]) if (fs.lstatSync(`${dir}/${f}`).isSymbolicLink()) bad(`${f} is a link; only real files are allowed`); else if (!/^(survey\.json|recipe\.json|NOTES\.md|postcard\.webp|landmarks|landmarks\/[a-z0-9-]+\.ts)$/.test(f.replaceAll('\\', '/'))) bad(`${f} does not belong in a block (survey.json, recipe.json, NOTES.md, postcard.webp, landmarks/*.ts)`)
-    const s = surveyOf(city, block), r = recipeOf(city, block); if (s.id !== block) bad('survey.json belongs to another block')
+    for (const f of fs.readdirSync(dir, { recursive: true }) as string[])
+      if (fs.lstatSync(`${dir}/${f}`).isSymbolicLink()) bad(`${f} is a link; only real files are allowed`)
+      else if (!/^(survey\.json|recipe\.json|NOTES\.md|postcard\.webp|landmarks|landmarks\/[a-z0-9-]+\.ts)$/.test(f.replaceAll('\\', '/')))
+        bad(`${f} does not belong in a block (survey.json, recipe.json, NOTES.md, postcard.webp, landmarks/*.ts)`)
+    const s = surveyOf(city, block),
+      r = recipeOf(city, block)
+    if (s.id !== block) bad('survey.json belongs to another block')
     if (r) {
-      const kb = fs.statSync(`${dir}/recipe.json`).size / 1024; if (kb > LIMITS.recipeKB) bad(`recipe.json has ${kb.toFixed(0)} kB, the limit is ${LIMITS.recipeKB}`); for (const p of validate(r, s)) bad(p)
-      const card = `${dir}/postcard.webp`; if (r.stage !== 'raw') { if (!fs.existsSync(`${dir}/NOTES.md`)) bad('has no NOTES.md yet: sources, doubts, what is missing'); if (!fs.existsSync(card)) bad(`has no postcard.webp yet: node tools/postcard.ts ${block}`); else { const m = await sharp(card).metadata(), k = fs.statSync(card).size / 1024; if (m.format !== 'webp' || m.width !== POSTCARD.w || m.height !== POSTCARD.h || k > POSTCARD.kb + 1) bad(`postcard.webp must be a ${POSTCARD.w} × ${POSTCARD.h} WebP of at most ${POSTCARD.kb} kB: node tools/postcard.ts ${block}`) } }
-      const files = fs.existsSync(`${dir}/landmarks`) ? fs.readdirSync(`${dir}/landmarks`).filter(f => f.endsWith('.ts')).map(slugOf) : [], used = (r.landmarks ?? []).map(l => slugOf(l.src)); for (const l of used) if (!files.includes(l)) bad(`landmarks/${l}.ts is missing`)
+      const kb = fs.statSync(`${dir}/recipe.json`).size / 1024
+      if (kb > LIMITS.recipeKB) bad(`recipe.json has ${kb.toFixed(0)} kB, the limit is ${LIMITS.recipeKB}`)
+      for (const p of validate(r, s)) bad(p)
+      const card = `${dir}/postcard.webp`
+      if (r.stage !== 'raw') {
+        if (!fs.existsSync(`${dir}/NOTES.md`)) bad('has no NOTES.md yet: sources, doubts, what is missing')
+        if (!fs.existsSync(card)) bad(`has no postcard.webp yet: node tools/postcard.ts ${block}`)
+        else {
+          const m = await sharp(card).metadata(),
+            k = fs.statSync(card).size / 1024
+          if (m.format !== 'webp' || m.width !== POSTCARD.w || m.height !== POSTCARD.h || k > POSTCARD.kb + 1)
+            bad(`postcard.webp must be a ${POSTCARD.w} × ${POSTCARD.h} WebP of at most ${POSTCARD.kb} kB: node tools/postcard.ts ${block}`)
+        }
+      }
+      const files = fs.existsSync(`${dir}/landmarks`)
+          ? fs
+              .readdirSync(`${dir}/landmarks`)
+              .filter(f => f.endsWith('.ts'))
+              .map(slugOf)
+          : [],
+        used = (r.landmarks ?? []).map(l => slugOf(l.src))
+      for (const l of used) if (!files.includes(l)) bad(`landmarks/${l}.ts is missing`)
       for (const f of files) for (const p of await vet(fs.readFileSync(`${dir}/landmarks/${f}.ts`, 'utf8'))) bad(`landmarks/${f}.ts ${p}`)
-      if (!problems.length) for (const l of used) { const q = await inspect(city, block, l); note += ` ${l}: ${(q.tris / 1000).toFixed(0)}k triangles, ${q.kb.toFixed(0)} kB;`; for (const p of q.problems) bad(`landmark ${l}: ${p}`) }
+      if (!problems.length)
+        for (const l of used) {
+          const q = await inspect(city, block, l)
+          note += ` ${l}: ${(q.tris / 1000).toFixed(0)}k triangles, ${q.kb.toFixed(0)} kB;`
+          for (const p of q.problems) bad(`landmark ${l}: ${p}`)
+        }
     }
     if (!problems.length) {
-      const t = performance.now(), fine = assemble(s, r, true, await partsOf(city, block, true)), took = (performance.now() - t) / 1000, far = assemble(s, r, false, await partsOf(city, block, false)), size = (p: Packed) => p.idx.length / 3, n = size(fine.solid) + size(fine.over) + size(fine.clear), f = size(far.solid) + size(far.over) + size(far.clear)
-      for (const [k, p] of Object.entries({ solid: fine.solid, over: fine.over, clear: fine.clear, water: fine.water, far: far.solid })) if (broken(p)) bad(`${k} geometry has corners that are not numbers`)
-      const w = insideOut(fine.solid); if (w.bad > Math.max(400, w.all * .01)) bad(`${w.bad} of ${w.all} triangles are inside out, the first near ${w.at!.map(v => v.toFixed(1)).join(', ')}`)
-      if (n > LIMITS.tris) bad(`${(n / 1e6).toFixed(2)} million triangles close up, the limit is ${LIMITS.tris / 1e6}`); if (f > LIMITS.far) bad(`${f} triangles from afar, the limit is ${LIMITS.far}`); 
-      note = `${(n / 1000).toFixed(0)}k triangles, ${(f / 1000).toFixed(1)}k from afar, ${took.toFixed(2)} s${took > LIMITS.seconds ? ' (slow: a player waits this long, if nothing else was running here)' : ''};${note}`; const by = new Map<string, string[]>(); for (const n of fine.notes) { const i = n.lastIndexOf(': '), k = n.slice(0, i); by.set(k, [...(by.get(k) ?? []), n.slice(i + 2)]) } for (const [k, l] of by) hints.push(`${k}: ${l.join(', ')}`)
+      const t = performance.now(),
+        fine = assemble(s, r, true, await partsOf(city, block, true)),
+        took = (performance.now() - t) / 1000,
+        far = assemble(s, r, false, await partsOf(city, block, false)),
+        size = (p: Packed) => p.idx.length / 3,
+        n = size(fine.solid) + size(fine.over) + size(fine.clear),
+        f = size(far.solid) + size(far.over) + size(far.clear)
+      for (const [k, p] of Object.entries({ solid: fine.solid, over: fine.over, clear: fine.clear, water: fine.water, far: far.solid }))
+        if (broken(p)) bad(`${k} geometry has corners that are not numbers`)
+      const w = insideOut(fine.solid)
+      if (w.bad > Math.max(400, w.all * 0.01))
+        bad(`${w.bad} of ${w.all} triangles are inside out, the first near ${w.at!.map(v => v.toFixed(1)).join(', ')}`)
+      if (n > LIMITS.tris) bad(`${(n / 1e6).toFixed(2)} million triangles close up, the limit is ${LIMITS.tris / 1e6}`)
+      if (f > LIMITS.far) bad(`${f} triangles from afar, the limit is ${LIMITS.far}`)
+      note = `${(n / 1000).toFixed(0)}k triangles, ${(f / 1000).toFixed(1)}k from afar, ${took.toFixed(2)} s${took > LIMITS.seconds ? ' (slow: a player waits this long, if nothing else was running here)' : ''};${note}`
+      const by = new Map<string, string[]>()
+      for (const n of fine.notes) {
+        const i = n.lastIndexOf(': '),
+          k = n.slice(0, i)
+        by.set(k, [...(by.get(k) ?? []), n.slice(i + 2)])
+      }
+      for (const [k, l] of by) hints.push(`${k}: ${l.join(', ')}`)
     }
-  } catch (e) { bad(String((e as Error).message ?? e).split('\n')[0]) }
+  } catch (e) {
+    bad(String((e as Error).message ?? e).split('\n')[0])
+  }
   return { block, problems, note, hints }
 }
 
-help(import.meta.filename); const args = process.argv.slice(2), find = (b: string) => cities().find(c => fs.existsSync(`${ROOT}/world/${c.path}/${b}/survey.json`))
-if (args[0] === '--worker') { for (const b of args.slice(1)) console.log(JSON.stringify(await checkBlock(find(b)!.path, b))); process.exit(0) }
-const git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean), base = process.env.BASE_REF ?? (['upstream/main', 'origin/main', 'main'].find(b => { try { git('rev-parse', '-q', '--verify', b); return true } catch { return false } }) ?? 'HEAD')
-const every = () => cities().flatMap(c => blockDirs(c.path)); let blocks = args.filter(a => BLOCK_ID.test(a)), failed = false
+help(import.meta.filename)
+const args = process.argv.slice(2),
+  find = (b: string) => cities().find(c => fs.existsSync(`${ROOT}/world/${c.path}/${b}/survey.json`))
+if (args[0] === '--worker') {
+  for (const b of args.slice(1)) console.log(JSON.stringify(await checkBlock(find(b)!.path, b)))
+  process.exit(0)
+}
+const git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean),
+  base =
+    process.env.BASE_REF ??
+    ['upstream/main', 'origin/main', 'main'].find(b => {
+      try {
+        git('rev-parse', '-q', '--verify', b)
+        return true
+      } catch {
+        return false
+      }
+    }) ??
+    'HEAD'
+const every = () => cities().flatMap(c => blockDirs(c.path))
+let blocks = args.filter(a => BLOCK_ID.test(a)),
+  failed = false
 if (args.includes('--all')) blocks = every()
 else if (!blocks.length) {
-  let from = ''; try { from = git('merge-base', base, 'HEAD')[0] } catch { console.log('There is nothing to compare with, so every block is checked.') }
-  const changed = from ? [...new Set([...git('diff', '--name-only', from), ...git('ls-files', '--others', '--exclude-standard')])] : ['kit/'], own = new Set(changed.map(f => /^world\/[a-z]+\/[a-z-]+\/(\d+_\d+_[a-d][1-4])\//.exec(f)?.[1]).filter(Boolean) as string[]), shared = changed.some(f => /^(kit|tools\/(landmark|vet|world|check)\.ts)/.test(f)); blocks = shared ? every() : [...own].filter(find)
-  if (args.includes('--pr')) {
-    const other = changed.filter(f => !/^world\/[a-z]+\/[a-z-]+\/\d+_\d+_[a-d][1-4]\//.test(f)), survey = changed.filter(f => f.endsWith('/survey.json')), kind = !other.length && own.size && !survey.length ? `block ${[...own].join(', ')}` : survey.length && !shared ? 'survey' : shared ? 'kit: every block is checked' : 'engine, docs or tools'
-    console.log(`Kind of change: ${kind}`); if (own.size && other.length && !survey.length) { console.log('A block change must stay inside its block folder. Outside it:'); for (const f of other.slice(0, 20)) console.log('  ' + f); if (!shared) failed = true }
+  let from = ''
+  try {
+    from = git('merge-base', base, 'HEAD')[0]
+  } catch {
+    console.log('There is nothing to compare with, so every block is checked.')
   }
-  if (!blocks.length) { console.log('No block changed.'); process.exit(failed ? 1 : 0) }
+  const changed = from
+      ? [...new Set([...git('diff', '--name-only', from), ...git('ls-files', '--others', '--exclude-standard')])]
+      : ['kit/'],
+    own = new Set(changed.map(f => /^world\/[a-z]+\/[a-z-]+\/(\d+_\d+_[a-d][1-4])\//.exec(f)?.[1]).filter(Boolean) as string[]),
+    shared = changed.some(f => /^(kit|tools\/(landmark|vet|world|check)\.ts)/.test(f))
+  blocks = shared ? every() : [...own].filter(find)
+  if (args.includes('--pr')) {
+    const other = changed.filter(f => !/^world\/[a-z]+\/[a-z-]+\/\d+_\d+_[a-d][1-4]\//.test(f)),
+      survey = changed.filter(f => f.endsWith('/survey.json')),
+      kind =
+        !other.length && own.size && !survey.length
+          ? `block ${[...own].join(', ')}`
+          : survey.length && !shared
+            ? 'survey'
+            : shared
+              ? 'kit: every block is checked'
+              : 'engine, docs or tools'
+    console.log(`Kind of change: ${kind}`)
+    if (own.size && other.length && !survey.length) {
+      console.log('A block change must stay inside its block folder. Outside it:')
+      for (const f of other.slice(0, 20)) console.log('  ' + f)
+      if (!shared) failed = true
+    }
+  }
+  if (!blocks.length) {
+    console.log('No block changed.')
+    process.exit(failed ? 1 : 0)
+  }
 }
-for (const b of blocks) if (!find(b)) { console.error(`There is no surveyed block ${b}.`); process.exit(1) }
-const cores = Math.max(1, Math.min(blocks.length, (os.availableParallelism?.() ?? 4) - 1)), t0 = Date.now(), results: Result[] = []
-await Promise.all(Array.from({ length: cores }, (_, i) => blocks.filter((_, k) => k % cores === i)).map(l => new Promise<void>(ok => { let o = ''; const p = spawn(process.execPath, [import.meta.filename, '--worker', ...l], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] }); p.stdout.on('data', d => { o += d }); p.on('exit', c => { for (const q of o.split('\n').filter(Boolean)) results.push(JSON.parse(q)); if (c) results.push({ block: l.join(' '), problems: ['the check itself crashed'], hints: [], note: '' }); ok() }) })))
-results.sort((a, b) => a.block.localeCompare(b.block)); for (const r of results) if (r.problems.length || blocks.length < 12) { console.log(`${r.problems.length ? '✗' : '✓'} ${r.block}  ${r.note}`); for (const p of r.problems) console.log(`    ${p}`); for (const p of r.hints.slice(0, 12)) console.log(`    hint: ${p}`); if (r.hints.length > 12) console.log(`    … and ${r.hints.length - 12} more hints`) }
-const wrong = results.filter(r => r.problems.length).length; console.log(`${results.length - wrong} of ${blocks.length} blocks pass (${((Date.now() - t0) / 1000).toFixed(1)} s)`); process.exit(wrong || failed || results.length < blocks.length ? 1 : 0)
+for (const b of blocks)
+  if (!find(b)) {
+    console.error(`There is no surveyed block ${b}.`)
+    process.exit(1)
+  }
+const cores = Math.max(1, Math.min(blocks.length, (os.availableParallelism?.() ?? 4) - 1)),
+  t0 = Date.now(),
+  results: Result[] = []
+await Promise.all(
+  Array.from({ length: cores }, (_, i) => blocks.filter((_, k) => k % cores === i)).map(
+    l =>
+      new Promise<void>(ok => {
+        let o = ''
+        const p = spawn(process.execPath, [import.meta.filename, '--worker', ...l], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] })
+        p.stdout.on('data', d => {
+          o += d
+        })
+        p.on('exit', c => {
+          for (const q of o.split('\n').filter(Boolean)) results.push(JSON.parse(q))
+          if (c) results.push({ block: l.join(' '), problems: ['the check itself crashed'], hints: [], note: '' })
+          ok()
+        })
+      }),
+  ),
+)
+results.sort((a, b) => a.block.localeCompare(b.block))
+for (const r of results)
+  if (r.problems.length || blocks.length < 12) {
+    console.log(`${r.problems.length ? '✗' : '✓'} ${r.block}  ${r.note}`)
+    for (const p of r.problems) console.log(`    ${p}`)
+    for (const p of r.hints.slice(0, 12)) console.log(`    hint: ${p}`)
+    if (r.hints.length > 12) console.log(`    … and ${r.hints.length - 12} more hints`)
+  }
+const wrong = results.filter(r => r.problems.length).length
+console.log(`${results.length - wrong} of ${blocks.length} blocks pass (${((Date.now() - t0) / 1000).toFixed(1)} s)`)
+process.exit(wrong || failed || results.length < blocks.length ? 1 : 0)

@@ -1,1 +1,4 @@
-declare module 'clipper-lib' { const lib: any; export default lib }
+declare module 'clipper-lib' {
+  const lib: any
+  export default lib
+}

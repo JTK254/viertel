@@ -1,0 +1,8 @@
+# only code is formatted: recipes have their own layout (tools/format.ts), surveys are generated
+*.json
+*.md
+*.yml
+dist/
+.data/
+.shots/
+public/

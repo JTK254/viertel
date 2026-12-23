@@ -37,6 +37,7 @@ npm run dev                     http://localhost:5317/play/ ; add ?go to start a
 npm run play-test               a robot walks, drives and opens the map, about 20 seconds
 npm test                        kit parts are closed and right way round, examples in the spec work
 npm run types
+npm run format                  one layout for all code; `submit` does it for you
 node tools/check.ts --all       every block, about ten seconds
 node tools/shot.ts …            still pictures; ?person=E,N,height,bearing,speed,man puts someone into them
 ```

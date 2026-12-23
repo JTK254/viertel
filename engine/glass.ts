@@ -8,11 +8,21 @@ export function windowMaterial(sky: SkyUniforms): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, sky)
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec2 win; attribute vec4 dim, spec, frame; varying vec2 vWin; flat varying vec4 vDim, vSpec, vFrame; varying vec3 vWp; flat varying vec3 vWn;`)
-      .replace('#include <project_vertex>', `#include <project_vertex>
-vWin = win; vDim = dim; vSpec = spec; vFrame = frame; vWp = ( modelMatrix * vec4( transformed, 1. ) ).xyz; vWn = normalize( mat3( modelMatrix ) * normal );`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+attribute vec2 win; attribute vec4 dim, spec, frame; varying vec2 vWin; flat varying vec4 vDim, vSpec, vFrame; varying vec3 vWp; flat varying vec3 vWn;`,
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+vWin = win; vDim = dim; vSpec = spec; vFrame = frame; vWp = ( modelMatrix * vec4( transformed, 1. ) ).xyz; vWn = normalize( mat3( modelMatrix ) * normal );`,
+      )
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
 varying vec2 vWin; flat varying vec4 vDim, vSpec, vFrame; varying vec3 vWp; flat varying vec3 vWn;
 ${NOISE}
 ${REFLECT}
@@ -45,7 +55,11 @@ vec3 roomAt( vec2 p, vec3 d, float seed ) { // d: x right, y up, z into the hous
   float lit = exp( - max( q.z, 0. ) * .42 ) * .85 + .1; bool on = H1( seed + 21. ) < ( kind > 1.5 ? .8 : .12 );
   return c * ( skyAmbient * lit * .16 + ( on ? vec3( 1., .84, .6 ) * .22 : vec3( 0. ) ) ) + ( on ? lamp * vec3( 1., .92, .78 ) * 1.4 : vec3( 0. ) );
 }
-`).replace('#include <map_fragment>', `
+`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `
   vec3 up = vec3( 0., 1., 0. ), wT = normalize( cross( up, vWn ) ), wB = cross( vWn, wT ), V = normalize( vWp - cameraPosition ), d = vec3( dot( V, wT ), dot( V, wB ), max( 1e-3, - dot( V, vWn ) ) );
   vec2 aa2 = max( fwidth( vWin ), vec2( 1e-4 ) ); float aa = max( aa2.x, aa2.y ), out1, out2, fw = vFrame.w * .001, seed = vSpec.w / 255. + floor( mod( vWp.x + vWp.z, 97. ) ) * 0.;
   float dF = frameAt( vWin, out1 ), F = clamp( .5 - dF / aa, 0., 1. );
@@ -60,33 +74,61 @@ vec3 roomAt( vec2 p, vec3 d, float seed ) { // d: x right, y up, z into the hous
   inner *= mix( .45, 1., smoothstep( 0., .09, dG ) );
   glassy = 1. - cover; diffuseColor.rgb = fcol * cover;
   float tl = H1( seed * 7. + sash ) - .5; vec3 R = reflect( V, normalize( vWn + wT * tl * .02 + wB * ( H1( seed * 9. + sash ) - .5 ) * .02 + wT * ( vnoise( vWin * 2.3 + seed * 9. ) - .5 ) * .012 ) );
-  float fr = .06 + .94 * pow( 1. - clamp( d.z, 0., 1. ), 5. ); vec3 pane = inner * vec3( .86, .92, .89 ) * ( 1. - fr ) + around( R ) * min( fr * 1.7, 1. );`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = .5;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;')
+  float fr = .06 + .94 * pow( 1. - clamp( d.z, 0., 1. ), 5. ); vec3 pane = inner * vec3( .86, .92, .89 ) * ( 1. - fr ) + around( R ) * min( fr * 1.7, 1. );`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = .5;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += pane * glassy;')
-      .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= 1. - glassy; reflectedLight.directSpecular *= 1. - glassy; reflectedLight.indirectSpecular *= 1. - glassy;')
+      .replace(
+        '#include <aomap_fragment>',
+        'reflectedLight.directDiffuse *= 1. - glassy; reflectedLight.directSpecular *= 1. - glassy; reflectedLight.indirectSpecular *= 1. - glassy;',
+      )
   }
   m.customProgramCacheKey = () => 'window'
   return m
 }
 export function windowGeometry(p: PackedPanes): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry(), at = (n: string, a: Float32Array | Uint8Array | Int8Array, s: number, norm = false) => g.setAttribute(n, new THREE.BufferAttribute(a, s, norm))
-  at('position', p.pos, 3); at('normal', p.nor, 4, true); at('win', p.uv, 2); at('dim', p.dim, 4); at('spec', p.spec, 4); at('frame', p.frame, 4); g.setIndex(new THREE.BufferAttribute(p.idx, 1)); return g
+  const g = new THREE.BufferGeometry(),
+    at = (n: string, a: Float32Array | Uint8Array | Int8Array, s: number, norm = false) =>
+      g.setAttribute(n, new THREE.BufferAttribute(a, s, norm))
+  at('position', p.pos, 3)
+  at('normal', p.nor, 4, true)
+  at('win', p.uv, 2)
+  at('dim', p.dim, 4)
+  at('spec', p.spec, 4)
+  at('frame', p.frame, 4)
+  g.setIndex(new THREE.BufferAttribute(p.idx, 1))
+  return g
 }
 /** See-through panes: glasshouses, bus shelters, and (`tint` > 0: darker) cars. */
 export function clearGlass(sky: SkyUniforms, tint = 0): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ color: '#9fb5ad', roughness: .1, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false })
+  const m = new THREE.MeshStandardMaterial({
+    color: '#9fb5ad',
+    roughness: 0.1,
+    transparent: true,
+    opacity: 1,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  })
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, sky)
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;').replace('#include <project_vertex>', `#include <project_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;').replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
 vec4 gp = vec4( transformed, 1. ); vec3 gn = normal;
 #ifdef USE_INSTANCING
 gp = instanceMatrix * gp; gn = mat3( instanceMatrix ) * gn;
 #endif
-vWp = ( modelMatrix * gp ).xyz; vWn = mat3( modelMatrix ) * gn;`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vWn;${NOISE}${REFLECT}`).replace('#include <opaque_fragment>', `
+vWp = ( modelMatrix * gp ).xyz; vWn = mat3( modelMatrix ) * gn;`,
+    )
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp, vWn;${NOISE}${REFLECT}`).replace(
+      '#include <opaque_fragment>',
+      `
   vec3 V = normalize( vWp - cameraPosition ), N = normalize( vWn ); if ( dot( N, V ) > 0. ) N = - N; float c = clamp( - dot( N, V ), 0., 1. ), fr = .08 + .92 * pow( 1. - c, 5. ), dirt = .05 + .07 * vnoise( vWp.xz * 1.7 + vWp.y );
   outgoingLight = around( reflect( V, N ) ) * fr + skyAmbient * vec3( .30, .34, .31 ) * dirt; diffuseColor.a = clamp( fr + dirt + ${tint.toFixed(2)}, 0., 1. ); outgoingLight /= max( diffuseColor.a, .01 );
-  #include <opaque_fragment>`)
+  #include <opaque_fragment>`,
+    )
   }
-  m.customProgramCacheKey = () => 'clear' + tint; return m
+  m.customProgramCacheKey = () => 'clear' + tint
+  return m
 }

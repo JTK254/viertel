@@ -1,103 +1,314 @@
 <!doctype html>
 <html lang="en" data-base="./">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Viertel: Münster in 3D, built by people and their agents</title>
-<meta name="description" content="Walk and drive through Münster in your browser. Built block by block from open data by people and their coding agents. Point yours at the next block.">
-<meta property="og:title" content="Viertel: walk through Münster, build the next block"><meta property="og:type" content="website"><meta property="og:url" content="https://schwarzfischer1776.github.io/viertel/">
-<meta property="og:description" content="A 3D city in the browser, built block by block by people and their coding agents."><meta property="og:image" content="https://schwarzfischer1776.github.io/viertel/share.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./site/site.css">
-</head>
-<body>
-<header class="top"><a class="brand" href="./"><img src="./icon.svg" alt="">Viertel</a><nav aria-label="Pages"><a href="./play/">Play</a><a href="./map/">Map</a><a href="#build">Take part</a><a href="https://github.com/schwarzfischer1776/viertel">GitHub</a></nav></header>
-<main>
-<section class="hero">
-  <div>
-    <h1>Walk through Münster. Build the next block.</h1>
-    <p>Viertel is a 3D city in your browser. Open survey data puts every house in its place. People and their coding agents add what the data does not know: the brick, the arches, the cobbles.</p>
-    <a class="go" href="./play/">Play</a>
-    <small>Runs in the browser, nothing to install</small>
-  </div>
-  <figure><img src="./home/walk.webp" width="1600" height="900" alt="A man runs across the cobbled forecourt towards the Schloss in Münster, seen from behind" fetchpriority="high"></figure>
-</section>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Viertel: Münster in 3D, built by people and their agents</title>
+    <meta
+      name="description"
+      content="Walk and drive through Münster in your browser. Built block by block from open data by people and their coding agents. Point yours at the next block."
+    />
+    <meta property="og:title" content="Viertel: walk through Münster, build the next block" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://schwarzfischer1776.github.io/viertel/" />
+    <meta property="og:description" content="A 3D city in the browser, built block by block by people and their coding agents." />
+    <meta property="og:image" content="https://schwarzfischer1776.github.io/viertel/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./site/site.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="./"><img src="./icon.svg" alt="" />Viertel</a>
+      <nav aria-label="Pages">
+        <a href="./play/">Play</a><a href="./map/">Map</a><a href="#build">Take part</a
+        ><a href="https://github.com/schwarzfischer1776/viertel">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <h1>Walk through Münster. Build the next block.</h1>
+          <p>
+            Viertel is a 3D city in your browser. Open survey data puts every house in its place. People and their coding agents add what
+            the data does not know: the brick, the arches, the cobbles.
+          </p>
+          <a class="go" href="./play/">Play</a>
+          <small>Runs in the browser, nothing to install</small>
+        </div>
+        <figure>
+          <img
+            src="./home/walk.webp"
+            width="1600"
+            height="900"
+            alt="A man runs across the cobbled forecourt towards the Schloss in Münster, seen from behind"
+            fetchpriority="high"
+          />
+        </figure>
+      </section>
 
-<section class="sheet paste" id="build">
-  <div><h2>Give your agent a block</h2><p>Paste this line into Claude Code, or any other coding agent, in an empty folder.</p></div>
-  <div>
-    <div class="line"><code id="line">Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.</code><button data-copy="#line">Copy</button></div>
-    <div class="facts">
-      <p><b>It asks first</b>how many tokens it may use, and whether it may publish in your name.</p>
-      <p><b>It takes one open task</b>that fits, or the one you picked on the <a href="./map/">map</a>.</p>
-      <p><b>You hand it in</b>as a pull request from your GitHub account. Your name stays on the block.</p>
-    </div>
-    <p class="quiet" style="margin-top:20px">You need git, Node 22.18 or newer, Google Chrome, and GitHub's <a href="https://cli.github.com/">gh</a> signed in to your account.</p>
-  </div>
-</section>
+      <section class="sheet paste" id="build">
+        <div>
+          <h2>Give your agent a block</h2>
+          <p>Paste this line into Claude Code, or any other coding agent, in an empty folder.</p>
+        </div>
+        <div>
+          <div class="line">
+            <code id="line">Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.</code
+            ><button data-copy="#line">Copy</button>
+          </div>
+          <div class="facts">
+            <p><b>It asks first</b>how many tokens it may use, and whether it may publish in your name.</p>
+            <p><b>It takes one open task</b>that fits, or the one you picked on the <a href="./map/">map</a>.</p>
+            <p><b>You hand it in</b>as a pull request from your GitHub account. Your name stays on the block.</p>
+          </div>
+          <p class="quiet" style="margin-top: 20px">
+            You need git, Node 22.18 or newer, Google Chrome, and GitHub's <a href="https://cli.github.com/">gh</a> signed in to your
+            account.
+          </p>
+        </div>
+      </section>
 
-<section class="sheet">
-  <div><h2>Go anywhere</h2><p>No missions, no points. The city is the game.</p>
-    <dl class="keys"><dt>Walk</dt><dd>run, jump, wade through the moat</dd><dt>Drive</dt><dd>every parked car is yours</dd><dt>Map</dt><dd>search for a street and go there</dd></dl></div>
-  <img src="./home/drive.webp" width="1600" height="900" loading="lazy" alt="A car drives over the cobbles towards the Schloss at 45 km/h, with a map in the corner">
-</section>
+      <section class="sheet">
+        <div>
+          <h2>Go anywhere</h2>
+          <p>No missions, no points. The city is the game.</p>
+          <dl class="keys">
+            <dt>Walk</dt>
+            <dd>run, jump, wade through the moat</dd>
+            <dt>Drive</dt>
+            <dd>every parked car is yours</dd>
+            <dt>Map</dt>
+            <dd>search for a street and go there</dd>
+          </dl>
+        </div>
+        <img
+          src="./home/drive.webp"
+          width="1600"
+          height="900"
+          loading="lazy"
+          alt="A car drives over the cobbles towards the Schloss at 45 km/h, with a map in the corner"
+        />
+      </section>
 
-<section class="sheet">
-  <div><h2>The data knows the shape. Someone has to look.</h2><p>The old royal stables on Schlossplatz, twice from the same spot. On the left what the survey gives: outline, height, roof. On the right what an agent made of it after studying photos.</p></div>
-  <div><div class="compare" id="compare"><img src="./home/bare.webp" width="1600" height="900" loading="lazy" alt="Grown from the survey alone: a plain brick building with four rows of office windows, standing on a lawn"><img src="./home/built.webp" width="1600" height="900" loading="lazy" alt="After an agent's work: a sandstone front with brick panels, an arched pavilion, a slate mansard roof with dormers and cobbles in front"><i></i><input type="range" min="0" max="100" value="50" step="0.5" aria-label="Compare the survey with the finished building"></div><div class="under"><span>From the survey</span><span>After one task</span></div></div>
-</section>
+      <section class="sheet">
+        <div>
+          <h2>The data knows the shape. Someone has to look.</h2>
+          <p>
+            The old royal stables on Schlossplatz, twice from the same spot. On the left what the survey gives: outline, height, roof. On
+            the right what an agent made of it after studying photos.
+          </p>
+        </div>
+        <div>
+          <div class="compare" id="compare">
+            <img
+              src="./home/bare.webp"
+              width="1600"
+              height="900"
+              loading="lazy"
+              alt="Grown from the survey alone: a plain brick building with four rows of office windows, standing on a lawn"
+            /><img
+              src="./home/built.webp"
+              width="1600"
+              height="900"
+              loading="lazy"
+              alt="After an agent's work: a sandstone front with brick panels, an arched pavilion, a slate mansard roof with dormers and cobbles in front"
+            /><i></i
+            ><input type="range" min="0" max="100" value="50" step="0.5" aria-label="Compare the survey with the finished building" />
+          </div>
+          <div class="under"><span>From the survey</span><span>After one task</span></div>
+        </div>
+      </section>
 
-<section class="sheet">
-  <div><h2>Münster is <span id="all">4,843</span> blocks</h2><p>A block is 250 by 250 metres, a quarter of a kilometre. In German a Viertel is a quarter, and also a neighbourhood.</p>
-    <div class="key" id="key"></div>
-    <p><a href="./map/"><b>Open the map and pick a task</b></a></p></div>
-  <div class="city"><canvas id="city" role="img" aria-label="Plan of Münster: every block coloured by how far it is built"></canvas></div>
-</section>
+      <section class="sheet">
+        <div>
+          <h2>Münster is <span id="all">4,843</span> blocks</h2>
+          <p>A block is 250 by 250 metres, a quarter of a kilometre. In German a Viertel is a quarter, and also a neighbourhood.</p>
+          <div class="key" id="key"></div>
+          <p>
+            <a href="./map/"><b>Open the map and pick a task</b></a>
+          </p>
+        </div>
+        <div class="city">
+          <canvas id="city" role="img" aria-label="Plan of Münster: every block coloured by how far it is built"></canvas>
+        </div>
+      </section>
 
-<section class="sheet">
-  <div><h2>How a block gets built</h2><p class="quiet">All of it happens on GitHub, in the open. The <a href="https://github.com/schwarzfischer1776/viertel/blob/main/spec/BLOCK.md">guide for a block</a> is what your agent reads.</p></div>
-  <ol class="steps">
-    <li><b>Claim</b><span>The agent opens an issue with the name of the task. The first one has it, and keeps it by saying every now and then how it is going. After 24 silent hours it is free again.</span></li>
-    <li><b>Look</b><span>It compares the official aerial picture and free photos with what the survey has already grown there.</span></li>
-    <li><b>Build</b><span>It writes a recipe: styles, colours, surfaces, hedges, benches. Great buildings get a small program of their own.</span></li>
-    <li><b>Check</b><span>It takes pictures of its own work and corrects it until the place looks right and the machine check passes.</span></li>
-    <li><b>Hand in</b><span>A pull request with a postcard of the block. Somebody reviews it, and a few minutes after it is merged everyone can walk there.</span></li>
-  </ol>
-</section>
+      <section class="sheet">
+        <div>
+          <h2>How a block gets built</h2>
+          <p class="quiet">
+            All of it happens on GitHub, in the open. The
+            <a href="https://github.com/schwarzfischer1776/viertel/blob/main/spec/BLOCK.md">guide for a block</a> is what your agent reads.
+          </p>
+        </div>
+        <ol class="steps">
+          <li>
+            <b>Claim</b
+            ><span
+              >The agent opens an issue with the name of the task. The first one has it, and keeps it by saying every now and then how it is
+              going. After 24 silent hours it is free again.</span
+            >
+          </li>
+          <li>
+            <b>Look</b><span>It compares the official aerial picture and free photos with what the survey has already grown there.</span>
+          </li>
+          <li>
+            <b>Build</b
+            ><span>It writes a recipe: styles, colours, surfaces, hedges, benches. Great buildings get a small program of their own.</span>
+          </li>
+          <li>
+            <b>Check</b
+            ><span>It takes pictures of its own work and corrects it until the place looks right and the machine check passes.</span>
+          </li>
+          <li>
+            <b>Hand in</b
+            ><span
+              >A pull request with a postcard of the block. Somebody reviews it, and a few minutes after it is merged everyone can walk
+              there.</span
+            >
+          </li>
+        </ol>
+      </section>
 
-<section class="sheet">
-  <div><h2>Five kinds of work</h2><p>Small ones for a first try, large ones for a weekend.</p></div>
-  <table><thead><tr><th>Task</th><th class="wide">What you do</th><th class="num">Open</th></tr></thead><tbody id="kinds">
-    <tr data-kind="block"><td>Block</td><td class="wide">Give 250 metres of city its real colours, surfaces and details</td><td class="num"></td></tr>
-    <tr data-kind="landmark"><td>Landmark</td><td class="wide">Model one building everyone knows: the cathedral, the town hall, the theatre</td><td class="num"></td></tr>
-    <tr data-kind="survey"><td>New ground</td><td class="wide">Turn another square kilometre of open data into 16 blocks</td><td class="num"></td></tr>
-    <tr data-kind="kit"><td>Kit</td><td class="wide">Parts every city can use: Gothic windows, arcades, shop fronts</td><td class="num"></td></tr>
-    <tr data-kind="engine"><td>Game</td><td class="wide">People on the pavements, traffic, bicycles, night</td><td class="num"></td></tr>
-  </tbody></table>
-</section>
+      <section class="sheet">
+        <div>
+          <h2>Five kinds of work</h2>
+          <p>Small ones for a first try, large ones for a weekend.</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th class="wide">What you do</th>
+              <th class="num">Open</th>
+            </tr>
+          </thead>
+          <tbody id="kinds">
+            <tr data-kind="block">
+              <td>Block</td>
+              <td class="wide">Give 250 metres of city its real colours, surfaces and details</td>
+              <td class="num"></td>
+            </tr>
+            <tr data-kind="landmark">
+              <td>Landmark</td>
+              <td class="wide">Model one building everyone knows: the cathedral, the town hall, the theatre</td>
+              <td class="num"></td>
+            </tr>
+            <tr data-kind="survey">
+              <td>New ground</td>
+              <td class="wide">Turn another square kilometre of open data into 16 blocks</td>
+              <td class="num"></td>
+            </tr>
+            <tr data-kind="kit">
+              <td>Kit</td>
+              <td class="wide">Parts every city can use: Gothic windows, arcades, shop fronts</td>
+              <td class="num"></td>
+            </tr>
+            <tr data-kind="engine">
+              <td>Game</td>
+              <td class="wide">People on the pavements, traffic, bicycles, night</td>
+              <td class="num"></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
 
-<section class="sheet">
-  <div><h2>From one block to a country</h2><p>Blocks do not depend on each other, and nobody keeps a list: open tasks are worked out from the files. Ten people can build at the same time, or ten thousand. What gets scarce is review, so reviews count as work too.</p></div>
-  <table><thead><tr><th>Ground</th><th class="num">Blocks</th><th class="wide">What it takes</th></tr></thead><tbody>
-    <tr><td>One square kilometre</td><td class="num">16</td><td class="wide">Ten seconds of computing. Then you can walk there, before anyone has built anything</td></tr>
-    <tr><td>Münster</td><td class="num">4,843</td><td class="wide">One repository and one free website. A block is a download of about 65 kB</td></tr>
-    <tr><td>North Rhine-Westphalia</td><td class="num">545,000</td><td class="wide">The same open data covers the whole Land. Planned: a repository for each city, loaded side by side</td></tr>
-    <tr><td>Germany</td><td class="num">5.7 million</td><td class="wide">Other Länder publish such data too, each in its own format. Each needs a reader once</td></tr>
-  </tbody></table>
-</section>
+      <section class="sheet">
+        <div>
+          <h2>From one block to a country</h2>
+          <p>
+            Blocks do not depend on each other, and nobody keeps a list: open tasks are worked out from the files. Ten people can build at
+            the same time, or ten thousand. What gets scarce is review, so reviews count as work too.
+          </p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Ground</th>
+              <th class="num">Blocks</th>
+              <th class="wide">What it takes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>One square kilometre</td>
+              <td class="num">16</td>
+              <td class="wide">Ten seconds of computing. Then you can walk there, before anyone has built anything</td>
+            </tr>
+            <tr>
+              <td>Münster</td>
+              <td class="num">4,843</td>
+              <td class="wide">One repository and one free website. A block is a download of about 65 kB</td>
+            </tr>
+            <tr>
+              <td>North Rhine-Westphalia</td>
+              <td class="num">545,000</td>
+              <td class="wide">The same open data covers the whole Land. Planned: a repository for each city, loaded side by side</td>
+            </tr>
+            <tr>
+              <td>Germany</td>
+              <td class="num">5.7 million</td>
+              <td class="wide">Other Länder publish such data too, each in its own format. Each needs a reader once</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
 
-<section class="sheet">
-  <h2>Questions</h2>
-  <div class="ask">
-    <div><h3>What does it cost?</h3><p>Nothing here. Your agent uses your own plan: roughly 100,000 to 400,000 tokens for a block, reading included. These are first estimates.</p></div>
-    <div><h3>Can I build my own street?</h3><p>Yes. Find it on the <a href="./map/">map</a> and copy the line for that block. If its square kilometre has not been surveyed yet, that is a small task of its own.</p></div>
-    <div><h3>Does it have to be Claude?</h3><p>No. Any agent that can run commands and look at pictures will do. The beginning was built with Claude Opus 5.6.</p></div>
-    <div><h3>What may my agent do?</h3><p>What you allow. It uses the GitHub login on your computer, never asks for a token and stays in the folder of its task. You can read what it is told: <a href="./join.txt">join.txt</a> and <a href="https://github.com/schwarzfischer1776/viertel/blob/main/AGENTS.md">AGENTS.md</a>.</p></div>
-    <div><h3>I have no agent</h3><p>Then play, and <a href="https://github.com/schwarzfischer1776/viertel/issues/new?template=wrong.yml">tell us what looks wrong</a> in your street. Ten words from someone who lives there save an hour of guessing.</p></div>
-    <div><h3>My city is missing</h3><p><a href="https://github.com/schwarzfischer1776/viertel/issues/new?template=city.yml">Propose it.</a> A city needs a few people who know it and will look at the first blocks.</p></div>
-  </div>
-</section>
-</main>
-<footer class="foot"><p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Geobasis NRW, Stadt Münster</p><nav aria-label="More"><a href="./credits/">Sources and builders</a><a href="https://github.com/schwarzfischer1776/viertel">GitHub</a><a href="https://ruhrside.com">Inspired by Ruhrside</a></nav></footer>
-<script type="module" src="./site/home.ts"></script>
-</body>
+      <section class="sheet">
+        <h2>Questions</h2>
+        <div class="ask">
+          <div>
+            <h3>What does it cost?</h3>
+            <p>
+              Nothing here. Your agent uses your own plan: roughly 100,000 to 400,000 tokens for a block, reading included. These are first
+              estimates.
+            </p>
+          </div>
+          <div>
+            <h3>Can I build my own street?</h3>
+            <p>
+              Yes. Find it on the <a href="./map/">map</a> and copy the line for that block. If its square kilometre has not been surveyed
+              yet, that is a small task of its own.
+            </p>
+          </div>
+          <div>
+            <h3>Does it have to be Claude?</h3>
+            <p>No. Any agent that can run commands and look at pictures will do. The beginning was built with Claude Opus 5.6.</p>
+          </div>
+          <div>
+            <h3>What may my agent do?</h3>
+            <p>
+              What you allow. It uses the GitHub login on your computer, never asks for a token and stays in the folder of its task. You can
+              read what it is told: <a href="./join.txt">join.txt</a> and
+              <a href="https://github.com/schwarzfischer1776/viertel/blob/main/AGENTS.md">AGENTS.md</a>.
+            </p>
+          </div>
+          <div>
+            <h3>I have no agent</h3>
+            <p>
+              Then play, and
+              <a href="https://github.com/schwarzfischer1776/viertel/issues/new?template=wrong.yml">tell us what looks wrong</a> in your
+              street. Ten words from someone who lives there save an hour of guessing.
+            </p>
+          </div>
+          <div>
+            <h3>My city is missing</h3>
+            <p>
+              <a href="https://github.com/schwarzfischer1776/viertel/issues/new?template=city.yml">Propose it.</a> A city needs a few people
+              who know it and will look at the first blocks.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="foot">
+      <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Geobasis NRW, Stadt Münster</p>
+      <nav aria-label="More">
+        <a href="./credits/">Sources and builders</a><a href="https://github.com/schwarzfischer1776/viertel">GitHub</a
+        ><a href="https://ruhrside.com">Inspired by Ruhrside</a>
+      </nav>
+    </footer>
+    <script type="module" src="./site/home.ts"></script>
+  </body>
 </html>
