@@ -13,7 +13,7 @@ concurrency:
   group: claims
 jobs:
   claims:
-    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'claim:')
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'claim:') || startsWith(github.event.issue.title, 'wrong:')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
