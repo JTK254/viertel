@@ -83,11 +83,23 @@ await sharp(out, { raw: { width: W, height: HH, channels: 3 } })
   .resize(1024)
   .webp({ quality: 80 })
   .toFile('public/sky/day-small.webp')
+// the same sky as light: averages of 24 × 8 squares, sun left out, each pixel capped like in engine/sky.ts
+const dome = new Float64Array(24 * 8 * 4)
+for (let y = 0; y < H / 2; y++) {
+  const e = Math.PI / 2 - ((y + 0.5) / H) * Math.PI
+  for (let x = 0; x < W; x++) {
+    const s = y * W + ((x + sx + W / 2) % W),
+      q = (Math.min(7, Math.floor((e / Math.PI) * 16)) * 24 + Math.floor((x / W) * 24)) * 4
+    for (let c = 0; c < 3; c++) dome[q + c] += Math.min(3.5, rgb[s * 3 + c] * k) * Math.cos(e)
+    dome[q + 3] += Math.cos(e)
+  }
+}
 const info = {
   cover: HH / H,
   elevation: +elevation.toFixed(2),
   sun: sun.map(v => +(v * k).toFixed(3)),
   sky: sky.map(v => +(v * k).toFixed(3)),
+  dome: Array.from({ length: 24 * 8 * 3 }, (_, i) => +(dome[Math.floor(i / 3) * 4 + (i % 3)] / dome[Math.floor(i / 3) * 4 + 3]).toFixed(3)),
 }
 fs.writeFileSync('public/sky/day.json', JSON.stringify(info))
 console.log(W, H, info, (fs.statSync('public/sky/day.webp').size / 1024).toFixed(0) + 'kB')
