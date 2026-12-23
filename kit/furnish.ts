@@ -461,7 +461,25 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
 /** A post with the names of both streets where two named streets meet, on the first free bit of pavement beside the junction. */
 function streetSigns(s: Survey, g: Ground, site: Site, { m, signs }: Out) {
   const roads = s.roads.filter(r => r.n && !/footway|path|cycleway|steps|track/.test(r.c)).map(r => ({ n: r.n, p: cmPath(r.p) })),
-    done: [string, number, number][] = []
+    done: [string, P2, P2][] = [],
+    BESIDE = [0, 0.3, -0.3],
+    apart = (a: P2, b: P2) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+    free = (q: P2) => {
+      const [x, y] = q,
+        c = g.codeAt(x, y)
+      return (
+        x > 1 &&
+        y > 1 &&
+        x < 249 &&
+        y < 249 &&
+        c !== SURFACE_CODE.asphalt &&
+        c !== SURFACE_CODE.water &&
+        !g.roadAt(x, y) &&
+        // nor right against a wall
+        !BESIDE.some(a => BESIDE.some(b => site.taken(x + a, y + b, g.z(x, y) + 1.5))) &&
+        done.every(d => apart(d[2], q) > 2.5) // the boards of two posts would cross
+      )
+    }
   for (const a of roads)
     for (const [e, f] of [
       [0, 1],
@@ -483,35 +501,24 @@ function streetSigns(s: Survey, g: Ground, site: Site, { m, signs }: Out) {
           if (Math.hypot(u[0] + dx * t - q[0], u[1] + dy * t - q[1]) < 1.2) dir = [dx / L, dy / L]
         }
         const key = [a.n, b.n].sort().join('|')
-        if (!dir || done.some(d => d[0] === key && Math.hypot(d[1] - q[0], d[2] - q[1]) < 45)) continue
+        if (!dir || done.some(d => d[0] === key && apart(d[1], q) < 45)) continue
         const l = Math.hypot(q2[0] - q[0], q2[1] - q[1]) || 1,
           da: P2 = [(q2[0] - q[0]) / l, (q2[1] - q[1]) / l]
-        let at: P2 | null = null
-        for (let r = 4; r < 13 && !at; r += 0.75)
+        // the four corners of the junction, and where none of them is free, all round it
+        const spots: P2[] = []
+        for (let r = 4; r < 13; r += 0.75)
           for (const [x, y] of [
             [1, 1],
             [1, -1],
             [-1, 1],
             [-1, -1],
-          ] as const) {
-            const X = q[0] + (da[0] * x + dir[0] * y) * r * 0.8,
-              Y = q[1] + (da[1] * x + dir[1] * y) * r * 0.8,
-              c = g.codeAt(X, Y)
-            if (
-              X > 1 &&
-              Y > 1 &&
-              X < 249 &&
-              Y < 249 &&
-              c !== SURFACE_CODE.asphalt &&
-              c !== SURFACE_CODE.water &&
-              !site.taken(X, Y, g.z(X, Y) + 1.5)
-            ) {
-              at = [X, Y]
-              break
-            }
-          }
+          ])
+            spots.push([q[0] + (da[0] * x + dir[0] * y) * r * 0.8, q[1] + (da[1] * x + dir[1] * y) * r * 0.8])
+        for (let r = 3; r < 13; r += 0.5)
+          for (let k = 0; k < 24; k++) spots.push([q[0] + Math.cos((k * Math.PI) / 12) * r, q[1] + Math.sin((k * Math.PI) / 12) * r])
+        const at = spots.find(free)
         if (!at) continue
-        done.push([key, q[0], q[1]])
+        done.push([key, q, at])
         const z = g.z(at[0], at[1])
         m.solid = false
         tube(

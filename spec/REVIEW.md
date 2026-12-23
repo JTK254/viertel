@@ -20,7 +20,7 @@ For a block or landmark, answer these in the pull request:
 
 1. Would someone from there recognise it? What is most wrong?
 2. Does anything float, overlap, block a road or a door, or stop at the block's edge?
-3. Are surfaces and colours right, compared with the aerial picture and photos?
+3. Are surfaces and colours right, compared with the aerial picture and photos? With `--query clean=1` the pictures show the plain colours without dirt ([SURFACES.md](SURFACES.md)).
 4. Are the sources named and allowed ([RULES.md](RULES.md))? No real brands, no private details?
 5. Does the stage fit? `finished` means finished.
 

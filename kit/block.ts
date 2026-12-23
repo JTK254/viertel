@@ -3,12 +3,15 @@
 import { SPECIES } from './species.ts'
 import { columnsOf, type Columns } from './columns.ts'
 import { buildGround, terrainOf, type Terrain } from './ground.ts'
-import { building, type Out, type Site } from './building.ts'
+import { building, SIDES, type Out, type Site } from './building.ts'
 import { Panes, type PackedPanes } from './glass.ts'
-import { Mesh, type Packed } from './mesh.ts'
+import { Mesh, type Packed, type V3 } from './mesh.ts'
 import { furnish } from './furnish.ts'
 import { place, type Part } from './landmark.ts'
-import type { Recipe, Sign, Survey } from './types.ts'
+import { compass, random } from './shapes.ts'
+import { Stains, type PackedStains } from './stains.ts'
+import { STYLES } from './styles.ts'
+import type { BuildingEdit, Compass, Recipe, Sign, Survey, SurveyBuilding } from './types.ts'
 
 export type Instances = { trees: number[]; cars: number[]; bikes: number[] }
 export type BlockOut = {
@@ -18,6 +21,7 @@ export type BlockOut = {
   fine: boolean
   solid: Packed
   over: Packed
+  stains: PackedStains
   water: Packed
   clear: Packed
   panes: PackedPanes
@@ -103,6 +107,63 @@ export function siteOf(s: Survey, t: Terrain, hide: Set<string>): Site {
   return { ground: (x, y) => t.at(x, y) + 0.06, taken: occupancy(s, hide), street: streets(s), dense: s.cover > 0.3 }
 }
 
+/** What the recipe wants of a house: an arcade or a gable on its street front, and on which named sides an arcade. */
+function wishOf(b: SurveyBuilding, e?: BuildingEdit) {
+  const has = (l?: { arcade?: unknown; gable?: string }) => ({ arcade: !!l?.arcade, gable: !!l?.gable && l.gable !== 'none' }),
+    style = has(e?.style ? STYLES[e.style]?.(random((b.parent ?? b.id) + 's'), b) : undefined),
+    street = e?.arcade === undefined ? style.arcade : has(e).arcade,
+    sides = Object.entries(e?.sides ?? {}).flatMap(([k, q]) => (q.arcade ? [k] : []))
+  return { front: street || (e?.gable === undefined ? style.gable : has(e).gable), street, sides, arcade: street || sides.length > 0 }
+}
+/** Does the arcade of another house go on at a point just behind a front that looks along n? */
+function arcades(s: Survey, hide: Set<string>, edit: (b: SurveyBuilding) => BuildingEdit | undefined): Site['arcade'] {
+  const row = s.buildings
+      .filter(b => !hide.has(b.id))
+      .map(b => ({ b, w: wishOf(b, edit(b)) }))
+      .filter(q => q.w.arcade)
+      .map(q => ({ ...q, here: occupancy({ ...s, buildings: [q.b], near: [] }, new Set()) })),
+    // a side is named by where it looks or by a point on it
+    same = (k: string, x: number, y: number, n: V3) => {
+      const [X, Y] = k.split(',').map(Number),
+        turn = Math.abs(compass(n) - 45 * SIDES.indexOf(k as Compass))
+      return k.includes(',') ? Math.abs((X - x) * n[0] + (Y - y) * n[1]) < 2 : Math.min(turn, 360 - turn) < 45
+    }
+  return (x, y, n, self) => row.some(q => q.b.id !== self && q.here(x, y, -1e9) && (q.w.street || q.w.sides.some(k => same(k, x, y, n))))
+}
+/** The survey often splits a house into the part over the arcade and the rest behind it. Only the part on the street gets
+ *  the arcade and the gable, and the shops of the whole house open into the passage. */
+function streetParts(s: Survey, r: Recipe | undefined, hide: Set<string>, street: Site['street']) {
+  const out = new Map<string, { b: SurveyBuilding; edit?: BuildingEdit }>()
+  const houses = new Map<string, SurveyBuilding[]>()
+  for (const b of r?.buildings ? s.buildings : [])
+    if (b.parent && !hide.has(b.id)) houses.set(b.parent, [...(houses.get(b.parent) ?? []), b])
+  for (const parts of houses.values()) {
+    if (parts.length < 2) continue
+    const near = parts
+      .map(b => ({ b, w: wishOf(b, r!.buildings![b.id]) }))
+      .filter(q => q.w.front || q.w.arcade) // first, so that other houses cost nothing
+      .map(({ b, w }) => {
+        const f = b.foot[0] ?? []
+        let d = 1e9
+        for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) {
+          const q = street((f[i] + f[j]) / 200, (f[i + 1] + f[j + 1]) / 200)
+          if (q) d = Math.min(d, q.d - (q.name === b.t?.['addr:street'] ? 12 : 0)) // the address says which street counts
+        }
+        return { b, d, w }
+      })
+      .sort((a, c) => a.d - c.d)
+    if (!near.length) continue
+    for (const q of near.slice(1))
+      if (q.w.front) out.set(q.b.id, { b: q.b, edit: { ...r!.buildings![q.b.id], arcade: null, gable: 'none' } })
+    if (!near[0].w.arcade) continue
+    const shops = parts.flatMap(b => b.shops ?? [])
+    for (const b of parts)
+      if (b === near[0].b || b.shops)
+        out.set(b.id, { edit: r!.buildings![b.id], ...out.get(b.id), b: { ...b, shops: b === near[0].b ? shops : undefined } })
+  }
+  return out
+}
+
 /** `parts` are the finished landmarks of the block, already placed in block metres. */
 export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts: Part[] = []): BlockOut {
   const t0 = performance.now(),
@@ -110,22 +171,30 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     t = terrainOf(s),
     m = new Mesh(),
     over = new Mesh(),
+    stains = new Stains(),
     hit = new Mesh(),
     clear = new Mesh(),
     panes = new Panes(),
     signs: Sign[] = (r?.signs ?? []).map(q => ({ ...q, at: [q.at[0], q.at[1], t.at(q.at[0], q.at[1]) + q.at[2]] as const }))
-  const g = buildGround(s, r, t, m, over, fine),
+  const g = buildGround(s, r, t, m, over, fine, stains),
     site = siteOf(s, t, hide)
   site.ground = g.z
-  const out: Out = { notes: [], fine, m, panes, clear, hit, signs, plants: [] }
+  const out: Out = { notes: [], fine, m, panes, clear, hit, signs, plants: [], stains }
+  const split = streetParts(s, r, hide, site.street)
+  const editOf = (b: SurveyBuilding) => (split.has(b.id) ? split.get(b.id)!.edit : r?.buildings?.[b.id])
+  if (r?.buildings) site.arcade = arcades(s, hide, editOf)
   for (const b of s.buildings)
     if (!hide.has(b.id))
       try {
-        building(b, r?.buildings?.[b.id], site, out)
+        building(split.get(b.id)?.b ?? b, editOf(b), site, out)
       } catch (e) {
         throw new Error(`block ${s.id}, building ${b.id}: ${(e as Error).message}`)
       }
-  for (const p of parts) place(p, out)
+  parts.forEach((p, i) => {
+    m.wear = r?.landmarks?.[i]?.wear ?? 1
+    place(p, out)
+  })
+  m.wear = 1
   const inst = furnish(s, r, g, site, out, over)
   for (const [x, y, z, h, seed] of out.plants) {
     const palm = h > 1.9
@@ -165,6 +234,7 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     fine,
     solid: m.pack(),
     over: over.pack(),
+    stains: stains.pack(),
     water: g.water.pack(),
     clear: clear.pack(),
     panes: panes.pack(),
@@ -175,7 +245,7 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     heights,
     columns,
     notes: out.notes,
-    stats: { tris: m.tris + over.tris, windows: panes.count, failed: g.failed, ms: performance.now() - t0 },
+    stats: { tris: m.tris + over.tris + stains.verts / 2, windows: panes.count, failed: g.failed, ms: performance.now() - t0 },
   }
 }
 /** Buffers a worker can hand over without copying. */
@@ -184,7 +254,7 @@ export const transferables = (b: BlockOut): ArrayBuffer[] => {
   const take = (o: object) => {
     for (const v of Object.values(o)) if (ArrayBuffer.isView(v)) l.push(v.buffer as ArrayBuffer)
   }
-  for (const p of [b.solid, b.over, b.water, b.clear, b.panes, b.columns]) take(p)
+  for (const p of [b.solid, b.over, b.stains, b.water, b.clear, b.panes, b.columns]) take(p)
   if (b.collider) take(b.collider)
   l.push(b.surface.buffer as ArrayBuffer, b.heights.buffer as ArrayBuffer)
   return l

@@ -49,7 +49,7 @@ npm run dev            # http://localhost:5317/play/
 
 ## Read more
 
-[AGENTS.md](AGENTS.md) how to work here · [spec/BLOCK.md](spec/BLOCK.md) building a block · [spec/RECIPE.md](spec/RECIPE.md) every field · [spec/LANDMARK.md](spec/LANDMARK.md) · [spec/SURVEY.md](spec/SURVEY.md) new ground, new cities · [spec/ENGINE.md](spec/ENGINE.md) · [spec/RULES.md](spec/RULES.md) what we may use · [docs/MAINTAINING.md](docs/MAINTAINING.md)
+[AGENTS.md](AGENTS.md) how to work here · [spec/BLOCK.md](spec/BLOCK.md) building a block · [spec/RECIPE.md](spec/RECIPE.md) every field · [spec/SURFACES.md](spec/SURFACES.md) colours and dirt · [spec/LANDMARK.md](spec/LANDMARK.md) · [spec/SURVEY.md](spec/SURVEY.md) new ground, new cities · [spec/ENGINE.md](spec/ENGINE.md) · [spec/RULES.md](spec/RULES.md) what we may use · [docs/MAINTAINING.md](docs/MAINTAINING.md)
 
 ## Thanks
 

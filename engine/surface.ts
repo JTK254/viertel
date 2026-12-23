@@ -4,9 +4,10 @@ import type { Packed } from '../kit/mesh.ts'
 import { LAYER, MAT_NAMES, matDef, type MatName } from '../kit/materials.ts'
 import type { Layers } from './textures.ts'
 import type { SkyUniforms } from './sky.ts'
+import { WEAR_APPLY, WEAR_LOOK, wearMap, wearOf } from './wear.ts'
 
 const NATURAL: MatName[] = ['grass', 'forest', 'soil', 'gravel', 'compacted', 'asphalt', 'asphalt-old', 'foliage'] // sampled twice at different scales to hide repeats
-export const INFO = Array.from({ length: 48 }, (_, i) => {
+export const INFO = Array.from(MAT_NAMES, (_, i) => {
   const n = MAT_NAMES[i],
     d = n ? matDef(n) : null
   return new THREE.Vector4(
@@ -46,12 +47,14 @@ export function surfaceMaterial(layers: Layers, o: SurfaceOpts = {}, sky?: SkyUn
     s.uniforms.texA = layers.a
     s.uniforms.texN = layers.n
     s.uniforms.info = { value: INFO }
+    s.uniforms.wearMap = { value: wearMap() }
+    s.uniforms.wearOf = { value: wearOf }
     if (sky) Object.assign(s.uniforms, sky)
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
-attribute vec2 auv; attribute vec4 tint; varying vec2 vAuv; varying vec3 vTint; flat varying int vLayer; varying vec3 vWp;
+attribute vec2 auv; attribute vec4 tint; attribute float wear; varying vec2 vAuv; varying vec3 vTint; flat varying int vLayer; varying vec3 vWp; varying float vWear;
 #ifdef PAINTABLE
 attribute vec3 ipaint;
 #endif`,
@@ -59,7 +62,7 @@ attribute vec3 ipaint;
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
-vAuv = auv; vLayer = int( tint.a * 255. + .5 ); vTint = pow( tint.rgb, vec3( 2.2 ) );
+vAuv = auv; vLayer = int( tint.a * 255. + .5 ); vTint = pow( tint.rgb, vec3( 2.2 ) ); vWear = 1. + wear;
 #ifdef PAINTABLE
 if ( vLayer == ${LAYER.lacquer} && tint.r > .99 && tint.g > .99 && tint.b > .99 ) vTint = ipaint;
 #endif
@@ -74,8 +77,8 @@ vWp = ( modelMatrix * wpos ).xyz;`,
         '#include <common>',
         `#include <common>
 precision highp sampler2DArray;
-uniform sampler2DArray texA, texN; uniform vec4 info[ 48 ];
-varying vec2 vAuv; varying vec3 vTint; flat varying int vLayer; varying vec3 vWp;
+uniform sampler2DArray texA, texN; uniform sampler2D wearMap; uniform vec4 info[ ${MAT_NAMES.length} ], wearOf[ ${MAT_NAMES.length} ];
+varying vec2 vAuv; varying vec3 vTint; flat varying int vLayer; varying vec3 vWp; varying float vWear;
 ${NOISE}
 vec4 surfN;
 #ifdef PAINTABLE
@@ -87,15 +90,19 @@ ${REFLECT}
         `
 vec4 inf = info[ vLayer ]; vec2 dU = dFdx( vAuv ), dV = dFdy( vAuv );
 vec4 surfA = textureGrad( texA, vec3( vAuv, float( vLayer ) ), dU, dV ); surfN = textureGrad( texN, vec3( vAuv, float( vLayer ) ), dU, dV );
+#ifndef PAINTABLE
+${WEAR_LOOK}
 if ( inf.z > .5 ) { // second look at another scale and angle, swapped in by large soft patches
-  vec2 u2 = mat2( .82, .57, -.57, .82 ) * vAuv * .47 + .37; float k = smoothstep( .35, .65, vnoise( vWp.xz * .21 ) );
-  surfA = mix( surfA, textureGrad( texA, vec3( u2, float( vLayer ) ), dU * .47, dV * .47 ), k * .8 );
+  vec2 u2 = mat2( .82, .57, -.57, .82 ) * vAuv * .47 + .37;
+  surfA = mix( surfA, textureGrad( texA, vec3( u2, float( vLayer ) ), dU * .47, dV * .47 ), smoothstep( .35, .65, big.a ) * .8 );
 }
-float macro = vnoise( vWp.xz * .043 + vWp.y * .11 ) * .6 + vnoise( vWp.xz * .31 + vWp.y * .23 ) * .4;
-vec3 alb = surfA.rgb * 2.5 * vTint * mix( .84, 1.14, macro );
-if ( inf.w > .5 ) alb = mix( alb, alb * vec3( 1.28, 1.08, .62 ), smoothstep( .45, .85, vnoise( vWp.xz * .13 + 7. ) ) * .55 );
+#endif
+vec3 alb = surfA.rgb * 2.5 * vTint;
+#ifndef PAINTABLE
+${WEAR_APPLY}
+#endif
 #ifdef DECAL
-{ float w = vnoise( vWp.xz * 9. ) * .5 + vnoise( vWp.xz * 2.1 ) * .5; float b = dot( vTint, vec3( .333 ) ); alb = mix( alb, vec3( .12 ), smoothstep( .55, .85, w ) * .55 * smoothstep( .4, .7, b ) ); }
+if ( vLayer == ${LAYER.plain} ) alb = mix( alb, vec3( .12 ), smoothstep( .5, .85, fine.a * .6 + big.a * .4 ) * .6 ); // paint of road markings, worn off in flakes
 #endif
 diffuseColor.rgb = alb;`,
       )
@@ -115,6 +122,9 @@ diffuseColor.rgb = alb;`,
         '#include <aomap_fragment>',
         `reflectedLight.indirectDiffuse *= surfN.a; reflectedLight.indirectSpecular *= surfN.a * surfN.a;
 if ( inf.w > .5 ) { reflectedLight.directSpecular *= .25; reflectedLight.indirectSpecular *= .3; } // leaves and grass scatter light, they do not shine
+#ifndef PAINTABLE
+else if ( lies && wr.w > 0. ) { reflectedLight.directSpecular *= .5; reflectedLight.indirectSpecular *= .45; } // the grain of a street shades its own shine
+#endif
 #ifdef PAINTABLE
 if ( vLayer == ${LAYER.lacquer} ) { // clear coat: sky and skyline mirrored in the paint
   vec3 wn = normalize( ( vec4( normal, 0. ) * viewMatrix ).xyz ), wv = normalize( vWp - cameraPosition ), wr = reflect( wv, wn ); float fr = .045 + .955 * pow( 1. - clamp( - dot( wv, wn ), 0., 1. ), 5. );
@@ -129,7 +139,9 @@ if ( vLayer == ${LAYER.lacquer} ) { // clear coat: sky and skyline mirrored in t
 export function surfaceGeometry(p: Packed): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3))
-  g.setAttribute('normal', new THREE.BufferAttribute(p.nor, 4, true))
+  const nor = new THREE.InterleavedBuffer(p.nor, 4) // the fourth byte says how weathered: -1 like new, 0 as usual, 1 very
+  g.setAttribute('normal', new THREE.InterleavedBufferAttribute(nor, 3, 0, true))
+  g.setAttribute('wear', new THREE.InterleavedBufferAttribute(nor, 1, 3, true))
   g.setAttribute('auv', new THREE.BufferAttribute(p.uv, 2))
   g.setAttribute('tint', new THREE.BufferAttribute(p.col, 4, true))
   g.setIndex(new THREE.BufferAttribute(p.idx, 1))

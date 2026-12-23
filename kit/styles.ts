@@ -1,7 +1,11 @@
 // Ready-made looks for ordinary buildings. A recipe picks one by name and overrides whatever differs in reality.
 // Every style is a small function, so two neighbours in the same style still come out as two different houses.
+import { shade } from './materials.ts'
 import type { Random } from './shapes.ts'
-import type { DeepLook, Look, SurveyBuilding, WindowLook } from './types.ts'
+import type { Arcade, DeepLook, Look, SurveyBuilding, WindowLook } from './types.ts'
+
+/** What an arcade is when a recipe says no more than that there is one. */
+const ARCADE: Arcade = { depth: 3.6, arch: 'round', pier: 0.8 }
 
 const WIN: WindowLook = {
   w: 1.2,
@@ -160,6 +164,70 @@ export const STYLES: Record<string, (r: Random, b: SurveyBuilding) => DeepLook> 
     roof: roof(r, 0.2),
     doorPaint: { mat: 'wood', tint: r.pick(DOORS) },
   }),
+  // Give it to the parts behind the front as well: only the one on the street gets arcade and gable.
+  /** Merchant's house on an arcade, with a stepped, curved or triangular gable to the street. Mostly sandstone. */
+  'gable-arcade': (r, b) => {
+    // house numbers run along the row in steps of one or two, so neighbours never get the same gable or the same colour
+    const nr = parseInt(b.t?.['addr:housenumber'] ?? '') || Math.floor(r() * 60),
+      turn = <T>(l: readonly T[]) => l[nr % l.length],
+      known = b.t?.['building:material'],
+      pale = parseInt(b.t?.['building:colour']?.slice(3, 5) ?? '', 16) > 150,
+      drawn = turn(['stone', 'plaster', 'stone', 'stone', 'brick', 'stone', 'plaster', 'stone', 'stone', 'plaster', 'stone'] as const),
+      stuff =
+        known === 'brick' || known === 'plaster' ? known : /stone$/.test(known ?? '') || (pale && drawn === 'brick') ? 'stone' : drawn,
+      sand = turn(['#aea189', '#958b77', '#bdb199', '#a3977e', '#8a816f', '#b5a78a', '#9f9683']),
+      tall = r.chance(0.6)
+    return {
+      wall:
+        stuff === 'stone'
+          ? { mat: 'dressed', tint: sand }
+          : stuff === 'plaster'
+            ? { mat: 'plaster', tint: turn(['#e4dfd2', '#d8d2c4', '#ebe3d0', '#d3d2cb', '#e2d5bd']) }
+            : { mat: 'brick', tint: turn(['#815a4b', '#765144', '#8b6352']) },
+      trim: { mat: 'stone', tint: stuff === 'stone' ? shade(sand, r.range(0.9, 1.06)) : r.pick(['#c2b190', '#b5a585', '#cbbc9d']) },
+      base: null,
+      baseH: 0,
+      ground: 4.3,
+      storey: r.range(3, 3.35),
+      lift: 0.08,
+      bay: tall ? r.range(1.42, 1.7) : r.range(1.75, 2.2), // rows of windows with hardly more than a pier of stone between them
+      edge: r.range(0.6, 0.85),
+      win: {
+        w: tall ? r.range(0.98, 1.12) : r.range(1.2, 1.4),
+        h: r.range(1.85, 2.15),
+        sill: 0.68,
+        sashes: 2,
+        transom: r.pick([0, 0.7]),
+        bars: r.pick([
+          [1, 3],
+          [2, 4],
+          [2, 3],
+        ]),
+        fw: 0.055,
+        deep: 0.17,
+        room: r.pick(['home', 'office', 'office']),
+      },
+      surround: r.pick(['frame', 'frame', 'lintel', 'keystone']),
+      course: r.pick(['all', 'all', 'ground']),
+      roof: { mat: 'roof-tile', tint: r.pick(['#9a4a35', '#8c4633', '#a3543c', '#874b3c']) },
+      gutter: r.pick(['#4d4a46', '#5c5a57', '#6f8f82']),
+      chimneys: r.pick([0, 1]),
+      skylights: 0.05,
+      door: 'glass',
+      doorPaint: { mat: 'wood', tint: r.pick(DOORS) },
+      arcade: {
+        depth: 3.5,
+        arch: r.weighted([
+          ['round', 9],
+          ['pointed', 1],
+        ]),
+        pier: r.range(0.68, 0.92),
+        column: r.chance(0.35),
+        vault: r.chance(0.2),
+      },
+      gable: turn(['stepped', 'triangular', 'curved'] as const),
+    }
+  },
   /** Detached and terraced homes. */
   'house-brick': r => ({
     wall: { mat: r.pick(['brick', 'brick-fine']), tint: r.pick(BRICK) },
@@ -429,4 +497,5 @@ export function autoStyle(b: SurveyBuilding, r: Random, m: { area: number; attac
         ['altbau-plaster', m.dense ? 1 : 2],
       ])
 }
-export const mergeLook = (a: Look, b?: DeepLook): Look => (b ? ({ ...a, ...b, win: { ...a.win, ...b.win } } as Look) : a)
+export const mergeLook = (a: Look, b?: DeepLook): Look =>
+  b ? ({ ...a, ...b, win: { ...a.win, ...b.win }, ...(b.arcade ? { arcade: { ...ARCADE, ...a.arcade, ...b.arcade } } : {}) } as Look) : a
