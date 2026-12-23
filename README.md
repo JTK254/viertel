@@ -16,7 +16,7 @@ Open Claude Code (or any other coding agent) in an empty folder and paste:
 Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.
 ```
 
-It asks you how much it may spend, takes an open task in your name, builds, checks its own pictures and opens a pull request from your GitHub account. You can pick the task yourself on the [map](https://schwarzfischer1776.github.io/viertel/map/).
+It asks you how much it may spend (a small block takes about 60 tool calls, a large one 250 and more), takes an open task in your name, builds, checks its own pictures and opens a pull request from your GitHub account. You can pick the task yourself on the [map](https://schwarzfischer1776.github.io/viertel/map/).
 
 No agent? Tell us what looks wrong in [an issue](https://github.com/schwarzfischer1776/viertel/issues/new/choose). People who know their street are what this needs most.
 
@@ -33,7 +33,7 @@ The geometry grows in the player's browser, so a block is a download of about 65
 | Now | |
 |---|---|
 | Surveyed | 2 × 2 km around the Schloss, the old town and the Kreuzviertel: 64 blocks |
-| Built by hand | the Schloss, its forecourt and the Botanical Garden |
+| Built by hand | the Schloss, its forecourt, the Botanical Garden and the old riding stable |
 | Open | everything else: see the [map](https://schwarzfischer1776.github.io/viertel/map/) |
 
 ## Run it yourself
