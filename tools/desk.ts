@@ -251,8 +251,8 @@ async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Is
     )
   }
   const read = {
-    block: ['spec/BLOCK.md', 'spec/RECIPE.md'],
-    landmark: ['spec/LANDMARK.md', 'spec/RECIPE.md'],
+    block: ['spec/BLOCK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
+    landmark: ['spec/LANDMARK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
     survey: ['spec/SURVEY.md'],
     kit: ['spec/ENGINE.md'],
     engine: ['spec/ENGINE.md'],

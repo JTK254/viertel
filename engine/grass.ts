@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { SURFACE_CODE } from '../kit/ground.ts'
 import { noiseAt } from './surface.ts'
+import { wearMap } from './wear.ts'
 import type { World } from './world.ts'
 
 const CHUNK = 6,
@@ -80,24 +81,27 @@ export class Grass {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide })
     m.onBeforeCompile = (s: any) => {
       s.uniforms.time = time
+      s.uniforms.wearMap = { value: wearMap() }
       s.uniforms.sunDir = { value: sun }
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
-          '#include <common>\nattribute vec4 blade, spot; attribute vec2 look; uniform float time; varying vec3 vB, vP;',
+          '#include <common>\nattribute vec4 blade, spot; attribute vec2 look; uniform float time; uniform sampler2D wearMap; uniform vec4 airAt; varying vec3 vB, vP; varying vec2 vDry;',
         )
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize( vec3( blade.x * .5, 1.4, blade.y * .5 ) );')
         .replace(
           '#include <begin_vertex>',
           `
+  vec2 lawn = vec2( spot.x + airAt.x, spot.z - airAt.y ); vec4 big = textureLod( wearMap, lawn * .032, 1. ); float vast = textureLod( wearMap, lawn * .008, 0. ).r; // the same dry patches as on the ground, see wear.ts
+  vDry = vec2( smoothstep( .45, .95, big.r * .45 + vast * .35 + big.a * .2 ) * .7, 1. + .24 * ( big.r - .5 ) + .2 * ( vast - .5 ) );
   float d = distance( spot.xyz, cameraPosition ), keep = 1. - smoothstep( ${(FAR * 0.45).toFixed(1)}, ${FAR.toFixed(1)}, d + look.y * 9. ), c = cos( spot.w ), sn = sin( spot.w ), wide = .0036 + .00042 * d; vec3 p = position; p.xz += blade.xy * wide; p.xz = mat2( c, sn, - sn, c ) * p.xz; p.y *= look.x * keep;
   float g = sin( time * 1.6 + spot.x * .35 + spot.z * .27 ) + .5 * sin( time * 3.7 + spot.x * 1.9 ); p.xz += vec2( .5, .32 ) * g * look.x * .16 * blade.z * blade.z; vec3 transformed = spot.xyz + p; if ( keep < .02 ) transformed = vec3( 0., - 1e4, 0. ); vB = vec3( blade.z, blade.w, look.y ); vP = transformed;`,
         )
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vB, vP; uniform vec3 sunDir;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vB, vP; varying vec2 vDry; uniform vec3 sunDir;')
         .replace(
           '#include <map_fragment>',
-          'vec3 lo = vec3( .062, .088, .022 ), hi = mix( vec3( .168, .222, .050 ), vec3( .27, .25, .10 ), step( .84, vB.y ) * .8 ); diffuseColor = vec4( mix( lo, hi, pow( vB.x, .8 ) ) * ( .82 + .36 * vB.z ), 1. );',
+          'vec3 lo = vec3( .062, .088, .022 ), hi = mix( vec3( .168, .222, .050 ), vec3( .27, .25, .10 ), step( .84, vB.y ) * .8 ); diffuseColor = vec4( mix( lo, hi, pow( vB.x, .8 ) ) * ( .82 + .36 * vB.z ), 1. ); diffuseColor.rgb *= vDry.y * mix( vec3( 1. ), vec3( 1.3, 1.08, .6 ), vDry.x );',
         )
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;')
         .replace(

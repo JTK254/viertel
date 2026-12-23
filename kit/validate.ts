@@ -80,6 +80,23 @@ const win = {
     room: one(['home', 'office', 'shop', 'hall', 'dark']),
   },
   door = one(['panel', 'glass', 'grand', 'garage', 'gate', 'none'])
+const whole = is(v => Number.isInteger(v) && v >= 1 && v <= 12, 'must be a whole number from 1 to 12'),
+  arcade: Rule = (v, at, bad) => {
+    if (v === true || typeof v === 'string')
+      return bad(at, `must be an object like { "depth": 3.6, "arch": "round", "pier": 0.8 }, or null for none, found ${JSON.stringify(v)}`)
+    obj(
+      {},
+      {
+        depth: num(1.6, 12),
+        arch: one(['round', 'pointed', 'flat']),
+        pier: num(0.3, 3),
+        n: whole,
+        h: num(2.1, 9),
+        column: yes,
+        vault: yes,
+      },
+    )(v, at, bad)
+  }
 const look: Record<string, Rule> = {
   wall: paint,
   base: nil(paint),
@@ -107,12 +124,17 @@ const look: Record<string, Rule> = {
   dormers: one(['none', 'shed', 'gable', 'flat']),
   skylights: num(0, 1),
   parapet: num(0, 3),
+  wear: num(0, 2),
   balconies: num(0, 1),
   shutters: nil(colour),
   bands: yes,
   door,
   doorPaint: paint,
   glazed: colour,
+  arcade: nil(arcade),
+  gable: one(['none', 'stepped', 'curved', 'triangular']),
+  gableH: num(4, 60),
+  gableAt: num(0, 1),
 }
 const side = obj(
     {},
@@ -213,7 +235,7 @@ const recipe = obj(
     landmarks: list(
       obj(
         { src: is(v => /^[a-z0-9-]+$/.test(v), 'must be the name of a file in landmarks/, without folder and .ts') },
-        { replaces: list(text(60), 60) },
+        { replaces: list(text(60), 60), wear: num(0, 2) },
       ),
       8,
     ),

@@ -8,7 +8,7 @@ import os from 'node:os'
 import { spawn } from 'node:child_process'
 import sharp from 'sharp'
 import { encodeToKTX2 } from 'ktx2-encoder'
-import { MATERIALS, type MatDef, type MatName } from '../kit/materials.ts'
+import { COURSES, MATERIALS, type MatDef, type MatName } from '../kit/materials.ts'
 
 const root = path.resolve(import.meta.dirname, '..'),
   raw = path.join(root, '.data/raw/textures'),
@@ -185,8 +185,9 @@ const GEN: Record<string, () => Maps> = {
     draw((u, v) => {
       const row = Math.floor(v * 6),
         fy = v * 6 - row,
-        cuts = [0, 0.24 + hash(row, 1, 5) * 0.16, 0.58 + hash(row, 2, 5) * 0.16],
-        uu = (u + hash(row, 3, 5)) % 1
+        [shift, second, third] = COURSES[row],
+        cuts = [0, second, third],
+        uu = (u + shift) % 1
       let col = 2
       for (let i = 0; i < 3; i++) if (uu >= cuts[i]) col = i
       const a = cuts[col],

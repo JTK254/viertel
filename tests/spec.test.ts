@@ -23,7 +23,7 @@ const survey = surveyOf('nw/muenster', '404_5757_d4'),
 test('recipes in the guides are valid', () => {
   let whole = 0,
     parts = 0
-  for (const f of ['spec/BLOCK.md', 'spec/RECIPE.md'])
+  for (const f of ['spec/BLOCK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'])
     for (const j of code(f, 'json')) {
       const v = JSON.parse(j)
       if (v.title) {
