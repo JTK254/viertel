@@ -3,12 +3,12 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Mesh, Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, lathe, prism, sweep, tube } from '../../../../../kit/shapes.ts'
 
-const wall: Paint = { mat: 'rustic', tint: '#d2bc98' },
-  block: Paint = { mat: 'ashlar', tint: '#d7c7ad' },
-  trim: Paint = { mat: 'stone', tint: '#e1cba5' },
+const wall: Paint = { mat: 'rustic', tint: '#bda37f' },
+  block: Paint = { mat: 'ashlar', tint: '#cbbb9d' },
+  trim: Paint = { mat: 'stone', tint: '#d8c39c' },
   worn: Paint = { mat: 'dressed', tint: '#928371' },
-  dark: Paint = { mat: 'stone', tint: '#645b51' },
-  tile: Paint = { mat: 'roof-tile', tint: '#a54e32' },
+  dark: Paint = { mat: 'stone', tint: '#544a3e' },
+  tile: Paint = { mat: 'roof-tile', tint: '#92452a' },
   glass: Paint = { mat: 'paint', tint: '#293741' },
   shade: Paint = { mat: 'plain', tint: '#211d1b' },
   lead: Paint = { mat: 'metal', tint: '#726f66' }
@@ -56,7 +56,7 @@ function ring(m: Mesh, u: number, z: number, r: number, d: number, t: number, pa
 }
 
 // The same two-light tracery recurs at three scales, in glass, blind stone and louvred openings.
-function lancet(w: number, h: number, kind: 'glass' | 'blind' | 'bell', fine: boolean) {
+function lancet(w: number, h: number, kind: 'glass' | 'blind' | 'bell', fine: boolean, petals = 4) {
   const p = new Part(),
     m = p.m,
     f = front(),
@@ -64,9 +64,9 @@ function lancet(w: number, h: number, kind: 'glass' | 'blind' | 'bell', fine: bo
     z = h - 1.42 * r,
     blind = kind === 'blind',
     bell = kind === 'bell',
-    depth = blind ? 0.115 : 0.33,
+    depth = blind ? 0.215 : 0.39,
     outline: V2[] = [[-r, 0], ...arch(0, z, r, h - z, fine ? 9 : 2), [r, 0]],
-    fill = blind ? block : bell ? shade : glass
+    fill = blind ? { mat: 'ashlar' as const, tint: '#bdaa8c' } : bell ? shade : glass
   if (!fine) {
     if (!blind) m.face(outline.map(([x, y]) => f.at(x, y, 0.035)).reverse(), fill)
     return { p, outline }
@@ -111,8 +111,54 @@ function lancet(w: number, h: number, kind: 'glass' | 'blind' | 'bell', fine: bo
   }
   f.block(m, -t, 0, t, z + 0.22 * r, -depth, d + t, trim)
   ring(m, 0, z + 0.64 * r, 0.415 * r, d, t, trim)
-  ring(m, 0, z + 0.64 * r, 0.365 * r, d, 0.48 * t, trim, 4)
-  for (const s of [-1, 1]) ring(m, s * r * 0.635, z + 0.27 * r, r * 0.165, d, t * 0.63, trim, 3)
+  ring(m, 0, z + 0.64 * r, 0.365 * r, d, 0.58 * t, trim, petals)
+  for (const s of [-1, 1]) {
+    ring(m, s * r * 0.635, z + 0.27 * r, r * 0.165, d, t * 0.63, trim, 3)
+    // The pair of cusps in each light closes onto the mullion.
+    for (const j of [-1, 1]) {
+      const x = s * r * 0.5
+      const points: V2[] = [
+        [x + j * r * 0.46, z - r * 0.18],
+        [x + j * r * 0.38, z - r * 0.04],
+        [x + j * r * 0.24, z + 0.012 * r],
+        [x + j * r * 0.255, z + 0.123 * r],
+        [x + j * r * 0.16, z + 0.245 * r],
+        [x, z + 0.34 * r],
+      ]
+      tube(
+        m,
+        points.map(([u, v]) => f.at(u, v, d)),
+        t * 0.58,
+        5,
+        trim,
+      )
+    }
+  }
+  if (kind === 'glass') {
+    // A dense lead grid under the much heavier bars holding the lights.
+    for (let i = 1; i < 12; i++) {
+      const u = r * (i / 6 - 1)
+      if (i % 3) f.panel(m, u - 0.009, 0.03, u + 0.009, z - r * 0.18, d - 0.032, lead)
+    }
+    for (let v = 0.21; v < z - 0.31; v += 0.47) f.panel(m, -r + 0.04, v, r - 0.04, v + 0.009, d - 0.031, lead)
+    for (let v = 0.88; v < z - 0.31; v += 1.88) f.block(m, -r, v, r, v + 0.036, d + 0.016, d + 0.068, dark)
+    mould(
+      m,
+      f,
+      outline,
+      [
+        [0.045, 0.22],
+        [0.1, 0.235],
+        [0.115, 0.28],
+        [0, 0.32],
+      ],
+      worn,
+    )
+  } else if (bell) {
+    for (let v = 0.25; v < z - 0.22 * r; v += 0.235) {
+      m.face([f.at(-r, v, d + 0.043), f.at(r, v, d + 0.043), f.at(r, v + 0.083, d - 0.011), f.at(-r, v + 0.083, d - 0.011)], dark)
+    }
+  }
   return { p, outline }
 }
 
@@ -277,11 +323,79 @@ function portal(fine: boolean) {
     trim,
   )
   ring(m, 0, 8.52, 0.58, 0.095, 0.062, worn, 4)
+  // Openwork in the triangular field over the west doors.
+  for (const s of [-1, 1]) {
+    const ribs: V2[] = [
+      [1.99 * s, 7.36],
+      [1.24 * s, 7.86],
+      [0.48 * s, 8.48],
+      [0.6 * s, 9.23],
+      [0.25 * s, 9.97],
+      [0, 10.43],
+    ]
+    tube(
+      m,
+      ribs.map(([x, z]) => f.at(x, z, 0.145)),
+      0.066,
+      6,
+      trim,
+    )
+    for (const [x, z, r] of [
+      [0.82, 8.02, 0.27],
+      [0.33, 9.27, 0.23],
+      [1.32, 7.47, 0.26],
+    ]) {
+      ring(m, x * s, z, r, 0.165, 0.04, trim, 3)
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = s * (1.73 + i * 0.183),
+        depth = 0.29 + i * 0.179
+      lathe(
+        m,
+        [x, -depth, 3.55],
+        [
+          [0.16, 0],
+          [0.09, 0.21],
+          [0.105, 0.26],
+          [0.034, 0.58],
+          [0, 0.74],
+        ],
+        6,
+        worn,
+      )
+    }
+  }
+  ring(m, 0, 8.52, 0.263, 0.165, 0.022, trim, 6)
+  for (const u of [-1.4, -1.2, -1, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4])
+    f.panel(m, u - 0.009, 3.74, u + 0.009, 4.58, 0.156, lead)
+  for (let z = 3.82; z < 4.64; z += 0.18) f.panel(m, -1.56, z, 1.56, z + 0.015, 0.153, lead)
   const tip = finial(1.43, true)
   for (const s of [-1, 1]) {
     f.block(m, 2.95 * s - 0.23, 0, 2.95 * s + 0.23, 11.56, 0, 0.54, trim)
     p.put(tip, [2.95 * s, -0.3, 11.56])
     for (let i = 0; i < 8; i++) box(m, [s * (2.64 - 0.31 * i), -0.42, 5.61 + 0.71 * i], 0.23, 0.26, 0.23, pi / 4, worn, true)
+  }
+  for (const s of [-1, 1]) {
+    const x = 2.95 * s
+    for (const h of [3.51, 7.54, 10.23]) {
+      lathe(
+        m,
+        [x, -0.45, h - 0.31],
+        [
+          [0.16, 0],
+          [0.32, 0.19],
+          [0.32, 0.27],
+          [0.24, 0.31],
+          [0.22, 0.96],
+          [0.32, 1.09],
+          [0.32, 1.17],
+          [0.13, 1.44],
+        ],
+        8,
+        worn,
+      )
+      for (const j of [-1, 1]) p.put(tip, [x + j * 0.22, -0.47, h + 0.87])
+    }
   }
   p.put(tip, [0, -0.24, 11.38])
   return p
@@ -301,13 +415,29 @@ function dial() {
   for (const r of [0.72, 1.03]) ring(m, 0, 0, r, 0.175, 0.021, GOLD)
   for (let i = 0; i < 12; i++) {
     const a = (pi * i) / 6
-    box(m, [0.865 * Math.sin(a), -0.18, 0.865 * Math.cos(a) - 0.059], 0.078, 0.04, 0.118, 0, GOLD)
+    const text = String(i || 12)
+    p.signs.push({
+      text,
+      at: [0.87 * Math.sin(a), -0.19, 0.87 * Math.cos(a)],
+      bearing: 180,
+      w: 0.134 * text.length,
+      h: 0.214,
+      kind: 'letters',
+      fg: '#ffe289',
+    })
+    const b = a + pi / 12
+    box(m, [0.875 * Math.sin(b), -0.18, 0.875 * Math.cos(b) - 0.019], 0.038, 0.031, 0.038, 0, GOLD)
+    for (let k = 1; k < 5; k++) {
+      const t = a + (pi * k) / 30
+      box(m, [0.995 * Math.sin(t), -0.18, 0.995 * Math.cos(t) - 0.012], 0.018, 0.024, 0.024, 0, GOLD)
+    }
   }
   for (const [x, y] of [
-    [0.35, -0.52],
-    [-0.79, 0.59],
+    [-0.22, -0.61],
+    [0.77, 0.55],
   ])
     tube(m, [f.at(0, 0, 0.2), f.at(x, y, 0.2)], 0.038, 6, GOLD, true)
+  m.face([f.at(0.77, 0.55, 0.215), f.at(0.54, 0.487, 0.215), f.at(0.639, 0.345, 0.215)], GOLD)
   disc(0.087, 0.25, GOLD)
   return p
 }
@@ -380,7 +510,25 @@ function tower(out: Part, fine: boolean) {
           8,
           worn,
         )
-        for (const h of [15.92, 24.77, 34.38]) out.on(f, small, u, h, 0.17)
+        for (const h of [15.92, 24.77, 34.38]) {
+          out.on(f, small, u, h, 0.17)
+          lathe(
+            m,
+            f.at(u, h - 1.42, 0.16),
+            [
+              [0.13, 0],
+              [0.31, 0.33],
+              [0.27, 0.43],
+              [0.38, 0.55],
+              [0.38, 0.7],
+              [0.24, 0.82],
+              [0.24, 1.34],
+              [0.32, 1.42],
+            ],
+            8,
+            dark,
+          )
+        }
       }
   }
   m.face(
@@ -422,7 +570,16 @@ function tower(out: Part, fine: boolean) {
       )
       for (const h of [1.53, 4.32, 7.11]) {
         const f = new Face([x, y, h], [x, y, 0])
-        f.panel(turret.m, -0.28, 0, 0.28, 1.59, 0.063, shade)
+        const niche: V2[] = [[-0.29, 0], ...arch(0, 1.31, 0.29, 0.45, 4), [0.29, 0]]
+        turret.m.face(niche.map(([u, v]) => f.at(u, v, 0.063)).reverse(), shade)
+        tube(
+          turret.m,
+          niche.map(([u, v]) => f.at(u, v, 0.09)),
+          0.056,
+          4,
+          dark,
+        )
+        f.block(turret.m, -0.42, -0.084, 0.42, 0.015, 0, 0.17, worn)
         if (i % 2 === 0) turret.on(f, small, 0, 1.57, 0.14)
       }
     }
@@ -537,7 +694,19 @@ function buttress(fine: boolean) {
     const d = 1.5 - i * 0.45,
       z = 12.32 + i * 0.62
     box(m, [0, -d / 2, z - 0.04], 1.06, d, 0.67, 0, block)
-    box(m, [0, -d / 2, z + 0.5], 1.17, d + 0.12, 0.14, 0, worn, true)
+    // Sloping weathering stone on each of the offsets.
+    const bottom = z + 0.49,
+      top = z + 1.15
+    const a: V3 = [-0.583, -d - 0.07, bottom],
+      b: V3 = [0.583, -d - 0.07, bottom],
+      c: V3 = [0.583, -d + 0.49, top],
+      e: V3 = [-0.583, -d + 0.49, top]
+    m.face([a, b, c, e], dark)
+    const l: V3 = [-0.583, -d + 0.49, bottom],
+      r: V3 = [0.583, -d + 0.49, bottom]
+    m.face([a, e, l], worn)
+    m.face([b, r, c], worn)
+    m.face([l, e, c, r], worn)
   }
   return p
 }
@@ -618,7 +787,34 @@ function chapel(out: Part, fine: boolean) {
       trim,
     )
     f.block(m, -3.62, 7.81, 3.62, 7.95, 0, 0.12, worn)
-    for (const u of [-1, 1]) f.block(m, u - 0.18, 8.36, u + 0.18, 9.31, 0, 0.04, glass)
+    for (const u of [-1, 0, 1]) {
+      const r = u === 0 ? 0.52 : 0.32
+      const archway: V2[] = [[u - r, 8.15], ...arch(u, u === 0 ? 9.94 : 9.43, r, r), [u + r, 8.15]]
+      mould(
+        m,
+        f,
+        archway,
+        [
+          [0, 0],
+          [0.075, 0.07],
+          [0.13, 0.089],
+          [0, 0.15],
+        ],
+        trim,
+      )
+      if (u !== 0) f.block(m, u - 0.13, 8.59, u + 0.13, 9.37, 0, 0.04, glass)
+    }
+    for (let i = 0; i < 10; i++) {
+      const angle = ((i + 0.5) * pi) / 5
+      const petal: V2[] = [[-0.115, 0.44], ...arch(0, 1.04, 0.345, 0.31, 5), [0.115, 0.44]]
+      tube(
+        m,
+        petal.map(([u, v]) => f.at(u * Math.cos(angle) + v * Math.sin(angle), 5.48 + v * Math.cos(angle) - u * Math.sin(angle), 0.114)),
+        0.043,
+        5,
+        trim,
+      )
+    }
     f.block(m, -0.25, 1.66, 0.25, 2.43, 0, 0.04, glass)
   }
   out.put(p, [-2.77, 11.4, 0], -pi / 2)
@@ -633,6 +829,8 @@ function hall(out: Part, fine: boolean) {
       [6.94, 12.38],
     ],
     light = lancet(2.94, 10.36, 'glass', fine),
+    trefoil = lancet(2.94, 10.36, 'glass', fine, 3),
+    foil = lancet(2.94, 10.36, 'glass', fine, 5),
     pier = buttress(fine),
     // Buttress centres in the rotated survey. The first bay is wider.
     bays = [7.48, 14.32, 20.54, 26.21, 32.02, 37.78, 44.08]
@@ -643,7 +841,13 @@ function hall(out: Part, fine: boolean) {
     for (let i = 0; i < bays.length; i++) {
       const x = bays[i]
       out.on(f, pier, -s * x, 0)
-      if (i) lights.push([light, (-s * (x + bays[i - 1])) / 2, 3.04])
+      if (i) lights.push([[light, trefoil, light, foil, light, trefoil][i - 1], (-s * (x + bays[i - 1])) / 2, 3.04])
+    }
+    if (fine) {
+      for (const x of [7.2, 20.2, 43.72]) {
+        const u = -s * x
+        tube(m, [f.at(u - 0.41, 0.11, 0.14), f.at(u - 0.41, 13.43, 0.14), f.at(u - 0.41, 14.31, 0.3)], 0.071, 7, dark)
+      }
     }
     const mid = new Face(f.at(-s * 25.79, 0), f.n)
     facade(
@@ -658,10 +862,19 @@ function hall(out: Part, fine: boolean) {
     )
     if (s === -1)
       for (const u of [10.9, 17.43, 29.11]) {
-        const z = u < 19 ? 0.63 : 0.36
+        const z = u < 19 ? 0.31 : 0.04
         f.block(m, u - 1.08, z, u + 1.08, 2.88, 0, 0.24, block)
         f.block(m, u - 0.89, z, u + 0.89, 2.68, 0.22, 0.26, { mat: 'paint', tint: '#3c382e' })
         f.block(m, u - 0.025, z, u + 0.025, 2.68, 0.26, 0.28, shade)
+        if (fine) {
+          for (const j of [-1, 1]) {
+            f.block(m, u + j * 0.17 - 0.023, 1.28, u + j * 0.17 + 0.023, 1.57, 0.281, 0.335, GOLD)
+            for (let k = 1; k <= 5; k++) {
+              const x = u + j * k * 0.155
+              f.panel(m, x - 0.012, z, x + 0.012, 2.67, 0.271, shade)
+            }
+          }
+        }
         if (u < 19)
           m.face(
             arch(u, 2.66, 0.9, 0.91)
@@ -736,6 +949,23 @@ function hall(out: Part, fine: boolean) {
         end.block(part.m, u - 0.63, z - 2.59, u + 0.63, z - 0.54, 0, 0.06, trim)
         end.panel(part.m, u - 0.49, z - 2.47, u + 0.49, z - 0.69, 0.074, glass)
         end.block(part.m, u - 0.04, z - 2.48, u + 0.04, z - 0.69, 0.066, 0.12, trim)
+      }
+      // Tall north sacristy has a lower storey as well as the upper lights.
+      for (const face of [f, end]) {
+        const n = face === f ? 3 : 2
+        for (let i = 0; i < n; i++) {
+          const u = face === f ? 0.32 * w * (i - 1) : 2.8 * (i - 0.5)
+          for (const y0 of y > 0 ? [z - 2.59, 2.34] : [z - 2.59]) {
+            if (y0 === 2.34) {
+              face.block(part.m, u - 0.63, y0, u + 0.63, y0 + 2.05, 0, 0.06, trim)
+              face.panel(part.m, u - 0.49, y0 + 0.12, u + 0.49, y0 + 1.9, 0.074, glass)
+              face.block(part.m, u - 0.04, y0 + 0.11, u + 0.04, y0 + 1.9, 0.066, 0.12, trim)
+            }
+            face.block(part.m, u - 0.71, y0 - 0.13, u + 0.71, y0 + 0.02, 0, 0.19, worn)
+            for (let j = 1; j < 6; j++) face.panel(part.m, u - 0.49, y0 + j * 0.32, u + 0.49, y0 + j * 0.32 + 0.024, 0.092, lead)
+            for (const s of [-1, 1]) face.panel(part.m, u + s * 0.26 - 0.012, y0 + 0.12, u + s * 0.26 + 0.012, y0 + 1.89, 0.089, lead)
+          }
+        }
       }
       end.panel(part.m, -0.2, z + 0.43, 0.2, z + 1.43, 0.08, glass)
     }
