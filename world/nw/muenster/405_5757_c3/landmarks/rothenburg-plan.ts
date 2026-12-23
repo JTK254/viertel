@@ -57,18 +57,18 @@ const cm = (r: V3[]) => r.flatMap(q => q.map(v => v * 100))
 /** Builds the house into a part, still in block metres. */
 export function raise(h: House, place: Place, part: Part, fine: boolean) {
   const b: SurveyBuilding = {
-      id: h.id,
-      cls: 31001,
-      use: 1100,
-      rt: 5000,
-      z: h.z * 100,
-      h: (Math.max(...h.roofs.flat().map(q => q[2])) - h.z) * 100,
-      t: h.t,
-      shops: h.shops?.map(([k, x, y]) => [k, x * 100, y * 100]),
-      foot: [h.foot.flatMap(q => [q[0] * 100, q[1] * 100])],
-      walls: h.walls.map(cm),
-      roofs: h.roofs.map(r => [cm(r)]),
-    }
+    id: h.id,
+    cls: 31001,
+    use: 1100,
+    rt: 5000,
+    z: h.z * 100,
+    h: (Math.max(...h.roofs.flat().map(q => q[2])) - h.z) * 100,
+    t: h.t,
+    shops: h.shops?.map(([k, x, y]) => [k, x * 100, y * 100]),
+    foot: [h.foot.flatMap(q => [q[0] * 100, q[1] * 100])],
+    walls: h.walls.map(cm),
+    roofs: h.roofs.map(r => [cm(r)]),
+  }
   building(b, h.edit, siteAt(place), outOf(part, fine))
   part.m.solid = false
   part.hit.solid = true
