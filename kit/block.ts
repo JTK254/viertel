@@ -1,0 +1,58 @@
+// Builds one block: survey + recipe in, arrays for the graphics card out. Runs unchanged in the browser's workers
+// and in Node, where the checks use it.
+import { buildGround, terrainOf, type Terrain } from './ground.ts'
+import { building, type Out, type Site } from './building.ts'
+import { Panes, type PackedPanes } from './glass.ts'
+import { Mesh, type Packed } from './mesh.ts'
+import { furnish } from './furnish.ts'
+import type { Recipe, Sign, Survey } from './types.ts'
+
+export type Instances = { trees: number[]; cars: number[]; bikes: number[]; plants: number[] }
+export type BlockOut = {
+  id: string; e: number; n: number; fine: boolean
+  solid: Packed; over: Packed; water: Packed; clear: Packed; panes: PackedPanes; signs: Sign[]; inst: Instances
+  collider: { pos: Float32Array; idx: Uint32Array } | null; surface: Uint8Array; /** Ground height every metre, 251 × 251, row by row from the south-west (close blocks only). */ heights: Float32Array
+  stats: { tris: number; windows: number; failed: number; ms: number }
+}
+
+/** Answers "is there a building here?" quickly. */
+export function occupancy(s: Survey, hide: Set<string>) {
+  const C = 1000, W = 34, off = 4, cells = new Map<number, { id: string; top: number; foot: number[][]; box: number[] }[]>()
+  const put = (id: string, top: number, foot: number[][]) => {
+    const f = foot[0]; if (!f?.length) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < f.length; i += 2) { x0 = Math.min(x0, f[i]); x1 = Math.max(x1, f[i]); y0 = Math.min(y0, f[i + 1]); y1 = Math.max(y1, f[i + 1]) }
+    const e = { id, top, foot, box: [x0, y0, x1, y1] }
+    for (let j = Math.max(0, Math.floor(y0 / C) + off); j <= Math.min(W - 1, Math.floor(y1 / C) + off); j++) for (let i = Math.max(0, Math.floor(x0 / C) + off); i <= Math.min(W - 1, Math.floor(x1 / C) + off); i++) { const k = j * W + i, l = cells.get(k); l ? l.push(e) : cells.set(k, [e]) }
+  }
+  for (const b of s.buildings) if (b.cls !== 51009 && b.t?.building !== 'roof' && !hide.has(b.id)) put(b.id, (b.z + b.h) / 100, b.foot)
+  for (const b of s.near) put('', (b.z + b.h) / 100, b.foot)
+  const inside = (x: number, y: number, rs: number[][]) => { let c = false; for (const r of rs) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < ((r[j] - r[i]) * (y - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c }
+  return (xm: number, ym: number, z: number, self = '-') => {
+    const x = xm * 100, y = ym * 100, l = cells.get((Math.floor(y / C) + off) * W + Math.floor(x / C) + off); if (!l) return false
+    for (const e of l) if (e.id !== self && z < e.top - .25 && x >= e.box[0] && x <= e.box[2] && y >= e.box[1] && y <= e.box[3] && inside(x, y, e.foot)) return true
+    return false
+  }
+}
+function streets(s: Survey) {
+  const seg: [number, number, number, number, string][] = []; for (const r of s.roads) for (let i = 0; i + 3 < r.p.length; i += 2) seg.push([r.p[i] / 100, r.p[i + 1] / 100, r.p[i + 2] / 100, r.p[i + 3] / 100, r.n])
+  return (x: number, y: number) => { let bd = 1e9, name = ''; for (const [a, b, c, d, n] of seg) { const dx = c - a, dy = d - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1))), q = Math.hypot(a + dx * t - x, b + dy * t - y); if (q < bd) { bd = q; name = n } } return bd < 1e8 ? { d: bd, name } : null }
+}
+
+export function siteOf(s: Survey, t: Terrain, hide: Set<string>): Site { return { ground: (x, y) => t.at(x, y) + .06, taken: occupancy(s, hide), street: streets(s), dense: s.cover > .3 } }
+
+export function assemble(s: Survey, r: Recipe | undefined, fine: boolean): BlockOut {
+  const t0 = performance.now(), hide = new Set([...(r?.hide ?? []), ...(r?.landmarks ?? []).flatMap(l => l.replaces ?? [])]), t = terrainOf(s), m = new Mesh(), over = new Mesh(), hit = new Mesh(), clear = new Mesh(), panes = new Panes(), signs: Sign[] = [...(r?.signs ?? [])]
+  const g = buildGround(s, r, t, m, over, fine), site = siteOf(s, t, hide); site.ground = g.z
+  const out: Out = { fine, m, panes, clear, hit, signs, plants: [] }
+  for (const b of s.buildings) if (!hide.has(b.id)) try { building(b, r?.buildings?.[b.id], site, out) } catch (e) { throw new Error(`block ${s.id}, building ${b.id}: ${(e as Error).message}`) }
+  const inst = furnish(s, r, g, site, out, over); inst.plants.push(...out.plants.flat())
+  let collider: BlockOut['collider'] = null
+  if (fine) { // everything solid in one compact mesh, in renderer axes
+    const map = new Map<number, number>(), pos: number[] = [], idx: number[] = []
+    const take = (q: Mesh, k: number) => { for (let i = 0; i < q.hards; i++) { const v = q.hard[i], key = v * 2 + k; let j = map.get(key); if (j === undefined) { j = pos.length / 3; map.set(key, j); pos.push(q.pos[v * 3], q.pos[v * 3 + 2], -q.pos[v * 3 + 1]) } idx.push(j) } }
+    take(m, 0); take(hit, 1); collider = { pos: new Float32Array(pos), idx: new Uint32Array(idx) }
+  }
+  const heights = new Float32Array(fine ? 251 * 251 : 0); if (fine) for (let j = 0; j <= 250; j++) for (let i = 0; i <= 250; i++) heights[j * 251 + i] = g.z(Math.min(249.99, i), Math.min(249.99, j))
+  return { id: s.id, e: s.e, n: s.n, fine, solid: m.pack(), over: over.pack(), water: g.water.pack(), clear: clear.pack(), panes: panes.pack(), signs, inst, collider, surface: g.surface, heights, stats: { tris: m.tris + over.tris, windows: panes.count, failed: g.failed, ms: performance.now() - t0 } }
+}
+/** Buffers a worker can hand over without copying. */
+export const transferables = (b: BlockOut): ArrayBuffer[] => { const l: ArrayBuffer[] = []; const take = (o: object) => { for (const v of Object.values(o)) if (ArrayBuffer.isView(v)) l.push(v.buffer as ArrayBuffer) }; for (const p of [b.solid, b.over, b.water, b.clear, b.panes]) take(p); if (b.collider) take(b.collider); l.push(b.surface.buffer as ArrayBuffer, b.heights.buffer as ArrayBuffer); return l }

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Viertel · Münster</title>
+<meta name="description" content="Walk and drive through Münster, rebuilt block by block by people and their agents.">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The city of Münster in 3D"></canvas>
+
+<div id="hud" hidden>
+  <div id="sheet" role="status"></div>
+  <section id="mini" aria-label="Map around you"><canvas width="448" height="320"></canvas><i id="north">N</i><p><b id="street"></b><span id="block"></span></p></section>
+  <div id="speed" hidden><b>0</b><span>km/h</span></div>
+  <div id="prompt" hidden></div>
+  <p id="note" role="status"></p>
+</div>
+<div id="stick"><i></i></div>
+<nav id="pads" hidden><button data-do="use">Get in</button><button data-do="jump">Jump</button><button data-do="view">View</button><button data-do="map">Map</button><button data-do="pause">Menu</button></nav>
+
+<section id="atlas" hidden aria-label="Map of Münster">
+  <canvas tabindex="0"></canvas>
+  <form role="search"><input type="search" placeholder="Find a street or place" aria-label="Find a street or place" autocomplete="off"><ul></ul></form>
+  <div class="tools"><button data-do="in" aria-label="Zoom in">+</button><button data-do="out" aria-label="Zoom out">−</button><button data-do="me">Me</button><label><input type="checkbox" id="grid" checked> Blocks</label><button data-do="close">Close</button></div>
+  <aside id="pick" hidden></aside>
+</section>
+
+<main id="menu">
+  <div class="card">
+    <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M0 0h32v32H0z" fill="#fff"/><path d="M8.5 0v32M16 0v32M23.5 0v32M0 8.5h32M0 16h32M0 23.5h32" stroke="#1d1f20" stroke-width="1"/><path d="M16.5 9h6.500v6.500h-6.500z" fill="#c4604a"/><path d="M.75.75h30.500v30.500H.75z" fill="none" stroke="#1d1f20" stroke-width="1.500"/></svg>Viertel</h1>
+    <p class="lead">Münster, around the Schloss. Walk anywhere, take any car.</p>
+    <div id="load"><ol aria-hidden="true"></ol><p id="loading" role="status">Loading the map</p></div>
+    <button id="go" disabled>Loading</button>
+    <dl id="keys">
+      <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move or drive</dd></div><div><dt>Mouse</dt><dd>Look around</dd></div>
+      <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div><div><dt><kbd>Alt</kbd></dt><dd>Walk slowly</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>Jump, or handbrake</dd></div><div><dt><kbd>E</kbd></dt><dd>Get in or out of a car</dd></div>
+      <div><dt><kbd>C</kbd></dt><dd>Change view</dd></div><div><dt><kbd>M</kbd></dt><dd>Map</dd></div>
+      <div><dt><kbd>H</kbd></dt><dd>Horn</dd></div><div><dt><kbd>R</kbd></dt><dd>Put the car back on its wheels</dd></div>
+    </dl>
+    <div class="set"><label>Picture <select id="quality"><option value="low">Fast</option><option value="medium">Balanced</option><option value="high">Best</option></select></label><label>You are <select id="who"><option value="man">Jan</option><option value="woman">Lena</option></select></label><label>Sound <input id="volume" type="range" min="0" max="1" step=".05"></label></div>
+    <footer><a href="../">Help build it</a><a href="../map/">Which blocks are open</a><a href="../credits/">Sources</a></footer>
+  </div>
+</main>
+<script type="module" src="../engine/main.ts"></script>
+</body>
+</html>

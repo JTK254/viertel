@@ -1,0 +1,93 @@
+// Everything that stands on the ground: street furniture, hedges, fences, bridges, and where trees, cars and bicycles go.
+import { Mesh, type Paint, type V2, type V3 } from './mesh.ts'
+import { box, facing, mitres, random, sweep, tube } from './shapes.ts'
+import type { Ground } from './ground.ts'
+import { SURFACE_CODE } from './ground.ts'
+import type { Out, Site } from './building.ts'
+import { PROPS, propModel } from './props.ts'
+import type { Instances } from './block.ts'
+import type { Recipe, Survey } from './types.ts'
+import { speciesOf } from './species.ts'
+
+type P2 = [number, number]
+const cmPath = (p: number[]): P2[] => { const o: P2[] = []; for (let i = 0; i + 1 < p.length; i += 2) o.push([p[i] / 100, p[i + 1] / 100]); return o }
+/** Splits a line into steps of at most `d` metres. */
+const steps = (p: P2[], d: number): P2[] => p.flatMap((q, i): P2[] => { if (!i) return [q]; const a = p[i - 1], n = Math.max(1, Math.ceil(Math.hypot(q[0] - a[0], q[1] - a[1]) / d)); return Array.from({ length: n }, (_, k): P2 => [a[0] + ((q[0] - a[0]) * (k + 1)) / n, a[1] + ((q[1] - a[1]) * (k + 1)) / n]) })
+
+export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site, out: Out, over: Mesh): Instances {
+  const { m, hit, clear, fine } = out, inst: Instances = { trees: [], cars: [], bikes: [], plants: [] }, rnd = random(s.id + 'f'), away = (l: readonly (readonly [number, number, number])[] | undefined, x: number, y: number) => !l?.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2])
+  m.solid = false; void over
+  const solid = (at: V3, w: number, d: number, h: number, turn = 0) => { hit.solid = true; box(hit, at, w, d, h, turn, 'plain') }
+
+  // ---- props
+  const props = [...s.props.filter(p => away(r?.removeProps, p[1] / 100, p[2] / 100)).map(p => [p[0], p[1] / 100, p[2] / 100, p[3], p[4]] as const), ...(r?.props ?? [])]
+  for (const [i, [kind, x, y, bearing, extra]] of props.entries()) {
+    if (x < 0 || y < 0 || x >= 250 || y >= 250) continue
+    const z = g.z(x, y), turn = facing(bearing)
+    if (kind === 'bikes') { // a row of hoops along the bearing, most of them in use: this is Münster
+      const n = Math.max(2, Math.min(24, Math.round(+(extra ?? 8) / 2))), a = (bearing * Math.PI) / 180, dx = Math.sin(a), dy = Math.cos(a)
+      for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * .8, X = x + dx * o, Y = y + dy * o; if (site.taken(X, Y, z + 1)) continue; const Z = g.z(X, Y); if (fine) { m.append(propModel('hoop', 0), [X, Y, Z], facing(bearing + 90)); } for (const e of [-1, 1]) if (rnd.chance(.62)) inst.bikes.push(X + dx * e * .2, Y + dy * e * .2, Z, (bearing + 90 + (rnd.chance(.5) ? 180 : 0) + rnd.range(-6, 6)) % 360, Math.floor(rnd() * 256)) }
+      continue
+    }
+    const p = PROPS[kind]; if (!p) { if (r?.props?.some(q => q[0] === kind)) throw new Error(`block ${s.id}: recipe uses unknown prop "${kind}"`); continue }
+    if (fine || (p.hit && p.hit[2] > 2.5)) m.append(propModel(kind, i, extra), [x, y, z - .01], turn)
+    if (fine && p.hit) solid([x, y, z - .1], p.hit[0], p.hit[1], p.hit[2] + .1, turn)
+    if (fine && kind === 'bus-stop') { const c = Math.cos(turn), n = Math.sin(turn), q = (u: number, v: number, h: number): V3 => [x + u * c - v * n, y + u * n + v * c, z + h]; clear.face([q(-1.8, 1.05, .25), q(1.8, 1.05, .25), q(1.8, 1.05, 2.3), q(-1.8, 1.05, 2.3)], 'plain'); clear.face([q(-1.85, .1, .25), q(-1.85, 1.02, .25), q(-1.85, 1.02, 2.3), q(-1.85, .1, 2.3)], 'plain'); solid(q(0, 1.05, 0), 3.7, .1, 2.4, turn) }
+  }
+
+  // ---- hedges, walls, fences
+  const lines = [...s.lines.map(l => ({ k: l.k as string, h: l.h / 100, w: l.w / 100, p: cmPath(l.p) })), ...(r?.lines ?? []).map(l => ({ k: l.k as string, h: l.h, w: l.w ?? .3, p: l.p as P2[] }))]
+  for (const l of lines) {
+    if (l.p.length < 2) continue
+    const path = steps(l.p, l.k === 'hedge' ? 1.1 : 2.5), z = path.map(q => g.z(q[0], q[1])), closed = Math.hypot(path[0][0] - path[path.length - 1][0], path[0][1] - path[path.length - 1][1]) < .05, off = mitres(path, false)
+    if (fine) for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l.k !== 'hedge' || l.h > .5) solid([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z[i] + z[i - 1]) / 2 - .2], L, Math.max(.12, l.w), l.h + .2, Math.atan2(b[1] - a[1], b[0] - a[0])) }
+    if (l.k === 'hedge') {
+      const w = Math.max(.5, l.w) / 2, prof: V2[] = [[w * .96, -.05], [w * 1.03, l.h * .45], [w, l.h * .88], [w * .82, l.h], [0, l.h * 1.015], [-w * .82, l.h], [-w, l.h * .88], [-w * 1.03, l.h * .45], [-w * .96, -.05]], j = path.map(() => prof.map(() => rnd.range(-.035, .035)))
+      m.paint({ mat: 'foliage', tint: rnd.pick(['#4a6430', '#43602c', '#53692f']) })
+      m.sheet(prof.length, path.length, (k, i) => { const q = path[i], o = off[i], d = prof[k][0] + j[i][k], up = k > 2 && k < 6 ? .9 : k === 2 || k === 6 ? .5 : .05, side = Math.sign(prof[k][0]) * Math.sqrt(1 - up * up); return { p: [q[0] + o[0] * d, q[1] + o[1] * d, z[i] + prof[k][1] + j[i][k] * .8], n: [o[0] * side, o[1] * side, up], u: i * 1.1, v: k * l.h * .3 } })
+      if (!closed) for (const e of [0, path.length - 1]) { const ring = prof.map((q, k): V3 => [path[e][0] + off[e][0] * (q[0] + j[e][k]), path[e][1] + off[e][1] * (q[0] + j[e][k]), z[e] + q[1] + j[e][k] * .8]); m.face(e ? ring : ring.reverse()) }
+    } else if (l.k === 'wall') {
+      const w = Math.max(.24, l.w) / 2, p3 = path.map((q, i): V3 => [q[0], q[1], z[i]]), mat: Paint = rnd.chance(.6) ? { mat: 'brick', tint: '#7a4538' } : { mat: 'ashlar', tint: '#b9ab8e' }
+      sweep(m, p3, [[w, -.3], [w, l.h], [-w, l.h], [-w, -.3]], 0, mat, false); if (fine) sweep(m, p3, [[w + .05, l.h], [w + .05, l.h + .07], [-w - .05, l.h + .07], [-w - .05, l.h]], 0, { mat: 'stone', tint: '#aaa08c' }, false)
+    } else if (l.k === 'guard_rail') {
+      const p3 = path.map((q, i): V3 => [q[0], q[1], z[i]]); sweep(m, p3, [[.04, .45], [.09, .52], [.03, .6], [.09, .68], [.04, .75], [.02, .75], [.02, .45]], 0, { mat: 'metal', tint: '#a3a8a9' }); if (fine) for (const [i, q] of path.entries()) if (i % 2 === 0) box(m, [q[0], q[1], z[i]], .1, .06, .7, 0, { mat: 'metal', tint: '#8d9293' })
+    } else fence(m, path, z, l.h, l.k === 'rail' ? 1 : .115, fine)
+  }
+
+  // ---- bridges
+  for (const b of s.bridges) {
+    const p: V3[] = []; for (let i = 0; i + 2 < b.p.length; i += 3) p.push([b.p[i] / 100, b.p[i + 1] / 100, b.p[i + 2] / 100 + .05]); if (p.length < 2) continue
+    const w = b.w / 200, wood = b.s === 'wood', big = w > 2.2, deck: Paint = wood ? { mat: 'wood', tint: '#7d5e40', turn: true } : b.s === 'asphalt' ? 'asphalt' : b.s === 'metal' ? 'metal' : b.s === 'sett' ? 'sett-small' : 'paving', T = big ? .7 : .28, side: Paint = wood ? { mat: 'wood', tint: '#5f4730' } : big ? { mat: 'ashlar', tint: '#a99d86' } : { mat: 'metal', tint: '#5f676a' }
+    m.solid = true; sweep(m, p, [[w, 0], [-w, 0]], 0, deck); m.solid = false; sweep(m, p, [[w, -T], [w, 0]], 0, side); sweep(m, p, [[-w, 0], [-w, -T]], 0, side); sweep(m, p, [[-w, -T], [w, -T]], 0, side)
+    const off = mitres(p.map(q => [q[0], q[1]] as V2), false)
+    for (const e of [-1, 1]) { const rail = p.map((q, i): P2 => [q[0] + off[i][0] * (w - .08) * e, q[1] + off[i][1] * (w - .08) * e]), zz = p.map(q => q[2]); if (big && !wood) { const q3 = rail.map((q, i): V3 => [q[0], q[1], zz[i]]); sweep(m, q3, [[.16, -.1], [.16, .95], [-.16, .95], [-.16, -.1]], 0, { mat: 'ashlar', tint: '#b3a78e' }); sweep(m, q3, [[.22, .95], [.22, 1.05], [-.22, 1.05], [-.22, .95]], 0, { mat: 'stone', tint: '#c2b69c' }) } else { const f = steps(rail, 1.6), z3 = f.map(q => { let bd = 1e9, h = zz[0]; for (let i = 1; i < rail.length; i++) { const a = rail[i - 1], c = rail[i], dx = c[0] - a[0], dy = c[1] - a[1], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]); if (d < bd) { bd = d; h = zz[i - 1] + (zz[i] - zz[i - 1]) * t } } return h }); fence(m, f, z3, 1.1, wood ? .4 : .115, fine, wood) } for (let i = 1; i < rail.length; i++) { const a = rail[i - 1], c = rail[i]; solid([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (zz[i] + zz[i - 1]) / 2], Math.hypot(c[0] - a[0], c[1] - a[1]), .15, 1.1, Math.atan2(c[1] - a[1], c[0] - a[0])) } }
+  }
+
+  // ---- trees, cars
+  const plant = (x: number, y: number, h: number, rad: number, genus: string | 0) => {
+    if (site.taken(x, y, g.z(x, y) + 1.5)) return
+    const z = g.z(x, y) - .06, seed = Math.floor(random(Math.round(x * 100) * 7919 + Math.round(y * 100))() * 65536), code = g.codeAt(x, y); if (code === SURFACE_CODE.water) return
+    const sp = speciesOf(genus, h, rad, seed, code === SURFACE_CODE.forest || code === SURFACE_CODE.scrub); inst.trees.push(x, y, z, h, rad, sp, seed)
+    if (fine) solid([x, y, z - .1], .1 + h * .018, .1 + h * .018, 2.6, seed)
+    if (fine && (code <= 4)) { const R = .75; for (const [q, t] of [[R, .5], [R * .8, .25]]) void q, void t; m.face([[x - R, y - R, z + .075], [x + R, y - R, z + .075], [x + R, y + R, z + .075], [x - R, y + R, z + .075]], { mat: 'soil', tint: '#5b4a38' }) } // open pit in the pavement
+  }
+  for (const [x, y, h, rad, genus] of s.trees) { const X = x / 100, Y = y / 100; if (away(r?.trees?.remove, X, Y)) plant(X, Y, h / 10, rad / 10, (r?.trees?.set?.[`${x},${y}`] ?? genus) as string | 0) }
+  for (const [x, y, h, rad, genus] of r?.trees?.add ?? []) plant(x, y, h, rad, genus ?? 0)
+  const stood: [number, number, number][] = [], park = (x: number, y: number, b: number, seed: number) => { // never two cars in one bay
+    for (const [X, Y, B] of stood) { const dx = x - X, dy = y - Y, a = (B * Math.PI) / 180, along = Math.abs(dx * Math.sin(a) + dy * Math.cos(a)), across = Math.abs(dx * Math.cos(a) - dy * Math.sin(a)), same = Math.abs(Math.cos(((b - B) * Math.PI) / 180)) > .8; if (along < (same ? 4.7 : 3.4) && across < (same ? 2.05 : 3.4)) return }
+    stood.push([x, y, b]); inst.cars.push(x, y, g.z(x, y), b, seed)
+  }
+  for (const [x, y, b] of r?.cars ?? []) park(x, y, b, Math.floor(rnd() * 65536))
+  for (const [x, y, b, seed] of s.cars) if (away(r?.noCars, x / 100, y / 100)) park(x / 100, y / 100, b, seed)
+  return inst
+}
+
+/** Post-and-bar fence following the ground. `gap` is the distance between uprights. */
+function fence(m: Mesh, path: P2[], z: number[], h: number, gap: number, fine: boolean, wood = false) {
+  const p: Paint = wood ? { mat: 'wood', tint: '#6b4f35' } : { mat: 'paint', tint: '#2f3a36' }, at = (i: number, k: number): V3 => [path[i][0], path[i][1], z[i] + k], R = wood ? .045 : .018
+  for (let i = 0; i < path.length; i++) box(m, [path[i][0], path[i][1], z[i] - .1], wood ? .1 : .05, wood ? .1 : .05, h + .14, 0, p)
+  for (const k of fine ? [h, h * .12] : [h]) tube(m, path.map((_, i) => at(i, k)), R, 4, p)
+  if (!fine) return
+  m.paint(p)
+  for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / gap), t: P2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], w = wood ? .05 : .007; for (let k = 1; k < n; k++) { const f = k / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, Z = z[i - 1] + (z[i] - z[i - 1]) * f; for (const s of [1, -1]) { const q = (d: number, v: number): V3 => [x + t[0] * d * s, y + t[1] * d * s, Z + v]; m.face([q(-w, h * .12), q(w, h * .12), q(w, h), q(-w, h)]) } } }
+}

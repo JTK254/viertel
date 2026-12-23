@@ -1,0 +1,36 @@
+{
+  "name": "viertel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Germany, rebuilt block by block by people and their agents. First city: Münster.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {},
+  "devDependencies": {
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@types/earcut": "^3.0.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "clipper-lib": "^6.4.2",
+    "geotiff": "^3.0.5",
+    "ktx2-encoder": "^0.6.0",
+    "playwright-core": "1.66",
+    "proj4": "^2.23.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "@kninnug/constrainautor": "^4.1.0",
+    "delaunator": "^5.1.0",
+    "earcut": "^3.3.0",
+    "n8ao": "2.1",
+    "postprocessing": "6.39",
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.1"
+  }
+}

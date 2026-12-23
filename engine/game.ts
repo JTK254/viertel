@@ -1,0 +1,89 @@
+// The game itself: one person, any car, one city.
+import * as THREE from 'three'
+import { Atlas, type Mark } from './atlas.ts'
+import { Avatar, type Who } from './avatar.ts'
+import { Car } from './drive.ts'
+import { sizeOf, type Fleet, type Parked } from './fleet.ts'
+import { Input } from './input.ts'
+import { Physics } from './physics.ts'
+import { Sound } from './sound.ts'
+import { View, type Target } from './view.ts'
+import { PACE, Walker } from './walker.ts'
+import { SURFACE_CODE } from '../kit/ground.ts'
+import type { Stage } from './stage.ts'
+import type { Trees } from './trees.ts'
+
+const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
+const save = (k: string, v: string) => { try { localStorage.setItem(`viertel.${k}`, v) } catch { /* private mode */ } }
+export const saved = (k: string, d: string) => { try { return localStorage.getItem(`viertel.${k}`) ?? d } catch { return d } }
+const SOFT = new Set<number>([SURFACE_CODE.grass, SURFACE_CODE.forest, SURFACE_CODE.scrub, SURFACE_CODE.soil, SURFACE_CODE.dirt]), LOOSE = new Set<number>([SURFACE_CODE.gravel, SURFACE_CODE.compacted, SURFACE_CODE.sand])
+
+export class Game {
+  s: Stage; fleet: Fleet; trees: Trees; input: Input; phys: Physics; view: View; sound = new Sound(); atlas: Atlas; walker!: Walker; car: Car | null = null; avatar!: Avatar; playing = false; private menu = true; private t = 0; private hudT = 0; private streetT = 0; private near: Parked | null = null; private lastBlock = ''; private noteT = 0; private toast = 0; private ft = 16; private dprT = 0; private leafy = 0; started = false; private base: string; private last: Car | null = null
+  constructor(s: Stage, fleet: Fleet, trees: Trees, base: string) { this.s = s; this.fleet = fleet; this.trees = trees; this.base = base; this.input = new Input(s.renderer.domElement); this.phys = new Physics(s.world); this.view = new View(s.camera, this.phys); this.atlas = new Atlas(s.world) }
+  async load(who: Who) {
+    await Promise.all([this.setPerson(who), this.atlas.load(`${this.base}data/${this.s.index.id}`)])
+    this.walker.onStep = (f, k) => this.sound.step(f === SURFACE_CODE.water ? 'wet' : SOFT.has(f) ? 'soft' : LOOSE.has(f) ? 'gravel' : 'hard', k)
+    this.atlas.onTravel = m => this.travel(m); this.atlas.onClose = () => { this.pauseFor('map', false) }
+    $('#pads').addEventListener('pointerdown', e => { const a = (e.target as HTMLElement).dataset?.do; if (a) { this.input.press(a as any); e.preventDefault() } }); if (matchMedia('(pointer: coarse)').matches) this.input.enableTouch($('#stick'), $('#stick i'))
+    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.playing && !this.atlas.open && !this.input.touch) this.openMenu() }); document.addEventListener('visibilitychange', () => { if (document.hidden && this.playing) this.openMenu() })
+    const sp = this.s.index.spawn; this.walker.place(this.s.world.pos(sp.at[0], sp.at[1], 70), Math.PI - THREE.MathUtils.degToRad(sp.bearing)); this.view.reset(this.walker.yaw)
+  }
+  async setPerson(who: Who) { const a = await new Avatar().load(this.base, who); this.s.scene.add(a.root); if (this.walker) { a.root.position.copy(this.avatar.root.position); a.root.rotation.copy(this.avatar.root.rotation); this.avatar.root.removeFromParent(); this.walker.avatar = a; if (this.car) this.seat(a) } else this.walker = new Walker(a, this.phys, this.s.world, this.fleet); this.avatar = a }
+  get position() { return this.car ? this.car.pos : this.walker.pos }
+  /** Puts the player on solid ground once the block below has loaded. */
+  settle() { const p = this.walker.pos, [e, n] = this.s.world.map(p), h = this.s.world.heightAt(e, n); if (h === null) return false; const d = this.phys.down(p.x, h + 30, p.z, 40); p.y = (d && d.y < h + 1.2 ? d.y : h) + .02; this.walker.place(p, this.walker.yaw); return true }
+  play() { this.sound.start(); this.sound.setVolume(+saved('volume', '.7')); this.playing = true; this.menu = false; $('#menu').hidden = true; $('#hud').hidden = false; $('#pads').hidden = !this.input.touch; this.input.enabled = true; this.input.clear(); this.input.lockMouse(); if (!this.started) { this.started = true; this.view.reset(this.walker.yaw) } $('#view').focus() }
+  openMenu() { this.playing = false; this.menu = true; this.input.enabled = false; $('#menu').hidden = false; $('#hud').hidden = true; $('#pads').hidden = true; $('#go').textContent = 'Continue'; this.sound.horn(false); this.sound.frame(0, null, 0, 0); this.input.releaseMouse() }
+  private pauseFor(_: 'map', on: boolean) { this.playing = !on; this.input.enabled = !on; if (on) this.input.releaseMouse(); else { this.input.clear(); this.input.lockMouse() } }
+  note(t: string) { const el = $('#note'); el.textContent = t; el.classList.add('on'); this.noteT = 2.6 }
+  private toggleMap() { const on = !this.atlas.open; if (on) this.where(); this.atlas.show(on); this.pauseFor('map', on) }
+  travel(m: Mark) { // jump to a place: always on foot, on open ground
+    if (this.car) this.getOut(true); const w = this.s.world; this.walker.place(w.pos(m.e, m.n, 60), this.walker.yaw); this.pending = { m, tries: 0 }; this.atlas.mark = null; this.pauseFor('map', false); this.note('Loading that block')
+  }
+  pending: { m: Mark; tries: number } | null = null
+  private land() { const q = this.pending!, w = this.s.world; if (w.heightAt(q.m.e, q.m.n) === null) { if (!w.blockAt(q.m.e, q.m.n)) this.pending = null; return } for (let r = 0; r < 60; r += 2) for (let a = 0; a < 6.28; a += r ? .5 : 7) { const e = q.m.e + Math.cos(a) * r, n = q.m.n + Math.sin(a) * r, h = w.heightAt(e, n); if (h === null || w.surfaceAt(e, n) === SURFACE_CODE.water) continue; const p = w.pos(e, n, h), d = this.phys.down(p.x, h + 40, p.z, 45); if (d && d.y < h + .5 && !this.fleet.around(p.x, p.z, 2.6).length) { this.walker.place(p.setY(d.y + .02), this.walker.yaw); this.pending = null; this.view.reset(this.walker.yaw); return } } this.walker.place(w.pos(q.m.e, q.m.n, (w.heightAt(q.m.e, q.m.n) ?? 60) + 30), this.walker.yaw); this.pending = null }
+  // ---- cars
+  private seat(a: Avatar) { const c = this.car!, S = sizeOf(c.kind); a.root.position.set(.37, S.seat + S.clear - .30, (c.kind === 'van' ? .55 : -.12) - .02); a.root.rotation.set(0, 0, 0); c.group.add(a.root) }
+  private getIn(p: Parked) { this.fleet.take(p); const c = this.car = new Car(p, this.s.world, this.phys, this.fleet); this.s.scene.add(c.group); this.seat(this.avatar); c.onHit = (k, at) => { this.sound.crash(k * Math.min(1, 6 / at.distanceTo(this.s.camera.position))); this.view.bump(k) }; this.sound.door(true); $('#speed').hidden = false; this.view.reset(c.yaw); this.view.pitch = -.13; if (!saved('drove', '')) { save('drove', '1'); this.note('Space is the handbrake, C changes the view') } }
+  private getOut(force = false) {
+    const c = this.car!; if (!force && Math.abs(c.speed) > 5) { this.note('Too fast to get out'); return } const S = sizeOf(c.kind), side = new THREE.Vector3(1, 0, 0).applyQuaternion(c.q), o = c.origin(new THREE.Vector3()); let spot: THREE.Vector3 | null = null
+    for (const [x, z] of [[1, .1], [-1, .1], [1, -1.2], [-1, -1.2], [0, -(S.L / S.W) - .1], [0, S.L / S.W + .1]]) { const f = c.forward(new THREE.Vector3()), p = o.clone().addScaledVector(side, x * (S.W / 2 + .45)).addScaledVector(f, x ? z : z * S.W * .62), d = this.phys.down(p.x, p.y + 1, p.z, 2.4); if (!d) continue; p.y = d.y + .02; const q = p.clone(), push = this.phys.capsule(q, 1.76, .29); if (Math.hypot(push.x, push.z) < .12) { spot = q; break } }
+    if (!spot) { if (!force) { this.note('No room to get out here'); return } spot = o.clone().setY(o.y + S.H + .1) }
+    c.v.set(0, 0, 0); this.fleet.leave(c.parked()); c.dispose(); this.car = null; this.s.scene.add(this.avatar.root); this.walker.place(spot, c.yaw); this.view.reset(c.yaw); this.sound.door(false); this.sound.horn(false); $('#speed').hidden = true
+  }
+  private where() { const p = this.position, [e, n] = this.s.world.map(p); Object.assign(this.atlas.me, { e, n, yaw: this.car ? this.car.yaw : this.walker.yaw, car: !!this.car }); return [e, n] as const }
+  frame(dt: number) {
+    this.t += dt; this.s.time.value = this.t; const i = this.input, w = this.s.world; i.pollPad(dt)
+    if (this.menu && !this.started) return this.orbit(dt)
+    if (i.hit('map') && (this.playing || this.atlas.open)) this.toggleMap(); if (i.hit('pause')) { if (this.atlas.open) this.toggleMap(); else if (this.playing) this.openMenu(); else if (this.menu) this.play() }
+    if (this.pending) this.land()
+    const run = this.playing ? dt : 0
+    if (run && !this.pending) {
+      if (this.car) { const c = this.car; c.update(run, { gas: i.y, steer: -i.x, hand: i.jump }); this.avatar.update(run, 0, false, true); if (i.hit('reset')) c.upright(); if (i.hit('use')) this.getOut() }
+      else { const f = this.view.forward(new THREE.Vector3()), d = f.clone().multiplyScalar(i.y).add(new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(i.x)), l = d.length(); if (l > 1) d.divideScalar(l); this.walker.update(run, d, i.run ? PACE.sprint : i.slow ? PACE.walk : PACE.jog, i.hit('jump')); this.near = this.closest(); if (i.hit('use') && this.near) this.getIn(this.near); i.hit('reset') }
+      if (i.hit('view')) { this.view.next() } this.sound.horn(i.down('KeyH') && !!this.car); i.hit('horn'); i.hit('help'); i.hit('jump')
+    }
+    const c = this.car, eye = new THREE.Vector3(), at = new THREE.Vector3(); let tg: Target
+    if (c) { const S = sizeOf(c.kind); eye.set(.37, S.H - .34, (c.kind === 'van' ? .55 : -.12) + .16); eye.applyQuaternion(c.q).add(c.origin(new THREE.Vector3())); at.copy(c.pos).setY(c.pos.y + .95); tg = { at, eye, yaw: c.yaw, q: c.q, speed: c.speed, car: true, size: S.L } } else { const p = this.walker.pos; at.set(p.x, p.y + 1.56, p.z); eye.set(p.x, p.y + 1.68, p.z).addScaledVector(this.view.forward(new THREE.Vector3()), .14); tg = { at, eye, yaw: this.walker.yaw, speed: this.walker.speed, car: false, size: 0 } }
+    this.avatar.root.visible = !(this.view.inside); this.view.update(dt, tg, i)
+    if (this.playing) { this.sound.frame(dt, c ? { rpm: c.rpm, gas: i.y, speed: c.speed, skid: c.skid } : null, c ? Math.abs(c.speed) : this.walker.speed * .4, this.leafy); this.hud(dt) } this.adapt(dt); void w
+  }
+  /** While the menu is up: a slow turn above the Schloss forecourt. */
+  private orbit(dt: number) { void dt; const o = this.s.index.spawn.at, a = this.t * .035 + 1.95, c = this.s.camera, p = this.s.world.pos(o[0] + 6, o[1] + 4, 60.4); c.position.set(p.x + Math.sin(a) * 78, 60.4 + 15, p.z + Math.cos(a) * 78); c.lookAt(p.x - 22, 60.4 + 9, p.z); this.avatar.update(dt, 0) }
+  private closest(): Parked | null { const p = this.walker.pos; let best: Parked | null = null, bd = 1e9; for (const c of this.fleet.around(p.x, p.z, 4.6)) { const S = sizeOf(c.kind), dx = p.x - c.x, dz = p.z - c.z, x = Math.abs(dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw)) - S.W / 2, z = Math.abs(dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)) - S.L / 2, d = Math.hypot(Math.max(0, x), Math.max(0, z)); if (d < 1.35 && d < bd && Math.abs(p.y - c.y) < 1.2) { bd = d; best = c } } return best }
+  private hud(dt: number) {
+    const [e, n] = this.where(), w = this.s.world, sp = this.car ? Math.abs(this.car.speed) : this.walker.speed
+    if (this.car) $('#speed b').textContent = String(Math.round(sp * 3.6)); const pr = $('#prompt'), show = !this.car && this.near && !this.input.touch; if (pr.hidden === !!show) { pr.hidden = !show; pr.innerHTML = '<kbd>E</kbd>Get in' } if (this.input.touch) $('#pads button').textContent = this.car ? 'Get out' : 'Get in'
+    if ((this.hudT -= dt) < 0) { this.hudT = .06; this.atlas.drawMini(sp); if (this.atlas.mark && Math.hypot(this.atlas.mark.e - e, this.atlas.mark.n - n) < 14) { this.note('You are there'); this.atlas.mark = null } }
+    if ((this.streetT -= dt) < 0) {
+      this.streetT = .5; const b = w.blockAt(e, n); let name = '', best = 95; for (const r of b?.roads ?? []) { if (!r.n) continue; const x = (e - b!.e) * 100, y = (n - b!.n) * 100; for (let i = 0; i + 3 < r.p.length; i += 2) { const dx = r.p[i + 2] - r.p[i], dy = r.p[i + 3] - r.p[i + 1], t = Math.max(0, Math.min(1, ((x - r.p[i]) * dx + (y - r.p[i + 1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(r.p[i] + dx * t - x, r.p[i + 1] + dy * t - y) / 100; if (d < best) { best = d; name = r.n } } }
+      $('#street').textContent = name || b?.meta.title || this.s.index.name; $('#block').textContent = b?.id.replaceAll('_', ' ') ?? ''; this.leafy = [SURFACE_CODE.grass, SURFACE_CODE.forest].includes(w.surfaceAt(e, n) as any) ? 1 : .25
+      if (b && b.id !== this.lastBlock) { this.lastBlock = b.id; const el = $('#sheet'), open = b.meta.stage === 'raw', t = document.createElement('b'), q = document.createElement('span'); t.textContent = b.meta.title ?? `Block ${b.id.replaceAll('_', ' ')}`; q.textContent = open ? 'Grown from survey data. Nobody has built this block yet.' : `Built by ${b.meta.by?.join(', ') || 'the community'}`; el.replaceChildren(t, q); el.classList.toggle('open', open); el.classList.add('on'); this.toast = 5 }
+    }
+    if (this.toast > 0 && (this.toast -= dt) <= 0) $('#sheet').classList.remove('on'); if (this.noteT > 0 && (this.noteT -= dt) <= 0) $('#note').classList.remove('on')
+  }
+  /** Gives up pixels before it gives up frames. */
+  private adapt(dt: number) { const r = this.s.renderer, max = Math.min(devicePixelRatio, this.s.q.dpr); this.ft += (dt * 1000 - this.ft) * .04; if ((this.dprT += dt) < 1.6) return; this.dprT = 0; const now = r.getPixelRatio(); let to = now; if (this.ft > 23 && now > .7) to = Math.max(.7, now * .86); else if (this.ft < 17.2 && now < max && this.t > 12 && this.calm++ > 6) { to = Math.min(max, now * 1.1); this.calm = 0 } if (to !== now) { if (to < now) this.calm = -12; r.setPixelRatio(to); this.s.resize() } }
+  private calm = 0
+}

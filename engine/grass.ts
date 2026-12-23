@@ -1,0 +1,48 @@
+// Blades of grass around the camera. The lawn texture carries the distance; these carry the first thirty metres.
+import * as THREE from 'three'
+import { SURFACE_CODE } from '../kit/ground.ts'
+import { noiseAt } from './surface.ts'
+import type { World } from './world.ts'
+
+const CHUNK = 6, FAR = 30, BLADES = 9
+type Chunk = { data: Float32Array; n: number }
+const dice = (a: number, b: number) => { let s = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+
+export class Grass {
+  mesh: THREE.Mesh; private geo = new THREE.InstancedBufferGeometry(); private spot: THREE.InstancedBufferAttribute; private look: THREE.InstancedBufferAttribute; private world: World; private chunks = new Map<string, Chunk>(); private key = ''; private per: number; private cap: number; private dirty = true
+  constructor(world: World, amount: number, time: { value: number }, sun: THREE.Vector3) {
+    this.world = world; this.per = Math.round(9.5 * amount * CHUNK * CHUNK); this.cap = Math.round(((FAR + CHUNK) * 2 / CHUNK) ** 2 * this.per * .82)
+    // one clump: a handful of bent blades, each two quads and a tip
+    const pos: number[] = [], side: number[] = [], idx: number[] = [], q = dice(11, 5); for (let b = 0; b < BLADES; b++) { const a = b * 2.4, r = .012 + .13 * Math.sqrt(q()), x = Math.cos(a) * r, z = Math.sin(a) * r, t = q() * 6.283, lean = .3 + 1.1 * q(), h = .55 + .6 * q(), hue = q(), o = pos.length / 3; for (const [v, w] of [[0, 1], [.5, .78], [1, 0]]) for (const s of w ? [-1, 1] : [0]) { const bend = lean * v * v * .55; pos.push(x + Math.cos(t) * bend * h * .1, v * h, z + Math.sin(t) * bend * h * .1); side.push(-Math.sin(t) * s * w, Math.cos(t) * s * w, v, hue) } idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4) }
+    this.geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); this.geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => +(i % 3 === 1)), 3)); this.geo.setAttribute('blade', new THREE.Float32BufferAttribute(side, 4)); this.geo.setIndex(idx)
+    this.spot = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); this.look = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 2), 2); this.spot.setUsage(THREE.DynamicDrawUsage); this.look.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute('spot', this.spot); this.geo.setAttribute('look', this.look); this.geo.instanceCount = 0
+    const m = new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide }); m.onBeforeCompile = (s: any) => {
+      s.uniforms.time = time; s.uniforms.sunDir = { value: sun }
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 blade, spot; attribute vec2 look; uniform float time; varying vec3 vB, vP;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize( vec3( blade.x * .5, 1.4, blade.y * .5 ) );').replace('#include <begin_vertex>', `
+  float d = distance( spot.xyz, cameraPosition ), keep = 1. - smoothstep( ${(FAR * .45).toFixed(1)}, ${FAR.toFixed(1)}, d + look.y * 9. ), c = cos( spot.w ), sn = sin( spot.w ), wide = .0036 + .00042 * d; vec3 p = position; p.xz += blade.xy * wide; p.xz = mat2( c, sn, - sn, c ) * p.xz; p.y *= look.x * keep;
+  float g = sin( time * 1.6 + spot.x * .35 + spot.z * .27 ) + .5 * sin( time * 3.7 + spot.x * 1.9 ); p.xz += vec2( .5, .32 ) * g * look.x * .16 * blade.z * blade.z; vec3 transformed = spot.xyz + p; if ( keep < .02 ) transformed = vec3( 0., - 1e4, 0. ); vB = vec3( blade.z, blade.w, look.y ); vP = transformed;`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB, vP; uniform vec3 sunDir;').replace('#include <map_fragment>', 'vec3 lo = vec3( .062, .088, .022 ), hi = mix( vec3( .168, .222, .050 ), vec3( .27, .25, .10 ), step( .84, vB.y ) * .8 ); diffuseColor = vec4( mix( lo, hi, pow( vB.x, .8 ) ) * ( .82 + .36 * vB.z ), 1. );')
+        .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= mix( .62, 1.05, vB.x ); reflectedLight.indirectSpecular *= .12; reflectedLight.directSpecular *= .16;')
+    }; m.customProgramCacheKey = () => 'grass'
+    this.mesh = new THREE.Mesh(this.geo, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; world.onChange.add(() => { this.dirty = true })
+  }
+  private grow(cx: number, cy: number): Chunk | null {
+    const w = this.world, o = w.origin, data = new Float32Array(this.per * 6), r = dice(cx, cy); let n = 0
+    if (w.heightAt((cx + .5) * CHUNK, (cy + .5) * CHUNK) === null) return null
+    for (let i = 0; i < this.per; i++) {
+      const e = (cx + r()) * CHUNK, m = (cy + r()) * CHUNK, k = r(), turn = r() * 6.283, s = w.surfaceAt(e, m); if (s !== SURFACE_CODE.grass && s !== SURFACE_CODE.forest && s !== SURFACE_CODE.scrub) continue
+      const wild = s !== SURFACE_CODE.grass; if (s === SURFACE_CODE.forest && k > .35) continue; const h = w.heightAt(e, m); if (h === null) continue
+      const patch = noiseAt(e * .16, m * .16), tall = wild ? .12 + .2 * k : .055 + .045 * k + .03 * Math.max(0, patch - .45); data.set([e - o[0], h - .012, o[1] - m, turn, tall, k], n++ * 6)
+    }
+    return { data, n }
+  }
+  update(eye: THREE.Vector3) {
+    if (!this.per) return; const [e, m] = this.world.map(eye), cx = Math.floor(e / CHUNK), cy = Math.floor(m / CHUNK), key = `${cx} ${cy}`; if (key === this.key && !this.dirty) return; this.key = key; this.dirty = false
+    const R = Math.ceil(FAR / CHUNK), keep = new Set<string>(); let n = 0; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      if (Math.hypot(Math.max(0, Math.abs(x) - .5), Math.max(0, Math.abs(y) - .5)) * CHUNK > FAR) continue; const k = `${cx + x} ${cy + y}`; let c = this.chunks.get(k) ?? null; if (!c) { c = this.grow(cx + x, cy + y); if (!c) { this.dirty = false; continue } this.chunks.set(k, c) } keep.add(k)
+      for (let i = 0; i < c.n && n < this.cap; i++, n++) { const q = i * 6; this.spot.array.set(c.data.subarray(q, q + 4), n * 4); this.look.array.set(c.data.subarray(q + 4, q + 6), n * 2) }
+    }
+    for (const k of this.chunks.keys()) if (!keep.has(k)) this.chunks.delete(k)
+    this.spot.clearUpdateRanges(); this.look.clearUpdateRanges(); this.spot.addUpdateRange(0, n * 4); this.look.addUpdateRange(0, n * 2); this.spot.needsUpdate = this.look.needsUpdate = true; this.geo.instanceCount = n
+  }
+}

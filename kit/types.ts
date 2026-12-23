@@ -1,0 +1,74 @@
+// The two files that describe a block.
+//   survey.json  what the land survey, OpenStreetMap and the city know. Generated, never edited by hand.
+//   recipe.json  what a contributor adds on top. See spec/RECIPE.md.
+import type { Paint } from './mesh.ts'
+
+// ---- survey: whole centimetres from the block's south-west corner; z in centimetres above sea level; bearings in compass degrees
+export type Surface = 'asphalt' | 'concrete' | 'paving' | 'paving-red' | 'sett' | 'gravel' | 'compacted' | 'dirt' | 'grass' | 'grass-paver' | 'wood' | 'metal' | 'sand' | 'tartan' | 'water' | 'forest' | 'scrub' | 'soil' | 'steps'
+export type Role = 'road' | 'lane' | 'walk' | 'path' | 'green' | 'yard' | 'water'
+export type SurveyBuilding = {
+  id: string; parent?: string; name?: string; cls: number; use?: string; rt: number; h: number; z: number
+  t?: Record<string, string>; shops?: [string, number, number][]; foot: number[][]; walls: number[][]; roofs: number[][][]
+}
+export type Survey = {
+  v: number; id: string; e: number; n: number; cover: number
+  terrain: { step: number; size: number; lo: number; z: string }
+  paint: { s: Surface; r: Role; p: number[][]; lvl?: number }[]
+  drops: [number, number, number][]
+  marks: { k: 'dash' | 'solid' | 'zebra' | 'furt' | 'stop'; w: number; p: number[] }[]
+  buildings: SurveyBuilding[]
+  near: { h: number; z: number; foot: number[][] }[]
+  trees: [number, number, number, number, string | 0][]
+  props: [string, number, number, number, (number | string)?][]
+  lines: { k: 'hedge' | 'fence' | 'wall' | 'guard_rail'; h: number; w: number; p: number[] }[]
+  cars: [number, number, number, number][]
+  bridges: { w: number; k: string; s: string; p: number[] }[]
+  roads: { n: string; c: string; p: number[] }[]
+  places: [string, number, number, string][]
+}
+
+// ---- recipe: metres from the block's south-west corner; heights in metres above the ground at that spot
+export type Stage = 'raw' | 'draft' | 'finished'
+export type Compass = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW'
+export type WindowLook = {
+  /** Clear opening in metres. */ w: number; h: number
+  /** Height of the opening's lower edge above that storey's floor. */ sill: number
+  /** Sashes side by side, and a transom that splits off the top part (0–1 of the height, 0 = none). */ sashes: number; transom: number
+  /** Glazing bars inside each sash: [columns, rows]; [1, 1] is plain glass. */ bars: [number, number]
+  /** Frame colour and visible frame width in metres. */ frame: string; fw: number
+  /** How deep the window sits in the wall. */ deep: number
+  /** Rise of the arch over the opening; 0 is a straight top, w/2 a half circle. */ arch: number
+  /** What is behind the glass. */ room: 'home' | 'office' | 'shop' | 'hall' | 'dark'
+}
+export type Look = {
+  wall: Paint; base: Paint | null; baseH: number; trim: Paint
+  /** Storey heights: ground floor, the ones above, and how far the ground floor lies over the street. */ ground: number; storey: number; lift: number
+  /** Forces the number of full storeys; otherwise worked out from the height. */ floors?: number
+  /** Distance between window axes, and how close a window may come to a corner. */ bay: number; edge: number
+  win: WindowLook; winGround?: Partial<WindowLook>; winTop?: Partial<WindowLook>
+  surround: 'none' | 'sill' | 'lintel' | 'frame' | 'arch' | 'keystone'; quoins: boolean; course: 'none' | 'ground' | 'all'
+  cornice: 'none' | 'simple' | 'rich'; pilasters: number
+  roof: Paint; eave: number; verge: number; gutter: string | null; chimneys: number; dormers: 'none' | 'shed' | 'gable' | 'flat'; skylights: number
+  parapet: number; balconies: number; shutters: string | null; blinds: number; bands: boolean
+  door: 'panel' | 'glass' | 'grand' | 'garage' | 'gate' | 'none'; doorPaint: Paint
+  /** Glasshouse: the walls and roof are glazing on a thin frame of this colour. */ glazed?: string
+}
+export type DeepLook = Partial<Omit<Look, 'win'>> & { win?: Partial<WindowLook> }
+export type FacadeRow = Partial<WindowLook> & { /** Lower edge above the ground floor. */ z: number; /** Even spacing … */ n?: number; from?: number; to?: number; /** … or exact window axes in metres from the left corner. */ at?: number[] }
+export type SideLook = DeepLook & { rows?: FacadeRow[]; doors?: { at: number; w?: number; h?: number; kind?: Look['door'] }[] }
+export type BuildingEdit = DeepLook & { style?: string; sides?: Partial<Record<Compass, SideLook>>; shop?: { name: string; side?: Compass }[] }
+export type Sign = { text: string; at: readonly [number, number, number]; bearing: number; w: number; h: number; kind: 'street' | 'number' | 'shop' | 'board' | 'plate'; fg?: string; bg?: string }
+export type Recipe = {
+  title: string; stage: Stage; by?: string[]; about?: string
+  buildings?: Record<string, BuildingEdit>
+  hide?: string[]
+  paint?: { s: Surface; r: Role; p: [number, number][]; holes?: [number, number][][] }[]
+  marks?: { k: 'dash' | 'solid' | 'zebra' | 'furt' | 'stop' | 'bay'; w: number; p: [number, number][] }[]
+  props?: [string, number, number, number, (number | string)?][]
+  removeProps?: [number, number, number][]
+  trees?: { add?: [number, number, number, number, string?][]; remove?: [number, number, number][]; set?: Record<string, string> }
+  lines?: { k: 'hedge' | 'fence' | 'wall' | 'guard_rail' | 'rail'; h: number; w?: number; p: [number, number][] }[]
+  cars?: [number, number, number][]; noCars?: [number, number, number][]
+  signs?: Sign[]
+  landmarks?: { src: string; replaces?: string[] }[]
+}

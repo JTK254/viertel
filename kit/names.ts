@@ -1,0 +1,10 @@
+// Invented shop names. Real brands and logos stay out of the game (see spec/RULES.md).
+import type { Random } from './shapes.ts'
+const FAMILY = ['Brinkhoff', 'Overbeck', 'Terhorst', 'Lütke', 'Averkamp', 'Hövel', 'Nientied', 'Schulze Wierling', 'Wermeling', 'Roters', 'Holtmann', 'Dirksmeyer', 'Eilers', 'Kleine-Vennekate', 'Bockholt', 'Hagemann', 'Tenbrock', 'Uhlenkott', 'Vennemann', 'Westrup']
+const T: Record<string, string[]> = {
+  bakery: ['Backstube %', 'Bäckerei %', 'Kornliebe', 'Brot & Kruste'], cafe: ['Café %', 'Kaffee Linde', 'Café Mokkatasse', 'Röstwerk', 'Tasse & Teller'], coffee: ['Röstwerk', 'Bohne Acht'], restaurant: ['Gasthaus %', 'Zur Alten Linde', 'Trattoria Mirabella', 'Speisekammer', 'Am Kiepenkorb', 'Olivenhain', 'Saigon Garten'],
+  fast_food: ['Pommes Paula', 'Falafel Haus', 'Nudel & Mehr', 'Grill am Eck', 'Curry Acht'], pub: ['Zum Leezenrad', 'Alt-Westfalen', 'Kneipe %', 'Blauer Esel'], bar: ['Nachtfalter', 'Bar Nebenan', 'Kupferbar'], hairdresser: ['Haarwerk', 'Salon %', 'Schnittstelle', 'Friseur %'], beauty: ['Kosmetik %', 'Hautnah'],
+  clothes: ['Modehaus %', 'Stoffwechsel', '% Moden', 'Fadenlauf', 'Hut & Hose'], shoes: ['Schuhhaus %', 'Sohle Sieben'], jewelry: ['Juwelier %', 'Goldschmiede %'], optician: ['Optik %', 'Brillen %'], pharmacy: ['Linden-Apotheke', 'Apotheke am Tor', 'Hirsch-Apotheke'], chemist: ['Drogerie %'], supermarket: ['Frischmarkt %', 'Markt am Platz'], convenience: ['Kiosk am Eck'], kiosk: ['Kiosk am Eck', 'Büdchen'],
+  bicycle: ['Leezen %', 'Radwerk', 'Speichenreich'], books: ['Buchhandlung %', 'Leselust'], bank: ['Münsterländer Bank', 'Stadtbank'], florist: ['Blumen %'], tailor: ['Änderungen %'], gallery: ['Galerie %'], ice_cream: ['Eiscafé Venezia', 'Eis %'], library: ['Bibliothek'], hotel: ['Hotel %', 'Hotel am Wall'], laundry: ['Waschsalon'], copyshop: ['Copy & Print'], alcohol: ['Weinhandlung %'], tea: ['Teekontor'], deli: ['Feinkost %'],
+}
+export const nameFor = (kind: string, r: Random) => r.pick(T[kind] ?? ['%', '% & Sohn', 'Haus %']).replace('%', r.pick(FAMILY))
