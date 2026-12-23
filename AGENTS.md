@@ -42,6 +42,7 @@ Read only what your task needs:
 
 - a block: [spec/BLOCK.md](spec/BLOCK.md), then [spec/RECIPE.md](spec/RECIPE.md)
 - a landmark: [spec/LANDMARK.md](spec/LANDMARK.md)
+- colours, materials and dirt, for both: [spec/SURFACES.md](spec/SURFACES.md)
 - a new square kilometre or a new city: [spec/SURVEY.md](spec/SURVEY.md)
 - kit or engine: [spec/ENGINE.md](spec/ENGINE.md)
 - a review: [spec/REVIEW.md](spec/REVIEW.md)
