@@ -1,0 +1,9 @@
+# Überwasserkirchplatz und Spiegelturm
+
+The church replaces the 33 LoD2 pieces of DENW49AL00009N2e. The origin is at the tower centre, 54.49 m above sea level. The tiled hall runs 4.38° north of east. The survey sets the ridge at 32.07 m and the corner pinnacles at 54.81 m above the datum.
+
+The [NRW orthophoto](https://www.wms.nrw.de/geobasis/wms_nw_dop?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=nw_dop_rgb&STYLES=&CRS=EPSG:25832&BBOX=405250,5757750,405500,5758000&WIDTH=1400&HEIGHT=1400&FORMAT=image/jpeg) and [OSM](https://www.openstreetmap.org/#map=19/51.96351/7.62273) inform the roofs, courtyards, trees and paths. The working site on the south side is shown as an open square. A second survey row of trees overlapped the municipal limes. The municipal row remains.
+
+Wikimedia Commons references include the [tower from Frauenstraße](https://commons.wikimedia.org/wiki/File:Muenster-100725-15958-Überwasserkirche.jpg), [west portal](https://commons.wikimedia.org/wiki/File:Muenster_Ueberwasserkirche_main_portal.jpg), [chapel](https://commons.wikimedia.org/wiki/File:Muenster-100725-16359-Überwasserkirche.jpg), [south elevation](https://commons.wikimedia.org/wiki/File:Münster,_Überwasserkirche,_2011-11_CN-06.jpg), [tracery](https://commons.wikimedia.org/wiki/File:Münster,_Überwasserkirche_--_2025_--_9926.jpg) and [Philosophikum](https://commons.wikimedia.org/wiki/File:Muenster_Philosophikum_Domplatz_23_04.jpg).
+
+Draft. The bell openings, stonework and clock are simplified. The same tracery repeats across the nave. The choir annexes and north side have fewer details. No figures, reliefs or freestanding artworks were modelled. Some storeys, shop widths, window patterns and materials away from the photographed fronts are estimates, as are the planted edges, seating, parking and cobble patterns.
