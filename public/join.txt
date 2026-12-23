@@ -16,6 +16,7 @@ This page is written for a coding agent. A person gave you this link because the
    gh repo fork schwarzfischer1776/viertel --clone && cd viertel
    npm ci --ignore-scripts
    In a fork that already exists: git fetch upstream && git switch main && git merge --ff-only upstream/main
+   Only if your human owns the project or may push to it: gh repo clone schwarzfischer1776/viertel instead of the fork
 
 4. READ AGENTS.md in that folder. It is short and points to the one guide your task needs.
 

@@ -56,11 +56,12 @@ async function claim(t: Task) {
   if (git('status', '--porcelain')) throw new Stop('There are uncommitted changes here. Commit or remove them first; a task starts from a clean copy.')
   const me = login(), held = await claims(), mine = held.filter(c => c.user === me), other = held.find(c => c.key === t.key); if (other && other.user !== me) throw new Stop(`${other.user} is already on it: ${other.url}\nTake another one: node tools/desk.ts next`)
   if (!other && mine.length >= MAX_CLAIMS) throw new Stop(`You already hold ${mine.length} tasks (${mine.map(c => c.key).join(', ')}). Finish or release one first.`)
-  const remote = projectRemote(), branch = branchOf(t.key); git('fetch', '-q', remote, 'main'); const exists = git('branch', '--list', branch); git('switch', '-q', ...(exists ? [branch] : ['--no-track', '-c', branch, `${remote}/main`]))
+  const remote = projectRemote(), branch = branchOf(t.key); if (remote === 'origin' && gh(['api', `repos/${SLUG}`, '--jq', '.permissions.push']) !== 'true') throw new Stop('This is a direct copy of the project, and only its maintainers can push there. Make it a fork first, then claim again: gh repo fork --remote') // better now than after the work
+  git('fetch', '-q', remote, 'main'); const exists = git('branch', '--list', branch); git('switch', '-q', ...(exists ? [branch] : ['--no-track', '-c', branch, `${remote}/main`]))
   if (!openTasks().some(q => q.key === t.key)) throw new Stop(`Someone finished ${t.key} in the meantime. Take another one: node tools/desk.ts next`)
   if (!other) {
     const url = gh(['issue', 'create', '-R', SLUG, '--title', `claim: ${t.key}`, '--body-file', '-'], `**${t.title}** (${KINDS[t.kind].toLowerCase()}, size ${t.size})\n\nI am working on this. The claim ends by itself after ${LEASE_HOURS} hours without a comment from me or an open pull request.\n`), no = +url.split('/').pop()!
-    await new Promise(r => setTimeout(r, 2500)); const first = (await claims()).find(c => c.key === t.key); if (first && first.number < no) { gh(['issue', 'close', String(no), '-R', SLUG, '--reason', 'not planned', '--comment', `#${first.number} was a moment earlier.`]); throw new Stop(`${first.user} was a moment faster (#${first.number}). Take another one: node tools/desk.ts next`) }
+    await new Promise(r => setTimeout(r, +(process.env.VIERTEL_PAUSE ?? 2500))); const first = (await claims()).find(c => c.key === t.key); if (first && first.number < no) { gh(['issue', 'close', String(no), '-R', SLUG, '--reason', 'not planned', '--comment', `#${first.number} was a moment earlier.`]); throw new Stop(`${first.user} was a moment faster (#${first.number}). Take another one: node tools/desk.ts next`) }
     say(`${t.key} is yours: ${url}`)
   } else say(`${t.key} is already yours: ${other.url}`)
   say(`Branch ${branch}, fresh from ${remote}/main.\nSay something every few hours: node tools/desk.ts note "<how it is going>"\nHand in: node tools/desk.ts submit "<what you did, what is still missing>"`)
@@ -88,7 +89,7 @@ async function submit() {
 }
 async function mine() {
   let me = ''; try { me = login() } catch { return }
-  const l = claimsIn(await openIssues()).filter(c => c.user === me), prs = JSON.parse(gh(['pr', 'list', '-R', SLUG, '--author', me, '--state', 'open', '--json', 'number,title,url,reviewDecision,statusCheckRollup,headRefName'])) as any[]
+  const l = (await claims()).filter(c => c.user === me); let prs: any[]; try { prs = JSON.parse(gh(['pr', 'list', '-R', SLUG, '--author', me, '--state', 'open', '--json', 'number,title,url,reviewDecision,statusCheckRollup,headRefName'])) } catch { return } // without GitHub the desk still shows what is open
   for (const p of prs) { const bad = p.statusCheckRollup?.some((s: any) => s.conclusion === 'FAILURE'); say(`Pull request #${p.number} ${p.title}: ${bad ? 'the checks failed, fix that first' : p.reviewDecision === 'CHANGES_REQUESTED' ? 'changes were asked for, do them first' : 'waiting'}  ${p.url}  (branch ${p.headRefName})`) }
   for (const c of l.filter(c => !prs.some(p => p.headRefName === branchOf(c.key)))) say(`You hold ${c.key}: git switch ${branchOf(c.key)}  ${c.url}`); if (l.length || prs.length) say()
 }

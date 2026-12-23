@@ -51,7 +51,7 @@ Everything that appears more than once is a `Part` of its own: a window, a capit
 | `clear` | clear glass you can look through |
 | `signs` | letters and boards |
 
-**Tools**: `kit/shapes.ts` has `box`, `prism`, `lathe` (anything round: columns, domes, vases), `tube` (rails), `sweep` (cornices, any profile along a path, mitred), `Face` (a wall as a sheet of paper). `kit/classical.ts` has windows with stone frames, columns, pilasters, balustrades, iron balconies, reliefs, figures, vases, clocks, dormers. `m.face(ring, paint, holes)` draws any flat polygon with holes. Materials: `node tools/kit.ts materials`.
+**Tools**: `kit/shapes.ts` has `box`, `prism`, `lathe` (anything round: columns, domes, vases), `tube` (rails), `sweep` (cornices, any profile along a path, mitred), `Face` (a wall as a sheet of paper). `kit/classical.ts` has windows with stone frames, columns, pilasters, balustrades, iron balconies, reliefs, figures, vases, clocks, dormers. Two of its functions save the most work: `wall` cuts a whole row of windows and doors into a wall and hangs them in, `mould` runs a profile along any line on a wall, straight or curved: string courses, arches, gable edges. The comment above each function says what it wants. `m.face(ring, paint, holes)` draws any flat polygon with holes. Materials: `node tools/kit.ts materials`.
 
 ## Getting it right
 
