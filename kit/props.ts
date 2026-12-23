@@ -14,6 +14,12 @@ export const PROPS: Record<string, Prop> = {
     for (let i = 0; i < 3; i++) { const f = new Face([-.9, .235 + i * .035, .56 + i * .125], [0, -1, .25]); f.n = [0, -.97, .24]; f.block(m, 0, 0, 1.8, .1, -.03, 0, w) }
     for (const x of [-.62, .62]) { tube(m, [[x, -.22, 0], [x, -.22, .4], [x, .2, .4], [x, .33, .92]], .022, 5, DARK, true); tube(m, [[x, .24, 0], [x, .2, .4]], .022, 5, DARK); tube(m, [[x, -.22, .4], [x, -.24, .62], [x, .22, .64]], .018, 5, DARK) }
   } },
+  /** White slatted garden bench with a wooden planter box at each end. */
+  'bench-white': { hit: [3.1, .75, .85], make: m => {
+    const w: Paint = { mat: 'paint', tint: '#e6e5de' }; for (let i = 0; i < 6; i++) box(m, [0, -.24 + i * .09, .43], 1.9, .068, .03, 0, w, true)
+    for (let i = 0; i < 13; i++) box(m, [-.86 + i * .1433, .3, .5], .055, .025, .44, 0, w); box(m, [0, .3, .92], 1.95, .05, .07, 0, w, true); box(m, [0, .3, .47], 1.95, .04, .05, 0, w, true)
+    for (const s of [-1, 1]) { box(m, [s * .93, -.26, 0], .06, .06, .68, 0, w); box(m, [s * .93, .3, 0], .06, .06, .99, 0, w); box(m, [s * .93, .02, .66], .07, .66, .035, 0, w, true); box(m, [s * .93, .02, .36], .04, .52, .06, 0, w, true); const x = s * 1.32; box(m, [x, 0, .1], .5, .58, .5, 0, w, true); for (const a of [-1, 1]) for (const b of [-1, 1]) box(m, [x + a * .24, b * .28, 0], .06, .06, .68, 0, w); for (let i = 0; i < 5; i++) box(m, [x - .19 + i * .095, -.296, .14], .012, .008, .42, 0, { mat: 'paint', tint: '#b9b8b0' }); box(m, [x, 0, .59], .44, .52, .02, 0, 'soil') }
+  } },
   'bench-flat': { hit: [2, .5, .45], make: m => { for (const x of [-.75, .75]) box(m, [x, 0, 0], .16, .42, .4, 0, CONCRETE); for (let i = 0; i < 4; i++) box(m, [0, -.18 + i * .12, .4], 2, .1, .05, 0, SLAT, true) } },
   bin: { hit: [.45, .45, .95], make: m => { lathe(m, [0, 0, .12], [[.17, 0], [.2, .02], [.215, .55], [.225, .57]], 14, { mat: 'paint', tint: '#3f4a45' }); lathe(m, [0, 0, .69], [[.205, 0], [.205, .16]], 14, DARK, .35, Math.PI * 2 - .9); lathe(m, [0, 0, .85], [[.23, 0], [.23, .03], [.12, .08], [0, .1]], 14, { mat: 'paint', tint: '#3f4a45' }); tube(m, [[0, .2, 0], [0, .2, .95]], .03, 6, DARK, true) } },
   bollard: { hit: [.16, .16, .9], make: m => { lathe(m, [0, 0, 0], [[.058, 0], [.058, .82], [.05, .86], [.03, .88], [0, .885]], 10, { mat: 'paint', tint: '#33393b' }); lathe(m, [0, 0, .68], [[.0605, 0], [.0605, .07]], 10, { mat: 'plain', tint: '#e8e6df' }) } },
@@ -23,6 +29,12 @@ export const PROPS: Record<string, Prop> = {
     tube(m, [[-.28, 0, 3.18], [.28, 0, 3.18]], .014, 5, OLD, true)
     const a = .13, b = .2, z0 = 3.52, z1 = 3.96; for (let i = 0; i < 4; i++) { const s = [[-1, -1], [1, -1], [1, 1], [-1, 1]], p = s[i], q = s[(i + 1) % 4]; tube(m, [[p[0] * a, p[1] * a, z0], [p[0] * b, p[1] * b, z1]], .013, 4, OLD); m.face([[p[0] * a * .94, p[1] * a * .94, z0], [q[0] * a * .94, q[1] * a * .94, z0], [q[0] * b * .94, q[1] * b * .94, z1], [p[0] * b * .94, p[1] * b * .94, z1]], { mat: 'glow', tint: '#b9b3a0', k: .55 }) }
     lathe(m, [0, 0, z1], [[.3, -.015], [.3, .015], [.13, .19], [.07, .22], [.07, .28], [.03, .32], [0, .36]], 4, OLD, Math.PI / 4, Math.PI * 2.25)
+  } },
+  /** Tall cast-iron candelabra with five lanterns, as on the forecourt of the palace. */
+  'lamp-crown': { hit: [.5, .5, 6], make: m => {
+    lathe(m, [0, 0, 0], [[.34, 0], [.34, .14], [.27, .2], [.25, .3], [.2, .36], [.19, .95], [.23, 1.02], [.2, 1.1], [.12, 1.2], [.1, 1.32], [.13, 1.38], [.1, 1.46], [.085, 1.8], [.06, 4.5], [.09, 4.56], [.1, 4.66], [.06, 4.74], [.05, 5.35]], 12, OLD); for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.2832; box(m, [Math.cos(a) * .2, Math.sin(a) * .2, .4], .05, .05, .5, a, OLD) }
+    const lantern = (x: number, y: number, z: number) => { lathe(m, [x, y, z], [[.03, -.1], [.09, 0], [.1, .03]], 8, OLD); lathe(m, [x, y, z + .03], [[.09, 0], [.155, .36]], 6, { mat: 'glow', tint: '#d8d3c4', k: .7 }); for (let k = 0; k < 6; k++) { const a = (k / 6) * 6.2832; tube(m, [[x + Math.cos(a) * .095, y + Math.sin(a) * .095, z + .03], [x + Math.cos(a) * .162, y + Math.sin(a) * .162, z + .4]], .009, 4, OLD) } lathe(m, [x, y, z + .39], [[.2, -.01], [.2, .015], [.1, .14], [.06, .16], [.06, .21], [.02, .25], [0, .31]], 6, OLD) }
+    lantern(0, 0, 5.42); for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + (k * Math.PI) / 2, c = Math.cos(a), s = Math.sin(a), P = (r: number, z: number): V3 => [c * r, s * r, z]; tube(m, [P(.05, 4.15), P(.24, 4.12), P(.44, 4.22), P(.58, 4.42), P(.6, 4.62)], .02, 6, OLD); tube(m, [P(.06, 4.5), P(.2, 4.46), P(.3, 4.36), P(.26, 4.26), P(.18, 4.28)], .013, 5, OLD); lantern(c * .6, s * .6, 4.72) }
   } },
   /** Park light: slim post with a frosted drum. */
   'lamp-park': { hit: [.25, .25, 4], make: m => { lathe(m, [0, 0, 0], [[.075, 0], [.075, .9], [.05, .95], [.045, 3.7]], 9, { mat: 'paint', tint: '#4a5053' }); lathe(m, [0, 0, 3.7], [[.09, 0], [.11, .02], [.13, .38]], 14, { mat: 'glow', tint: '#c9c6ba', k: .6 }); lathe(m, [0, 0, 4.08], [[.26, 0], [.27, .02], [.2, .06], [0, .09]], 16, { mat: 'paint', tint: '#4a5053' }) } },

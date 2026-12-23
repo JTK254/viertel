@@ -51,16 +51,16 @@ export function prism(m: Mesh, ring: readonly V2[], z0: number, z1: number, p?: 
   if (lid !== false) m.face(ring.map(q => [q[0], q[1], z1] as V3), p ? lid : undefined)
 }
 
-/** Turned solid: `profile` lists [radius, height] from bottom to top. Lamp posts, vases, domes, columns. */
+/** Turned solid: `profile` lists [radius, height] from bottom to top. Lamp posts, vases, domes, columns. Gentle bends are smooth, sharp ones stay edges. */
 export function lathe(m: Mesh, at: V3, profile: readonly V2[], sides = 12, p?: Paint, from = 0, to = Math.PI * 2) {
   if (p) m.paint(p)
-  const full = Math.abs(to - from - Math.PI * 2) < 1e-6
+  const full = Math.abs(to - from - Math.PI * 2) < 1e-6, slope = (i: number): V2 | null => { if (i < 0 || i + 1 >= profile.length) return null; const [a, b] = [profile[i], profile[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return l < 1e-6 ? null : [(b[1] - a[1]) / l, -(b[0] - a[0]) / l] }, blend = (a: V2, b: V2 | null): V2 => { if (!b || a[0] * b[0] + a[1] * b[1] < .72) return a; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y); return [x / l, y / l] }
   for (let i = 0; i + 1 < profile.length; i++) { // a sheet per segment keeps profile edges crisp
     const [r0, z0] = profile[i], [r1, z1] = profile[i + 1], l = Math.hypot(r1 - r0, z1 - z0); if (l < 1e-6) continue
-    const nr = (z1 - z0) / l, nz = -(r1 - r0) / l, rm = Math.max(r0, r1), v0 = profile.slice(0, i).reduce((s, q, k) => s + Math.hypot(profile[k + 1][0] - q[0], profile[k + 1][1] - q[1]), 0)
+    const me = slope(i)!, N = [blend(me, slope(i - 1)), blend(me, slope(i + 1))], rm = Math.max(r0, r1), v0 = profile.slice(0, i).reduce((s, q, k) => s + Math.hypot(profile[k + 1][0] - q[0], profile[k + 1][1] - q[1]), 0)
     m.sheet(2, sides + 1, (r, c) => {
       const a = from + (to - from) * (full && c === sides ? 0 : c / sides), R = r ? r1 : r0, x = Math.cos(a), y = Math.sin(a)
-      return { p: [at[0] + x * R, at[1] + y * R, at[2] + (r ? z1 : z0)], n: [x * nr, y * nr, nz], u: (c / sides) * (to - from) * rm, v: v0 + (r ? l : 0) }
+      return { p: [at[0] + x * R, at[1] + y * R, at[2] + (r ? z1 : z0)], n: [x * N[r][0], y * N[r][0], N[r][1]], u: (c / sides) * (to - from) * rm, v: v0 + (r ? l : 0) }
     })
   }
 }

@@ -69,6 +69,13 @@ const GEN: Record<string, () => Maps> = {
     const g = fbm(u, v, 48, 6), c = (.72 + id * .5) * (.84 + g * .3), dirt = .5
     return { c: [(c * j + dirt * (1 - j)) * (1 + (id - .5) * .12), c * j + dirt * 1.5 * (1 - j), c * j + dirt * 1.7 * (1 - j)], h: j * .004 + g * .001 + (fx - .5) * (id - .5) * .003, r: .74 + g * .16, ao: .5 + .5 * j }
   }),
+  // dressed sandstone: courses of 45 cm, blocks of 60 to 120 cm, joints of 4 mm
+  dressed: () => draw((u, v) => {
+    const row = Math.floor(v * 6), fy = v * 6 - row, cuts = [0, .24 + hash(row, 1, 5) * .16, .58 + hash(row, 2, 5) * .16], uu = (u + hash(row, 3, 5)) % 1; let col = 2; for (let i = 0; i < 3; i++) if (uu >= cuts[i]) col = i
+    const a = cuts[col], b = col < 2 ? cuts[col + 1] : 1, id = hash(row, col, 17), d = Math.min(uu - a, b - uu, fy / 6, (1 - fy) / 6) * 2.7, j = smooth(.001, .006, d), bev = smooth(0, .03, d)
+    const g = fbm(u, v, 40, 3), vein = fbm(u + id, v * 3, 7, 12), run = fbm(u * 1, v * .2, 18, 15), pit = hash(Math.floor(u * N / 2), Math.floor(v * N / 2), 8) > .985 ? .84 : 1, c = (.84 + id * .22) * (.86 + g * .22) * (.9 + vein * .18) * (run > .56 ? .93 : 1) * pit * (.62 + .38 * j)
+    return { c: [c * (1.01 + (id - .5) * .05), c, c * (.99 - (id - .5) * .09)], h: j * .003 + bev * .0015 + g * .0016 + vein * .0008, r: .84 + g * .12, ao: .62 + .38 * j }
+  }),
   // nothing but an even surface; the tint does the work
   smooth: () => draw(() => ({ c: [1, 1, 1], h: 0, r: 1, ao: 1 })),
   // clipped hedge: a few thousand small leaves, the uppermost wins

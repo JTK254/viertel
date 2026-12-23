@@ -5,6 +5,7 @@ import { building, type Out, type Site } from './building.ts'
 import { Panes, type PackedPanes } from './glass.ts'
 import { Mesh, type Packed } from './mesh.ts'
 import { furnish } from './furnish.ts'
+import { place, type Part } from './landmark.ts'
 import type { Recipe, Sign, Survey } from './types.ts'
 
 export type Instances = { trees: number[]; cars: number[]; bikes: number[]; plants: number[] }
@@ -39,11 +40,13 @@ function streets(s: Survey) {
 
 export function siteOf(s: Survey, t: Terrain, hide: Set<string>): Site { return { ground: (x, y) => t.at(x, y) + .06, taken: occupancy(s, hide), street: streets(s), dense: s.cover > .3 } }
 
-export function assemble(s: Survey, r: Recipe | undefined, fine: boolean): BlockOut {
+/** `parts` are the finished landmarks of the block, already placed in block metres. */
+export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts: Part[] = []): BlockOut {
   const t0 = performance.now(), hide = new Set([...(r?.hide ?? []), ...(r?.landmarks ?? []).flatMap(l => l.replaces ?? [])]), t = terrainOf(s), m = new Mesh(), over = new Mesh(), hit = new Mesh(), clear = new Mesh(), panes = new Panes(), signs: Sign[] = [...(r?.signs ?? [])]
   const g = buildGround(s, r, t, m, over, fine), site = siteOf(s, t, hide); site.ground = g.z
   const out: Out = { fine, m, panes, clear, hit, signs, plants: [] }
   for (const b of s.buildings) if (!hide.has(b.id)) try { building(b, r?.buildings?.[b.id], site, out) } catch (e) { throw new Error(`block ${s.id}, building ${b.id}: ${(e as Error).message}`) }
+  for (const p of parts) place(p, out)
   const inst = furnish(s, r, g, site, out, over); inst.plants.push(...out.plants.flat())
   let collider: BlockOut['collider'] = null
   if (fine) { // everything solid in one compact mesh, in renderer axes

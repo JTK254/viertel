@@ -30,7 +30,7 @@ export const MATERIALS = {
   metal:          { size: 2.0, tint: '#6d7278', src: 'green_metal_rust', metal: .75, rough: .75, bump: .4 },
   paint:          { size: 2.0, tint: '#3d4a44', src: 'green_metal_rust', rough: .8, bump: .5 },
   'roof-tile':    { size: 1.76, tint: '#8c4d3a', gen: 'pantile', bump: 1.1 },
-  'roof-slate':   { size: 2.4, tint: '#4b5058', src: 'grey_roof_tiles_02' },
+  'roof-slate':   { size: 2.4, tint: '#4b5058', src: 'grey_roof_tiles_02', rough: 1.35 },
   'roof-shingle': { size: 3.0, tint: '#5b5a55', src: 'roof_slates_02' },
   'roof-flat':    { size: 3.0, tint: '#7f7b74', src: 'gravel_concrete' },
   copper:         { size: 2.0, tint: '#7fa893', gen: 'seam', rough: .9 },
@@ -41,6 +41,8 @@ export const MATERIALS = {
   foliage:        { size: 1.2, tint: '#4a6430', gen: 'leaves' },
   /** Glossy car and bicycle paint. Instances may replace its tint with their own colour. */
   lacquer:        { size: 1.0, tint: '#ffffff', gen: 'smooth', rough: .3 },
+  /** Smooth sandstone blocks with fine joints: churches, palaces, town halls. */
+  dressed:        { size: 2.7, tint: '#c6b087', gen: 'dressed' },
   /** Gives off light: lamp heads, traffic lights, headlights. */
   glow:           { size: 1.0, tint: '#fff3d6', gen: 'smooth' },
 } as const satisfies Record<string, MatDef>

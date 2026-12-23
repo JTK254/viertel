@@ -35,8 +35,10 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
     if (fine && kind === 'bus-stop') { const c = Math.cos(turn), n = Math.sin(turn), q = (u: number, v: number, h: number): V3 => [x + u * c - v * n, y + u * n + v * c, z + h]; clear.face([q(-1.8, 1.05, .25), q(1.8, 1.05, .25), q(1.8, 1.05, 2.3), q(-1.8, 1.05, 2.3)], 'plain'); clear.face([q(-1.85, .1, .25), q(-1.85, 1.02, .25), q(-1.85, 1.02, 2.3), q(-1.85, .1, 2.3)], 'plain'); solid(q(0, 1.05, 0), 3.7, .1, 2.4, turn) }
   }
 
+  if (fine) streetSigns(s, g, site, out)
+
   // ---- hedges, walls, fences
-  const lines = [...s.lines.map(l => ({ k: l.k as string, h: l.h / 100, w: l.w / 100, p: cmPath(l.p) })), ...(r?.lines ?? []).map(l => ({ k: l.k as string, h: l.h, w: l.w ?? .3, p: l.p as P2[] }))]
+  const lines = [...s.lines.map(l => { const o = { k: l.k as string, h: l.h / 100, w: l.w / 100, look: undefined as string | undefined, p: cmPath(l.p) }; for (const e of r?.lineEdits ?? []) if ((!e.k || e.k === l.k) && steps(o.p, 1).some(q => Math.hypot(q[0] - e.at[0], q[1] - e.at[1]) < e.r)) { o.h = e.h ?? o.h; o.w = e.w ?? o.w; o.look = e.look ?? o.look } return o }).filter(l => l.h > 0), ...(r?.lines ?? []).map(l => ({ k: l.k as string, h: l.h, w: l.w ?? .3, look: l.look as string | undefined, p: l.p as P2[] }))]
   for (const l of lines) {
     if (l.p.length < 2) continue
     const path = steps(l.p, l.k === 'hedge' ? 1.1 : 2.5), z = path.map(q => g.z(q[0], q[1])), closed = Math.hypot(path[0][0] - path[path.length - 1][0], path[0][1] - path[path.length - 1][1]) < .05, off = mitres(path, false)
@@ -47,7 +49,7 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
       m.sheet(prof.length, path.length, (k, i) => { const q = path[i], o = off[i], d = prof[k][0] + j[i][k], up = k > 2 && k < 6 ? .9 : k === 2 || k === 6 ? .5 : .05, side = Math.sign(prof[k][0]) * Math.sqrt(1 - up * up); return { p: [q[0] + o[0] * d, q[1] + o[1] * d, z[i] + prof[k][1] + j[i][k] * .8], n: [o[0] * side, o[1] * side, up], u: i * 1.1, v: k * l.h * .3 } })
       if (!closed) for (const e of [0, path.length - 1]) { const ring = prof.map((q, k): V3 => [path[e][0] + off[e][0] * (q[0] + j[e][k]), path[e][1] + off[e][1] * (q[0] + j[e][k]), z[e] + q[1] + j[e][k] * .8]); m.face(e ? ring : ring.reverse()) }
     } else if (l.k === 'wall') {
-      const w = Math.max(.24, l.w) / 2, p3 = path.map((q, i): V3 => [q[0], q[1], z[i]]), mat: Paint = rnd.chance(.6) ? { mat: 'brick', tint: '#7a4538' } : { mat: 'ashlar', tint: '#b9ab8e' }
+      const w = Math.max(.24, l.w) / 2, p3 = path.map((q, i): V3 => [q[0], q[1], z[i]]), any = rnd.chance(.6), mat: Paint = l.look === 'brick' || (!l.look && any) ? { mat: 'brick', tint: '#7a4538' } : { mat: 'ashlar', tint: '#b9ab8e' }
       sweep(m, p3, [[w, -.3], [w, l.h], [-w, l.h], [-w, -.3]], 0, mat, false); if (fine) sweep(m, p3, [[w + .05, l.h], [w + .05, l.h + .07], [-w - .05, l.h + .07], [-w - .05, l.h]], 0, { mat: 'stone', tint: '#aaa08c' }, false)
     } else if (l.k === 'guard_rail') {
       const p3 = path.map((q, i): V3 => [q[0], q[1], z[i]]); sweep(m, p3, [[.04, .45], [.09, .52], [.03, .6], [.09, .68], [.04, .75], [.02, .75], [.02, .45]], 0, { mat: 'metal', tint: '#a3a8a9' }); if (fine) for (const [i, q] of path.entries()) if (i % 2 === 0) box(m, [q[0], q[1], z[i]], .1, .06, .7, 0, { mat: 'metal', tint: '#8d9293' })
@@ -80,6 +82,23 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
   for (const [x, y, b] of r?.cars ?? []) park(x, y, b, Math.floor(rnd() * 65536))
   for (const [x, y, b, seed] of s.cars) if (away(r?.noCars, x / 100, y / 100)) park(x / 100, y / 100, b, seed)
   return inst
+}
+
+/** A post with the names of both streets where two named streets meet, on the first free bit of pavement beside the junction. */
+function streetSigns(s: Survey, g: Ground, site: Site, { m, signs }: Out) {
+  const roads = s.roads.filter(r => r.n && !/footway|path|cycleway|steps|track/.test(r.c)).map(r => ({ n: r.n, p: cmPath(r.p) })), done: [string, number, number][] = []
+  for (const a of roads) for (const [e, f] of [[0, 1], [a.p.length - 1, a.p.length - 2]]) {
+    const q = a.p[e], q2 = a.p[f]; if (!q2 || q[0] < 4 || q[1] < 4 || q[0] > 246 || q[1] > 246) continue
+    for (const b of roads) {
+      if (b.n === a.n) continue; let dir: P2 | null = null
+      for (let i = 1; i < b.p.length && !dir; i++) { const u = b.p[i - 1], v = b.p[i], dx = v[0] - u[0], dy = v[1] - u[1], L = Math.hypot(dx, dy) || 1, t = Math.max(0, Math.min(1, ((q[0] - u[0]) * dx + (q[1] - u[1]) * dy) / L / L)); if (Math.hypot(u[0] + dx * t - q[0], u[1] + dy * t - q[1]) < 1.2) dir = [dx / L, dy / L] }
+      const key = [a.n, b.n].sort().join('|'); if (!dir || done.some(d => d[0] === key && Math.hypot(d[1] - q[0], d[2] - q[1]) < 45)) continue
+      const l = Math.hypot(q2[0] - q[0], q2[1] - q[1]) || 1, da: P2 = [(q2[0] - q[0]) / l, (q2[1] - q[1]) / l]; let at: P2 | null = null
+      for (let r = 4; r < 13 && !at; r += .75) for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) { const X = q[0] + (da[0] * x + dir[0] * y) * r * .8, Y = q[1] + (da[1] * x + dir[1] * y) * r * .8, c = g.codeAt(X, Y); if (X > 1 && Y > 1 && X < 249 && Y < 249 && c !== SURFACE_CODE.asphalt && c !== SURFACE_CODE.water && !site.taken(X, Y, g.z(X, Y) + 1.5)) { at = [X, Y]; break } }
+      if (!at) continue; done.push([key, q[0], q[1]]); const z = g.z(at[0], at[1]); m.solid = false; tube(m, [[at[0], at[1], z], [at[0], at[1], z + 2.95]], .03, 7, { mat: 'metal', tint: '#8d9395' }, true)
+      for (const [name, d, h] of [[a.n, da, 2.72], [b.n, dir, 2.47]] as const) { const w = Math.max(.6, .16 + name.length * .098), bearing = (Math.atan2(d[1], -d[0]) * 180) / Math.PI, X = at[0] + d[0] * (w / 2 + .04), Y = at[1] + d[1] * (w / 2 + .04); box(m, [X, Y, z + h - .11], w + .02, .012, .22, Math.atan2(d[1], d[0]), { mat: 'metal', tint: '#c9ccca' }, true); for (const k of [0, 180]) { const t = ((bearing + k) * Math.PI) / 180; signs.push({ text: name, at: [X + Math.sin(t) * .009, Y + Math.cos(t) * .009, z + h], bearing: bearing + k, w, h: .2, kind: 'street' }) } }
+    }
+  }
 }
 
 /** Post-and-bar fence following the ground. `gap` is the distance between uprights. */

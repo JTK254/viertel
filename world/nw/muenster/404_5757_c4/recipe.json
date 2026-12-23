@@ -1,0 +1,45 @@
+{
+ "title": "Schloss",
+ "stage": "finished",
+ "by": [
+  "schwarzfischer1776"
+ ],
+ "about": "The prince-bishop's palace of 1787, today the main building of the University of Münster, with its court and the front of the palace garden.",
+ "landmarks": [
+  {
+   "src": "schloss",
+   "replaces": [
+    "DENW49AL00009MyN"
+   ]
+  }
+ ],
+ "lineEdits": [
+  {
+   "at": [
+    75,
+    122
+   ],
+   "r": 45,
+   "k": "hedge",
+   "h": 0.7,
+   "w": 0.6
+  }
+ ],
+ "cars": [
+  [
+   236.5,
+   170.2,
+   184
+  ],
+  [
+   240.6,
+   170.4,
+   3
+  ],
+  [
+   231.5,
+   121.5,
+   94
+  ]
+ ]
+}

@@ -24,7 +24,8 @@ const SIDES: Compass[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const v3 = (r: number[]): V3[] => { const o: V3[] = []; for (let i = 0; i < r.length; i += 3) { const p: V3 = [r[i] / 100, r[i + 1] / 100, r[i + 2] / 100], q = o[o.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > .015) o.push(p) } if (o.length > 1 && Math.hypot(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1], o[0][2] - o[o.length - 1][2]) < .015) o.pop(); return o }
 /** Keeps the part of an outline above (or below) a level line. */
 const cut = (p: V2[], v: number, above: boolean): V2[] => { const o: V2[] = [], ok = (q: V2) => above ? q[1] >= v - 1e-6 : q[1] <= v + 1e-6; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; if (ok(a)) o.push(a); if (ok(a) !== ok(b)) { const t = (v - a[1]) / (b[1] - a[1]); o.push([a[0] + (b[0] - a[0]) * t, v]) } } return o }
-const opening = (u0: number, v0: number, u1: number, v1: number, rise: number): V2[] => {
+/** Outline of an opening, straight or with a segmental arch rising `rise` metres. */
+export const opening = (u0: number, v0: number, u1: number, v1: number, rise: number): V2[] => {
   if (rise < .02) return [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]
   const w = (u1 - u0) / 2, a = Math.min(rise, w), R = (w * w + a * a) / (2 * a), c = (u0 + u1) / 2, half = Math.asin(Math.min(1, w / R)), n = a > w * .6 ? 10 : 6, o: V2[] = [[u0, v0], [u1, v0]]
   for (let i = 0; i <= n; i++) { const t = half - (2 * half * i) / n; o.push([c + Math.sin(t) * R, v1 - R + Math.cos(t) * R]) }

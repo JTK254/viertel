@@ -19,6 +19,15 @@ export class Panes {
     }
     this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); this.count++
   }
+  /** Copies the windows of another set, moved and turned like Mesh.append. */
+  append(o: Panes, at: V3, turn: number) {
+    const f = this.pos.length / 3, c = Math.cos(turn), s = Math.sin(turn)
+    for (let i = 0; i < o.pos.length; i += 3) this.pos.push(at[0] + o.pos[i] * c - o.pos[i + 1] * s, at[1] + o.pos[i] * s + o.pos[i + 1] * c, at[2] + o.pos[i + 2])
+    for (let i = 0; i < o.nor.length; i += 4) this.nor.push(Math.round(o.nor[i] * c - o.nor[i + 1] * s), Math.round(o.nor[i] * s + o.nor[i + 1] * c), o.nor[i + 2], 0)
+    for (const k of ['uv', 'dim', 'frame'] as const) for (const v of o[k]) this[k].push(v)
+    for (let i = 0; i < o.spec.length; i += 4) { const e = f * 7 + (i >> 4) * 13; this.spec.push(o.spec[i], o.spec[i + 1], o.spec[i + 2], (o.spec[i + 3] + e) & 255) } // every copy gets its own curtains and room
+    for (const v of o.idx) this.idx.push(f + v); this.count += o.count
+  }
   pack() {
     const n = this.pos.length / 3, pos = new Float32Array(n * 3), nor = new Int8Array(n * 4)
     for (let i = 0; i < n; i++) { pos[i * 3] = this.pos[i * 3]; pos[i * 3 + 1] = this.pos[i * 3 + 2]; pos[i * 3 + 2] = -this.pos[i * 3 + 1]; nor[i * 4] = this.nor[i * 4]; nor[i * 4 + 1] = this.nor[i * 4 + 2]; nor[i * 4 + 2] = -this.nor[i * 4 + 1] }

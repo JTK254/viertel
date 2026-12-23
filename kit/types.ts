@@ -57,18 +57,24 @@ export type DeepLook = Partial<Omit<Look, 'win'>> & { win?: Partial<WindowLook> 
 export type FacadeRow = Partial<WindowLook> & { /** Lower edge above the ground floor. */ z: number; /** Even spacing … */ n?: number; from?: number; to?: number; /** … or exact window axes in metres from the left corner. */ at?: number[] }
 export type SideLook = DeepLook & { rows?: FacadeRow[]; doors?: { at: number; w?: number; h?: number; kind?: Look['door'] }[] }
 export type BuildingEdit = DeepLook & { style?: string; sides?: Partial<Record<Compass, SideLook>>; shop?: { name: string; side?: Compass }[] }
-export type Sign = { text: string; at: readonly [number, number, number]; bearing: number; w: number; h: number; kind: 'street' | 'number' | 'shop' | 'board' | 'plate'; fg?: string; bg?: string }
+export type Sign = { text: string; at: readonly [number, number, number]; bearing: number; w: number; h: number; kind: 'street' | 'number' | 'shop' | 'board' | 'plate' | /** letters straight on the wall */ 'letters'; fg?: string; bg?: string }
 export type Recipe = {
   title: string; stage: Stage; by?: string[]; about?: string
   buildings?: Record<string, BuildingEdit>
   hide?: string[]
-  paint?: { s: Surface; r: Role; p: [number, number][]; holes?: [number, number][][] }[]
+  /** New surfaces, painted over the survey in this order. */
+  paint?: { s: Surface; r: Role; p: [number, number][]; holes?: [number, number][][]; /** Lie below everything surveyed: fills the gaps the map leaves. */ under?: boolean }[]
+  /** The surveyed area under this point is really made of something else. */
+  repaint?: [number, number, Surface][]
   marks?: { k: 'dash' | 'solid' | 'zebra' | 'furt' | 'stop' | 'bay'; w: number; p: [number, number][] }[]
   props?: [string, number, number, number, (number | string)?][]
   removeProps?: [number, number, number][]
   trees?: { add?: [number, number, number, number, string?][]; remove?: [number, number, number][]; set?: Record<string, string> }
-  lines?: { k: 'hedge' | 'fence' | 'wall' | 'guard_rail' | 'rail'; h: number; w?: number; p: [number, number][] }[]
+  lines?: { k: 'hedge' | 'fence' | 'wall' | 'guard_rail' | 'rail'; h: number; w?: number; look?: 'brick' | 'stone'; p: [number, number][] }[]
+  /** Changes surveyed hedges, walls and fences that pass within `r` metres of `at`; h 0 removes them. */
+  lineEdits?: { at: [number, number]; r: number; k?: string; h?: number; w?: number; look?: 'brick' | 'stone' }[]
   cars?: [number, number, number][]; noCars?: [number, number, number][]
   signs?: Sign[]
+  /** Hand-modelled buildings: a file in this block's landmarks folder, and the surveyed buildings it stands in for. */
   landmarks?: { src: string; replaces?: string[] }[]
 }

@@ -19,7 +19,7 @@ export function terrainOf(s: Survey): Terrain {
 /** How each surveyed surface is drawn. `hug` lays the pattern along the area's own edges instead of north–south. */
 const LOOKS: Record<Surface, { p: Paint; hug?: boolean }> = {
   asphalt: { p: 'asphalt' }, concrete: { p: { mat: 'concrete', tint: '#9c9a92' } }, paving: { p: 'paving', hug: true }, 'paving-red': { p: 'paving-red', hug: true },
-  sett: { p: 'sett-small', hug: true }, gravel: { p: 'gravel' }, compacted: { p: 'compacted' }, dirt: { p: { mat: 'compacted', tint: '#8a7558' } }, grass: { p: 'grass' },
+  sett: { p: { mat: 'sett-small', tint: '#676159' }, hug: true }, gravel: { p: 'gravel' }, compacted: { p: 'compacted' }, dirt: { p: { mat: 'compacted', tint: '#8a7558' } }, grass: { p: 'grass' },
   'grass-paver': { p: { mat: 'sett', tint: '#7d8a5a' } }, wood: { p: 'wood', hug: true }, metal: { p: 'metal' }, sand: { p: { mat: 'compacted', tint: '#c9b78f' } }, tartan: { p: { mat: 'asphalt', tint: '#a4503a' } },
   water: { p: { mat: 'soil', tint: '#3f3a28' } }, forest: { p: 'forest' }, scrub: { p: { mat: 'forest', tint: '#5d5a30' } }, soil: { p: 'soil' }, steps: { p: { mat: 'stone', tint: '#a9a294' }, hug: true },
 }
@@ -84,9 +84,10 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
   }
   const dense = s.cover > .28
   areas.push({ s: dense ? 'paving' : 'grass', r: 'yard', rings: [[0, 0, SIZE, 0, SIZE, SIZE, 0, SIZE]], box: [0, 0, SIZE, SIZE], dir: 0 })
-  for (const p of s.paint) push(p.s, p.r, p.p, p.lvl)
-  const cm = (p: [number, number][]) => p.flatMap(q => [Math.round(Math.max(0, Math.min(250, q[0])) * 100), Math.round(Math.max(0, Math.min(250, q[1])) * 100)])
-  for (const p of r?.paint ?? []) push(p.s, p.r, [p.p, ...(p.holes ?? [])].map(cm))
+  const cm = (p: [number, number][]) => p.flatMap(q => [Math.round(Math.max(0, Math.min(250, q[0])) * 100), Math.round(Math.max(0, Math.min(250, q[1])) * 100)]), added = (under: boolean) => { for (const p of r?.paint ?? []) if (!!p.under === under) push(p.s, p.r, [p.p, ...(p.holes ?? [])].map(cm)) }
+  added(true); for (const p of s.paint) push(p.s, p.r, p.p, p.lvl)
+  for (const [x, y, sf] of r?.repaint ?? []) for (let a = areas.length - 1; a >= 0; a--) if (inRings(x * 100, y * 100, areas[a].rings)) { areas[a].s = sf; areas[a].dir = LOOKS[sf].hug ? direction(areas[a].rings) : 0; break }
+  added(false)
 
   // which areas matter where: 5 m cells list candidates from the top down and stop at the first that covers the cell
   const C = 500, N = SIZE / C, pick: number[][] = Array.from({ length: N * N }, () => []), done = new Uint8Array(N * N)

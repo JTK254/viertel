@@ -22,7 +22,7 @@ vLuv = luv; vTone = tone; vLeaf = leafTint.rgb; vWn2 = normalize( mat3( instance
 varying vec2 vLuv; varying vec4 vTone; varying vec3 vLeaf, vWn2, vWp2, vWp3; uniform sampler2D atlas; uniform vec3 sunDir;\nvec3 LEAF( vec3 c ) { c = pow( c, vec3( 2.2 ) ); return mix( vec3( dot( c, vec3( .3, .6, .1 ) ) ), c, .52 ) * vec3( 5.7, 5.6, 4.6 ); }`)
     if (depth) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', 'if ( texture2D( atlas, vLuv ).a < .42 ) discard;')
     else s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
-  vec4 tx = texture2D( atlas, vLuv ); vec2 du = fwidth( vLuv ) * 2048.; float lod = log2( max( max( du.x, du.y ), 1. ) ), edge = abs( dot( normalize( cross( dFdx( vWp3 ), dFdy( vWp3 ) ) ), normalize( vWp3 - cameraPosition ) ) ); if ( tx.a < mix( .98, .5 - .045 * lod, smoothstep( .06, .34, edge ) ) ) discard; // cards seen edge-on fade out
+  vec4 tx = texture2D( atlas, vLuv ); vec2 du = fwidth( vLuv ) * 2048.; float lod = log2( max( max( du.x, du.y ), 1. ) ), edge = abs( dot( normalize( cross( dFdx( vWp3 ), dFdy( vWp3 ) ) ), normalize( vWp3 - cameraPosition ) ) ); if ( tx.a < mix( .98, .5 - .045 * lod, smoothstep( .14, .5, edge ) ) ) discard; // cards seen edge-on fade out
   diffuseColor = vec4( LEAF( tx.rgb ) * .5 * vLeaf * mix( vec3( .9, 1., .8 ), vec3( 1.18, 1.03, .85 ), vTone.y ), 1. );`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;')
       .replace('#include <aomap_fragment>', `float occ = mix( .42, 1.12, vTone.x ); reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ * .35; reflectedLight.directDiffuse *= mix( .6, 1., vTone.x ); reflectedLight.directSpecular *= .35;
@@ -47,7 +47,7 @@ function cardMaterial(albedo: THREE.Texture, normals: THREE.Texture, sun: THREE.
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0., 1., 0. );')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLuv; varying vec3 vLeaf, vX, vZ; uniform sampler2D pic, picN;')
     if (depth) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', 'if ( texture2D( pic, vLuv ).a < .4 ) discard;')
-    else s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 tx = texture2D( pic, vLuv ), tn = texture2D( picN, vLuv ); if ( tx.a < .4 ) discard; diffuseColor = vec4( tx.rgb / max( tx.a, .3 ) * mix( vec3( 1. ), vLeaf * .5, clamp( tn.a / max( tx.a, .3 ), 0., 1. ) ), 1. );')
+    else s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 tx = texture2D( pic, vLuv ), tn = texture2D( picN, vLuv ); if ( tx.a < .4 ) discard; diffuseColor = vec4( tx.rgb / max( tx.a, .3 ) * mix( vec3( .34 ), vLeaf * .5, clamp( tn.a / max( tx.a, .3 ), 0., 1. ) ), 1. );')
       .replace('#include <normal_fragment_begin>', 'vec3 pn = tn.xyz / max( tx.a, .3 ) * 2. - 1.; vec3 normal = normalize( mat3( viewMatrix ) * ( vX * pn.x + vec3( 0., pn.y, 0. ) + vZ * max( pn.z, .3 ) ) ); vec3 nonPerturbedNormal = normal;')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= .72; reflectedLight.indirectSpecular *= .2; reflectedLight.directSpecular *= .2;')
   }
