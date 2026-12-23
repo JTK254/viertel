@@ -1,12 +1,32 @@
 // Turns one surveyed building into geometry: official walls and roof planes in, windows, doors, eaves, gutters,
 // dormers and shopfronts out. What it looks like is decided by a Look (kit/styles.ts plus the block's recipe).
+import {
+  backFace,
+  BENT,
+  buildArcade,
+  buildGable,
+  cornerOf,
+  dressGable,
+  frontOf,
+  gableOf,
+  hangings,
+  joined as sheetOf,
+  leanOf,
+  lining,
+  notched,
+  notchOf,
+  passageOf,
+  type Gable,
+  type Passage,
+  wallLamp,
+} from './arcade.ts'
 import { add, cross, dot, Mesh, normalOf, unit, type Paint, type V2, type V3 } from './mesh.ts'
 import { Panes } from './glass.ts'
 import { shade } from './materials.ts'
 import { box, compass, Face, prism, random, sweep, tube, type Random } from './shapes.ts'
 import { autoStyle, BASE, mergeLook, STYLES } from './styles.ts'
 import { nameFor } from './names.ts'
-import type { BuildingEdit, Compass, Look, SideLook, Sign, SurveyBuilding, WindowLook } from './types.ts'
+import type { Arcade, BuildingEdit, Compass, Look, SideLook, Sign, SurveyBuilding, WindowLook } from './types.ts'
 
 export type Site = {
   /** Walking height at a point, pavement included. */ ground: (x: number, y: number) => number
@@ -18,6 +38,12 @@ export type Site = {
   ) => boolean
   /** Nearest named or unnamed road. */ street: (x: number, y: number) => { d: number; name: string } | null
   dense: boolean
+  /** Does the arcade of another house go on here, behind a front that looks along n? */ arcade?: (
+    x: number,
+    y: number,
+    n: V3,
+    self: string,
+  ) => boolean
 }
 export type Out = {
   /** What a recipe asked for and did not get; the checks print it. */ notes: string[]
@@ -30,7 +56,7 @@ export type Out = {
   /** x, y, floor, height, seed */ plants: [number, number, number, number, number][]
 }
 
-type Wall = {
+export type Wall = {
   f: Face
   L: number
   poly: V2[]
@@ -40,6 +66,13 @@ type Wall = {
   look: Look
   side?: SideLook
   street: number
+  /** Only on fronts with an arcade or a gable: the line of the survey's roof, the passage, the wall at its back, the gable. */
+  roof?: V2[]
+  passage?: Passage
+  behind?: Wall
+  gable?: Gable
+  /** This is such a wall at the back of a passage; its shop windows end below this height. */ lid?: number
+  /** An opening at the foot where a passage goes through: from, to, height. */ notch?: [number, number, number]
 }
 type Hole = {
   ring: V2[]
@@ -59,7 +92,7 @@ const inPoly = (u: number, v: number, p: V2[]) => {
     if (p[i][1] > v !== p[j][1] > v && u < ((p[j][0] - p[i][0]) * (v - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c
   return c
 }
-const SIDES: Compass[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+export const SIDES: Compass[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const v3 = (r: number[]): V3[] => {
   const o: V3[] = []
   for (let i = 0; i < r.length; i += 3) {
@@ -70,6 +103,16 @@ const v3 = (r: number[]): V3[] => {
   if (o.length > 1 && Math.hypot(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1], o[0][2] - o[o.length - 1][2]) < 0.015) o.pop()
   return o
 }
+/** The survey has pieces of wall 1 cm wide, too narrow for `v3` to tell their corners apart. They are no walls of their own,
+ *  but without them there is a crack from the ground to the roof through which the sky shows. */
+const sliver = (r: number[]): V3[] | undefined => {
+  const l = Array.from({ length: r.length / 3 }, (_, i): V3 => [r[i * 3] / 100, r[i * 3 + 1] / 100, r[i * 3 + 2] / 100]),
+    [x, y, z] = [0, 1, 2].map(k => Math.max(...l.map(q => q[k])) - Math.min(...l.map(q => q[k]))),
+    wide = Math.hypot(x, y)
+  return wide > 0.005 && wide < 0.016 && z > 0.5 ? l : undefined
+}
+/** How far a point lies in front of a wall; behind it the number is negative. */
+const ahead = (f: Face, q: V3) => (q[0] - f.o[0]) * f.n[0] + (q[1] - f.o[1]) * f.n[1]
 /** Keeps the part of an outline above (or below) a level line. */
 const cut = (p: V2[], v: number, above: boolean): V2[] => {
   const o: V2[] = [],
@@ -185,11 +228,14 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
 
   // ---- walls as flat sheets
   const walls: Wall[] = [],
+    slivers: V3[][] = [],
     spots = Object.keys(edit?.sides ?? {})
       .filter(k => k.includes(','))
       .map(k => ({ k, p: k.split(',').map(Number), hit: false }))
   for (const raw of b.walls) {
-    const p = v3(raw)
+    const thin = sliver(raw)
+    if (thin) slivers.push(thin)
+    const p = thin ? [] : v3(raw)
     if (p.length < 3) continue
     const nn = normalOf(p)
     if (Math.abs(nn[2]) > 0.3) {
@@ -205,6 +251,15 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
       k = s.indexOf(u0)
     const f = new Face([p[k][0], p[k][1], base], n, t),
       poly = p.map((q, i): V2 => [s[i] - u0, q[2] - base])
+    // a wall that is not quite flat in the survey misses its corner once it is; a strip leads there
+    for (const e of [0, L]) {
+      const l = p.filter((_, i) => Math.abs(poly[i][0] - e) < 0.02).sort((q, o) => q[2] - o[2]),
+        [q, o] = [l[0], l[l.length - 1]],
+        [d, c] = [ahead(f, q), ahead(f, o)],
+        flat = (v: V3): V3 => f.at(e, v[2] - base)
+      if (Math.max(Math.abs(d), Math.abs(c)) < 0.006 || d * c < 0 || o[2] - q[2] < 0.5) continue
+      slivers.push(e ? [flat(q), q, o, flat(o)] : [q, flat(q), flat(o), o])
+    }
     const topAt = (u: number) => Math.max(...poly.filter(q => Math.abs(q[0] - u) < 0.05).map(q => q[1])),
       top: [number, number] = [topAt(0), topAt(L)],
       mid = Math.min(...top)
@@ -243,13 +298,17 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     })
   }
   for (const q of spots) if (!q.hit) out.notes.push(`building ${b.id}: no wall runs through the point "${q.k}" of its sides`)
-  for (const w of walls) {
-    hit.solid = true
-    hit.face(
-      w.poly.map(q => w.f.at(q[0], q[1])),
-      'plain',
-    )
+  const fronts = streetFronts()
+  const bump = (l: Wall[]) => {
+    for (const w of l) {
+      hit.solid = true
+      hit.face(
+        w.poly.map(q => w.f.at(q[0], q[1])),
+        'plain',
+      )
+    }
   }
+  if (!fronts.length) bump(walls)
   if (look.glazed) {
     glasshouse(b, walls, look, site, out)
     return
@@ -277,7 +336,14 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
       ),
     ),
     eave = median(pool.filter(w => w.mid > street + 1.6).map(w => ({ v: w.mid, w: w.L }))) || b.h / 100
-  const floor0 = street + (eave - street < 3.4 ? Math.min(look.lift, 0.12) : look.lift),
+  // storeys are stretched to end at the eaves. A front with a gable has no eaves: there a "storey" from the recipe is exact and
+  // counts from the pavement before it, so that the windows of two houses under one gable can stand in line
+  const pavement = (w: Wall) => {
+      const q = w.f.at(w.L / 2, 0, 0.6)
+      return site.ground(q[0], q[1]) - base
+    },
+    exact = edit?.storey === undefined ? undefined : fronts.find(w => w.look.gable && w.look.gable !== 'none')
+  const floor0 = (exact ? pavement(exact) : street) + (eave - street < 3.4 ? Math.min(look.lift, 0.12) : look.lift),
     H = eave - floor0,
     tag = Math.round(+(b.t?.['building:levels'] ?? 0)),
     can = (n: number) => n > 0 && (n === 1 ? H < 5.2 : (H - look.ground * 0.95) / (n - 1) > 2.35 && (H - look.ground) / (n - 1) < 4.7)
@@ -285,18 +351,26 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     look.floors ??
     (can(tag) ? tag : H < look.ground + look.storey * 0.62 ? 1 : 1 + Math.max(1, Math.round((H - look.ground) / look.storey)))
   {
-    const k = H / (look.ground + (floors - 1) * look.storey)
+    const k = exact ? 1 : H / (look.ground + (floors - 1) * look.storey),
+      // arcades of one row are about equally high, so there only the storeys above take up the difference
+      low = !exact && fronts.some(w => w.look.arcade) && floors > 1 ? look.ground * Math.max(0.94, Math.min(1.04, k)) : look.ground * k,
+      up = low === look.ground * k ? k : (H - low) / ((floors - 1) * look.storey)
     let z = floor0
     for (let i = 0; i < floors + 4; i++) {
-      const h = i >= floors ? Math.min(2.8, look.storey * k) : (i ? look.storey : look.ground) * k
+      const h = i >= floors ? Math.min(2.8, look.storey * k) : i ? look.storey * up : low
       levels.push(z)
       heights.push(h)
       z += h
     }
   }
+  const backs = fronts.length ? openFronts() : [],
+    every = backs.length ? [...walls, ...backs] : walls
 
   // ---- openings
   const holes = new Map<Wall, Hole[]>(),
+    // a copy: the game builds a block twice from the same recipe, far and near
+    names = [...(edit?.shop ?? [])],
+    /** Shop names that also hang on boards across an arcade. */ boards: { text: string; fg: string; bg: string }[] = [],
     shops = new Map<Wall, { u: number; kind: string }[]>()
   for (const [kind, x, y] of b.shops ?? []) {
     let best: Wall | null = null,
@@ -313,13 +387,17 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
         bu = u
       }
     }
-    if (best) {
+    if (best && !backs.length) {
       const l = shops.get(best) ?? []
       l.push({ u: bu, kind })
       shops.set(best, l)
     }
   }
-  const front = outer.reduce<Wall | null>((a, w) => (w.street < (a?.street ?? 1e8) ? w : a), null)
+  let front = outer.reduce<Wall | null>((a, w) => (w.street < (a?.street ?? 1e8) ? w : a), null)
+  if (backs.length) {
+    front = front?.behind ?? front
+    shopsInside()
+  }
   const fits = (w: Wall, u0: number, v0: number, u1: number, v1: number) =>
     inPoly(u0 - 0.14, Math.max(v0, 0.05), w.poly) &&
     inPoly(u1 + 0.14, Math.max(v0, 0.05), w.poly) &&
@@ -329,7 +407,7 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     const q = w.f.at(u, v, 0.5)
     return !taken(q[0], q[1], q[2])
   }
-  for (const w of walls) {
+  for (const w of every) {
     const list: Hole[] = []
     holes.set(w, list)
     if (w.open < 0.15 || w.L < 1.3) continue
@@ -423,6 +501,12 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
         if (bal && heights[k] > 2.4) put(u, z + 0.06, { ...ww, w: Math.min(1.9, l.bay - 0.6), h: heights[k] - 0.45, sill: 0.06 }, 100 + k)
         else put(u, z + sill, { ...ww, h }, k)
       }
+      // the last window under a gable has the middle for itself
+      if (w.gable && k >= floors && !list.some(q => q.level === k)) {
+        const [u] = w.gable.line.reduce((a, q) => (q[1] > a[1] ? q : a)),
+          c = Math.abs(u - w.L / 2) < w.L * 0.2 ? w.L / 2 : u
+        put(c, z + 0.45, { ...ww, w: Math.min(ww.w, 0.85), h: Math.min(ww.h, 1.3) }, k)
+      }
     })
   }
 
@@ -435,13 +519,13 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     l.forEach((s, i) => {
       let a = i ? (l[i - 1].u + s.u) / 2 : 0,
         e = i + 1 < l.length ? (s.u + l[i + 1].u) / 2 : w.L
-      if (e - a > 11) {
+      if (e - a > 11 && w.lid === undefined) {
         a = Math.max(a, s.u - 5)
         e = Math.min(e, a + 10)
       }
       const q = w.f.at(s.u, 0, 0.4),
         g = site.ground(q[0], q[1]) - base,
-        top = Math.min(g + 2.95, levels[0] + heights[0] - 0.75),
+        top = Math.min(g + 2.95, levels[0] + heights[0] - 0.75, (w.lid ?? 1e9) - 0.64),
         n = Math.max(1, Math.round((e - a - 0.5) / 2.5)),
         step = (e - a - 0.3) / n,
         dark = r.pick(['#2f3336', '#3b3a38', '#50371f', '#e4e2dc', '#27423a', '#4a2326'])
@@ -466,7 +550,7 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
           }
         put(c, isDoor ? g + 0.04 : g + 0.42, look, 0)
       }
-      const name = edit?.shop?.shift()?.name ?? nameFor(s.kind, r),
+      const name = names.shift()?.name ?? nameFor(s.kind, r),
         mid = (a + e) / 2,
         W = Math.min(e - a - 0.5, Math.max(1.6, name.length * 0.24)),
         at = w.f.at(mid, top + 0.36, 0.085)
@@ -485,7 +569,8 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
           fg: dark === '#e4e2dc' ? '#2b2b2b' : '#f3efe4',
           bg: dark,
         })
-        if (fine && r.chance(0.3)) {
+        if (w.lid !== undefined) boards.push({ text: name, fg: dark === '#e4e2dc' ? '#2b2b2b' : '#f3efe4', bg: dark })
+        else if (fine && r.chance(0.3)) {
           // awning
           const c = r.pick(['#8c2f2b', '#2f5a48', '#d9cfb8', '#3b4f73', '#c08a2f']),
             v = top + 0.08,
@@ -503,7 +588,7 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
 
   // ---- walls with their holes, and everything in and around the openings
   m.solid = false
-  for (const w of walls) {
+  for (const w of every) {
     const l = w.look,
       list = holes.get(w)!,
       to = (q: V2) => w.f.at(q[0], q[1])
@@ -533,7 +618,8 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
       const deep = h.kind === 'door' ? 0.22 : h.w.deep,
         k = h.ring.length
       m.paint(l.surround === 'none' || l.surround === 'sill' ? l.wall : l.trim)
-      for (let i = h.kind === 'win' && l.surround !== 'none' ? 1 : 0; i < k; i++) {
+      // the sill is drawn below; a shop window has none, and in a passage one stands close enough to look in under the glass
+      for (let i = h.kind === 'win' && l.surround !== 'none' && w.lid === undefined ? 1 : 0; i < k; i++) {
         const a = h.ring[i],
           c = h.ring[(i + 1) % k]
         m.face([w.f.at(a[0], a[1], 0), w.f.at(c[0], c[1], 0), w.f.at(c[0], c[1], -deep), w.f.at(a[0], a[1], -deep)])
@@ -568,11 +654,12 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
         }
     }
     // plinth, bands, pilasters
-    if (l.base && l.baseH > 0.05) {
+    if (l.base && l.baseH > 0.05 && !w.passage) {
       let u = 0
       m.paint(l.base)
-      const v = street + l.baseH
-      for (const h of [...list].filter(h => h.v0 < v - 0.05).sort((a, c) => a.u0 - c.u0)) {
+      const v = street + l.baseH,
+        gap = w.notch && { u0: w.notch[0], u1: w.notch[1], v0: 0, v1: w.notch[2], kind: 'door' as const }
+      for (const h of [...list, ...(gap ? [gap] : [])].filter(h => h.v0 < v - 0.05).sort((a, c) => a.u0 - c.u0)) {
         if (h.u0 > u + 0.05) w.f.block(m, u, 0, h.u0, v, 0, 0.035)
         if (h.kind === 'win' && h.u0 > u - 0.05) {
           if (h.v0 > 0.1) w.f.block(m, h.u0, 0, h.u1, h.v0 - 0.02, 0, 0.035)
@@ -584,12 +671,13 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     }
     if (l.bands)
       for (let k = 1; k < floors; k++)
-        if (levels[k] < w.mid - 0.3) w.f.block(m, 0, levels[k] - 0.28, w.L, levels[k] + 0.06, 0, 0.025, l.trim)
-    if (l.pilasters && w.L > 6) {
-      const n = Math.round(w.L / l.pilasters)
+        if (levels[k] < w.mid - 0.3 && w.lid === undefined) w.f.block(m, 0, levels[k] - 0.28, w.L, levels[k] + 0.06, 0, 0.025, l.trim)
+    if (l.pilasters && w.L > 6 && w.lid === undefined) {
+      const n = Math.max(1, Math.round(w.L / l.pilasters))
       for (let i = 0; i <= n; i++) {
         const u = Math.max(0.35, Math.min(w.L - 0.35, (w.L * i) / n))
-        if (!list.some(h => h.u0 < u + 0.3 && h.u1 > u - 0.3)) w.f.block(m, u - 0.28, street, u + 0.28, w.mid - 0.3, 0, 0.1, l.trim)
+        if (!list.some(h => h.u0 < u + 0.3 && h.u1 > u - 0.3))
+          w.f.block(m, u - 0.28, w.passage ? levels[1] : street, u + 0.28, w.mid - 0.3, 0, 0.1, l.trim)
       }
     }
   }
@@ -697,6 +785,20 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     f.block(m, a - 0.02, v + 0.98, e + 0.02, v + 1.03, D - 0.07, D, steel)
   }
 
+  for (const l of slivers) {
+    const u = (w: Wall) => w.f.uv(l[0])[0],
+      // the sheet of a front already covers what lies between its pieces, and a passage stays open
+      covered = fronts.some(w => Math.abs(ahead(w.f, l[0])) < BENT && u(w) > 0.02 && u(w) < w.L - 0.02),
+      over = fronts.filter(w => w.passage && -ahead(w.f, l[0]) < w.passage.D && u(w) > -BENT && u(w) < w.L + BENT),
+      low = base + Math.max(-1e3, ...over.map(w => w.passage!.top)),
+      next = walls.find(w => [0, w.L].some(e => Math.hypot(w.f.at(e, 0)[0] - l[0][0], w.f.at(e, 0)[1] - l[0][1]) < 0.03))
+    if (!covered && l.some(q => q[2] > low))
+      m.face(
+        l.map((q): V3 => [q[0], q[1], Math.max(q[2], low)]),
+        (next?.look ?? look).wall,
+      )
+  }
+
   // ---- mouldings that run round corners
   if (fine) {
     const chain = (z: (w: Wall) => boolean) => {
@@ -780,12 +882,13 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
     if (look.quoins)
       for (const w of walls)
         if (w.open > 0.6 && w.L > 3)
-          for (let v = street + look.baseH, i = 0; v + 0.32 < w.mid - 0.4; v += 0.36, i++) {
+          for (let v = w.passage ? levels[1] : street + look.baseH, i = 0; v + 0.32 < w.mid - 0.4; v += 0.36, i++) {
             const e = i % 2 ? 0.3 : 0.46
             w.f.block(m, 0, v, e, v + 0.33, 0, 0.03, look.trim)
             w.f.block(m, w.L - e, v, w.L, v + 0.33, 0, 0.03, look.trim)
           }
   }
+  dressFronts()
   const nr = b.t?.['addr:housenumber'],
     door = front && holes.get(front)!.find(h => h.kind === 'door' || h.w.room === 'shop')
   if (nr && front && door) {
@@ -811,10 +914,317 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
   )
   if (out.fine && !n && edit?.dormers && edit.dormers !== 'none')
     out.notes.push(`building ${b.id}: no room for dormers, the roof is too low or too flat`)
+
+  /** Fronts with an arcade or a gable. What the survey cut into pieces becomes one wall, or no window would sit in its middle. */
+  function streetFronts(): Wall[] {
+    const shaped = (l?: { arcade?: unknown; gable?: string }) => !!l && (!!l.arcade || (!!l.gable && l.gable !== 'none')),
+      wanted = Object.entries(edit?.sides ?? {}).filter(([, q]) => shaped(q)),
+      // whoever asks for something and does not get it should read why
+      lost = (l: { arcade?: unknown; gable?: string }, why: string) =>
+        out.notes.push(`building ${b.id}: no ${!l.arcade ? 'gable' : shaped({ gable: l.gable }) ? 'arcade or gable' : 'arcade'}, ${why}`)
+    if (look.glazed) {
+      for (const l of [look, ...wanted.map(q => q[1])]) if (shaped(l)) lost(l, 'a glasshouse has none')
+      return []
+    }
+    const seeds = walls.filter(w => shaped(w.side) && w.open > 0.3 && w.L > 0.8),
+      why = new Map(
+        wanted.map(([k, q]) => {
+          const own = walls.filter(w => w.side === q)
+          return [
+            q,
+            !own.length
+              ? !k.includes(',') && `no wall of it looks ${k}` // a point that hits no wall has its own note
+              : own.some(w => w.open > 0.3)
+                ? `its side ${k} is under 2 m wide`
+                : `its side ${k} leans on a neighbour`,
+          ]
+        }),
+      ),
+      l: Wall[] = []
+    if (shaped(look)) {
+      const w = walls.filter(w => w.open > 0.3 && w.L > 1).reduce<Wall | null>((a, w) => (w.street < (a?.street ?? 11) ? w : a), null),
+        // a part of a house whose own front leans on another part stands in the second row; that one has the arcade
+        second = walls.some(q => {
+          const c = q.f.at(q.L / 2, 0, 1.5),
+            st = q.open < 0.3 && q.L > 2 ? site.street(c[0], c[1]) : null
+          return st && st.d - (st.name === b.t?.['addr:street'] ? 12 : 0) < (w?.street ?? 11) - 2
+        })
+      if (w && !second && shaped(w.look)) seeds.push(w)
+      else if (!w && !second && !seeds.length && !b.parent)
+        out.notes.push(
+          `building ${b.id}: no wall looks at a street, so there is no place for its arcade or gable. Name the side: "sides": { "W": { "arcade": {} } }`,
+        )
+    }
+    for (const s of seeds) {
+      if (!walls.includes(s)) continue // already part of another front
+      const pieces = frontOf(s, walls),
+        { f, L, roof } = sheetOf(pieces)
+      if (L < 2) {
+        if (!s.side || !why.has(s.side)) lost(s.look, `its street front is only ${L.toFixed(1)} m wide`)
+        continue
+      }
+      for (const q of pieces) if (q.side) why.delete(q.side)
+      const w: Wall = {
+        ...s,
+        f,
+        L,
+        roof,
+        poly: [[0, 0], [L, 0], ...[...roof].reverse()],
+        top: [roof[0][1], roof[roof.length - 1][1]],
+        mid: Math.min(roof[0][1], roof[roof.length - 1][1]),
+        open: Math.max(...pieces.map(q => q.open)),
+        street: Math.min(...pieces.map(q => q.street)),
+      }
+      // where one piece stands a little behind the next, the step between them would stick out of the sheet
+      const step = (q: Wall) =>
+        [0, q.L].every(e => {
+          const p = q.f.at(e, 0),
+            [u] = f.uv(p)
+          return Math.abs(ahead(f, p)) < BENT && u > 0.02 && u < L - 0.02
+        })
+      walls.splice(walls.indexOf(s), 1, w)
+      for (const q of [...walls]) if (q !== w && (pieces.includes(q) || (q.L < BENT && step(q)))) walls.splice(walls.indexOf(q), 1)
+      l.push(w)
+    }
+    for (const [q, reason] of why) if (reason) lost(q, reason)
+    return l
+  }
+  /** Works out passages and gables once the storeys are known, and returns the walls at the back of the passages. */
+  function openFronts(): Wall[] {
+    const l: Wall[] = []
+    const dig = (w: Wall, a: Arcade): Passage | string => {
+      const at = (u: number, d: number) => w.f.at(u, 0, -d),
+        ground = (u: number, d: number) => {
+          const q = at(u, d)
+          return site.ground(q[0], q[1]) - base
+        },
+        inside = (u: number, d: number) => {
+          const q = at(u, d),
+            rings = b.foot.map(r => r.flatMap((_, i) => (i % 2 ? [] : [[r[i] / 100, r[i + 1] / 100] as V2])))
+          return rings.filter(r => inPoly(q[0], q[1], r)).length % 2 === 1 && !across.some(o => near(o, q))
+        },
+        // a passage on the opposite side keeps its depth, and 1.6 m of house stay between the two
+        across = fronts.filter(o => o.passage && dot(o.f.n, w.f.n) < -0.7),
+        near = (o: Wall, q: V3) => {
+          const [u] = o.f.uv(q),
+            d = -ahead(o.f, q)
+          return u > 0 && u < o.L && d > -0.1 && d < o.passage!.D + 1.6
+        },
+        // under a low roof the ceiling stays below its edge
+        edge = Math.min(...w.roof!.map(q => q[1])) - 0.3
+      if (edge < levels[1] - 0.2 && edge - ground(w.L / 2, 1) < 2.6)
+        return `no room for an arcade, the edge of its roof is only ${(edge + 0.3 - ground(w.L / 2, 1)).toFixed(1)} m high`
+      const p = passageOf(w, a, walls, Math.min(levels[1] - 0.2, edge), ground, inside)
+      if (typeof p !== 'string')
+        // between two parts of one house the survey has no wall, so their joint looks like a bevelled corner
+        for (const k of [0, 1] as const) {
+          const q = w.f.at(k ? w.L + 0.5 : -0.5, 0, -1)
+          if (site.arcade?.(q[0], q[1], w.f.n, b.id)) p.shut[k] = false
+        }
+      return p
+    }
+    for (const w of fronts) {
+      const p = w.look.arcade && dig(w, w.look.arcade)
+      if (typeof p === 'string') out.notes.push(`building ${b.id}: ${p}`)
+      else if (p) w.passage = p
+      if (w.look.gable && w.look.gable !== 'none') {
+        w.gable = gableOf(w.look, w.roof!, w.L, pavement(w), random((b.parent ?? b.id) + 'gable'), fine)
+        const high = Math.max(...w.gable.line.map(q => q[1])) - pavement(w),
+          want = w.look.gableH
+        if (want !== undefined && high > want + 0.3)
+          out.notes.push(`building ${b.id}: "gableH" ${want} is too low for the roof behind it, so the gable is ${high.toFixed(1)} m high`)
+      }
+      const line = w.gable?.line ?? w.roof!,
+        v = w.passage?.top ?? 0
+      w.poly = [[0, v], [w.L, v], ...[...line].reverse()]
+    }
+    // an arcade that goes round a corner of the house stays open there. In an inner corner the two do not meet
+    const turns = () =>
+      fronts.flatMap(a =>
+        fronts
+          .filter(c => {
+            const p = a.f.at(a.L, 0),
+              q = c.f.at(0, 0)
+            return (
+              a !== c &&
+              a.passage &&
+              c.passage &&
+              Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.15 &&
+              a.f.t[0] * c.f.t[1] - a.f.t[1] * c.f.t[0] > 0.03
+            )
+          })
+          .map(c => ({ a, c, back: cornerOf({ ...a, D: a.passage!.D }, { ...c, D: c.passage!.D }) })),
+      )
+    const close = (w: Wall, why: string) => {
+      const [x, y] = w.f.at(w.L / 2, 0)
+      out.notes.push(`building ${b.id}: ${why}, so the side at ${x.toFixed(1)},${y.toFixed(1)} has none`)
+      w.passage = undefined
+      w.poly = [[0, 0], [w.L, 0], ...[...(w.gable?.line ?? w.roof!)].reverse()]
+    }
+    // behind a bevelled corner two passages may run into each other
+    const meet = (a: Wall, c: Wall) => {
+      const A = a.passage!,
+        C = c.passage!
+      for (let u = 0.2; u < a.L - 0.1; u += 0.3)
+        for (let d = 0.2; d < A.D; d += 0.3) {
+          const q = a.f.at(u, 0, -d),
+            [v] = c.f.uv(q),
+            e = -ahead(c.f, q)
+          if (v > 0.1 && v < c.L - 0.1 && e > 0.1 && e < C.D - 0.1) return true
+        }
+      return false
+    }
+    for (;;) {
+      const l = turns(),
+        // round a slight bend two passages of different depth would never meet at the back: the deeper one gives way
+        uneven = l.find(q => Math.min(...q.back) < 0.1 && Math.abs(q.a.passage!.D - q.c.passage!.D) > 0.02)
+      if (uneven) {
+        const [w, o] = uneven.a.passage!.D > uneven.c.passage!.D ? [uneven.a, uneven.c] : [uneven.c, uneven.a],
+          p = dig(w, { ...w.look.arcade!, depth: o.passage!.D })
+        if (typeof p === 'string') close(w, p)
+        else w.passage = p
+        continue
+      }
+      // where nothing would be left of the wall at its back, the shorter side goes without; both would cut through each other
+      const left = (w: Wall) => w.L - l.reduce((v, q) => v + (q.a === w ? q.back[0] : 0) + (q.c === w ? q.back[1] : 0), 0),
+        shorter = (q: Wall[]) => q.sort((a, c) => a.L - c.L)[0] as Wall | undefined,
+        tight = shorter(l.flatMap(q => [q.a, q.c]).filter(w => left(w) <= 1.6)),
+        dug = fronts.filter(w => w.passage),
+        crossed = shorter(
+          dug.filter(a => dug.some(c => a !== c && !l.some(q => [q.a, q.c].includes(a) && [q.a, q.c].includes(c)) && meet(a, c))),
+        )
+      if (tight) close(tight, 'too narrow for its arcade to turn the corner')
+      else if (crossed) close(crossed, 'two of its arcades meet behind a bevelled corner')
+      else {
+        for (const q of l) [q.a.passage!.round[1], q.c.passage!.round[0]] = q.back
+        break
+      }
+    }
+    for (const w of fronts) {
+      const p = w.passage
+      if (!p) continue
+      const { f, L } = backFace(w, p),
+        low = Math.min(0, p.low)
+      w.behind = {
+        ...w,
+        f,
+        L,
+        poly: [
+          [0, low],
+          [L, low],
+          [L, p.top],
+          [0, p.top],
+        ],
+        top: [p.top, p.top],
+        mid: p.top,
+        open: 1,
+        side: w.side?.doors && { doors: w.side.doors },
+        lid: p.lid,
+        roof: undefined,
+        passage: undefined,
+        gable: undefined,
+      }
+      if (w.side?.doors) w.side = { ...w.side, doors: undefined }
+      l.push(w.behind)
+      if (!fine) continue
+      const cut = walls.filter(q => {
+        const n = q === w || q.passage ? undefined : notchOf(w, p, q)
+        if (!n) return false
+        q.notch = n
+        q.poly = notched(q.poly, n)
+        return true
+      })
+      lining(w, p, cut, m)
+    }
+    bump(walls)
+    bump(l)
+    return l
+  }
+  /** The shops of a house on an arcade open into the passage. An empty "shop" list means that there are none. */
+  function shopsInside() {
+    if (edit?.shop?.length === 0) return
+    for (const [kind, x, y] of b.shops ?? []) {
+      const near = backs
+          .map(w => {
+            const [u] = w.f.uv([x / 100, y / 100, base]),
+              q = w.f.at(Math.max(0, Math.min(w.L, u)), 0)
+            return { w, u, d: Math.hypot(q[0] - x / 100, q[1] - y / 100) }
+          })
+          .sort((a, c) => a.d - c.d)[0],
+        l = shops.get(near.w) ?? []
+      if (near.w.L < 2.6 * (l.length + 1)) continue
+      l.push({ u: near.u, kind })
+      shops.set(near.w, l)
+    }
+    for (const w of backs) {
+      const l = shops.get(w)
+      if (!l)
+        shops.set(w, [
+          { u: w.L * r.range(0.3, 0.7), kind: r.pick(['clothes', 'shoes', 'jewelry', 'books', 'deli', 'cafe', 'optician', 'gallery']) },
+        ])
+      // side by side along the passage, whatever the map says about their depth in the house
+      else l.sort((a, c) => a.u - c.u).forEach((s, i) => (s.u = (w.L * (i + 0.5)) / l.length))
+    }
+  }
+  function dressFronts() {
+    const rr = random(b.id + 'front'),
+      planes = b.roofs.map(q => v3(q[0])).filter(q => q.length > 2)
+    for (const w of fronts) {
+      const p = w.passage
+      if (p) {
+        buildArcade(w, p, w.look, out)
+        if (fine) {
+          if (rr.chance(0.6)) wallLamp(w, p, m)
+          // golden letters over the arches, and only sometimes a board in the passage as well
+          const v = (p.crown + levels[1] + 0.02) / 2,
+            h = Math.min(0.36, levels[1] - 0.2 - p.crown - 0.24)
+          const letters = boards.length > 0 && h > 0.2 && w.L > 4 && rr.chance(0.6)
+          hangings(w, p, letters && rr.chance(0.6) ? [] : boards, out, rr)
+          if (letters)
+            out.signs.push({
+              text: boards[0].text,
+              at: w.f.at(w.L / 2, v, 0.03),
+              bearing: compass(w.f.n),
+              w: Math.min(w.L - 1, boards[0].text.length * h * 0.62),
+              h,
+              kind: 'letters',
+              fg: rr.pick(['#a47c2a', '#5a4a33', '#3a3a3a', '#a47c2a']),
+            })
+        }
+      }
+      if (w.gable) {
+        buildGable(w, w.gable, w.roof!, w.look, out, rr, p?.lean ?? leanOf(w, walls).lean, (u, d) => {
+          const q = w.f.at(u, 0, -d)
+          let z: number | undefined
+          for (const g of planes) {
+            const n = normalOf(g)
+            if (
+              Math.abs(n[2]) < 0.05 ||
+              !inPoly(
+                q[0],
+                q[1],
+                g.map((e): V2 => [e[0], e[1]]),
+              )
+            )
+              continue
+            z = Math.max(z ?? -1e9, g[0][2] - (n[0] * (q[0] - g[0][0]) + n[1] * (q[1] - g[0][1])) / n[2] - base)
+          }
+          return z
+        })
+        if (fine) dressGable(w, w.gable, w.look, levels, levels[floors], street, out, rr)
+      }
+    }
+  }
 }
 
 // ---- roofs ------------------------------------------------------------------------------------------
-type Plane = { ring: V3[]; holes: V3[][]; n: V3; edges: { kind: 'eave' | 'verge' | 'inner' | 'wall'; mate: number }[] }
+type Plane = {
+  ring: V3[]
+  holes: V3[][]
+  n: V3
+  /** `back` is how far the roof ends behind the line of the survey where a gable stands in front of it. */
+  edges: { kind: 'eave' | 'verge' | 'inner' | 'wall' | 'gable'; mate: number; back?: number }[]
+}
 /** The survey often cuts one slope into triangles. Joined again, it has room for dormers and skylights. */
 function joined(l: Plane[]) {
   const same = (a: V3, c: V3) => Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1]) + Math.abs(a[2] - c[2]) < 0.005,
@@ -905,7 +1315,7 @@ function grow(p: Plane, by: (k: number) => number): V3[] {
         l = Math.hypot(c[0] - a[0], c[1] - a[1])
       return l < 1e-4 ? null : ([(c[1] - a[1]) / l, -(c[0] - a[0]) / l] as V2)
     }),
-    max = 3 * Math.max(...p.ring.map((_, k) => by(k)), 0.01)
+    max = 3 * Math.max(...p.ring.map((_, k) => Math.abs(by(k))), 0.01)
   return p.ring.map((v, k) => {
     const j = (k + n - 1) % n,
       a = out[j] ?? out[k],
@@ -942,6 +1352,20 @@ function roofs(b: SurveyBuilding, look: Look, site: Site, out: Out, r: Random, s
   const tile: Paint = look.roof,
     isFlatMat = typeof tile === 'object' && tile.mat === 'roof-flat',
     wood: Paint = { mat: 'plain', tint: '#d8d3c6' }
+  // behind a gable the roof ends inside the wall, without eaves, gutter or verge
+  const gabled = open.filter(w => w.gable),
+    cut = (a: V3, c: V3) => {
+      for (const w of gabled) {
+        const out = [a, c].map(q => (q[0] - w.f.o[0]) * w.f.n[0] + (q[1] - w.f.o[1]) * w.f.n[1])
+        if ([a, c].every((q, i) => Math.abs(out[i]) < BENT + 0.02 && w.f.uv(q)[0] > -0.2 && w.f.uv(q)[0] < w.L + 0.2))
+          return 0.2 + Math.max(0, ...out)
+      }
+    }
+  for (const p of gabled.length ? l : [])
+    p.edges.forEach((e, k) => {
+      const back = cut(p.ring[k], p.ring[(k + 1) % p.ring.length])
+      if (back) p.edges[k] = { kind: 'gable', mate: e.mate, back }
+    })
   let dormers = 0
   for (const [i, p] of l.entries()) {
     hit.solid = true
@@ -988,7 +1412,7 @@ function roofs(b: SurveyBuilding, look: Look, site: Site, out: Out, r: Random, s
       continue
     }
     const T = 0.13,
-      ring = grow(p, k => (p.edges[k].kind === 'eave' ? look.eave : p.edges[k].kind === 'verge' ? look.verge : 0)),
+      ring = grow(p, k => (p.edges[k].kind === 'eave' ? look.eave : p.edges[k].kind === 'verge' ? look.verge : -(p.edges[k].back ?? 0))),
       up = (q: V3, d: number): V3 => [q[0], q[1], q[2] + d]
     m.face(
       ring.map(q => up(q, T)),
@@ -1044,12 +1468,13 @@ function roofs(b: SurveyBuilding, look: Look, site: Site, out: Out, r: Random, s
   // downpipes at the corners of the street and garden fronts
   if (look.gutter && steep)
     for (const w of open)
-      if (w.L > 3.5 && Math.abs(w.top[0] - w.top[1]) < 0.1 && w.mid - street > 2.2) {
+      if (w.L > 3.5 && Math.abs(w.top[0] - w.top[1]) < 0.1 && w.mid - street > 2.2 && !w.gable) {
         const u = 0.22,
           a = w.f.at(u, w.mid - 0.12, look.eave * 0.9),
           c = w.f.at(u, w.mid - 0.75, 0.075),
           g = site.ground(c[0], c[1])
         if (taken(a[0], a[1], a[2] - 1)) continue
+        if (w.notch && u > w.notch[0] - 0.1 && u < w.notch[1] + 0.1) continue // it would stand in the opening of a passage
         tube(m, [a, [a[0], a[1], a[2] - 0.1], c, [c[0], c[1], g + 0.02]], 0.042, 6, metal)
       }
   // chimneys sit just off a ridge
