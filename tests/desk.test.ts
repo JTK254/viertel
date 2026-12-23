@@ -32,7 +32,7 @@ test('a task goes from the claim to the pull request', { skip: process.platform 
   fs.copyFileSync(`${ROOT}/world/nw/muenster/404_5757_c4/postcard.webp`, `${ada.dir}/${folder}/postcard.webp`); const soon = Date.now() / 1000 + 60; fs.utimesSync(`${ada.dir}/${folder}/postcard.webp`, soon, soon)
   const done = ada.desk('submit', 'Roofs and walls. The yard is missing.'); assert.ok(done.ok, done.said); const pr = issues()[1]; assert.equal(pr.title, `${block}: A test`); assert.equal(pr.pull_request.head, `ada:block/${block}`); assert.match(pr.body, /Closes #1/); assert.match(pr.body, new RegExp(`raw\\.githubusercontent\\.com/ada/viertel/[0-9a-f]{40}/${folder}/postcard\\.webp`))
   assert.deepEqual(JSON.parse(fs.readFileSync(`${ada.dir}/${folder}/recipe.json`, 'utf8')).by, ['ada']); assert.equal(sh(`${tmp}/ada/viertel.git`, 'log', '-1', '--format=%s', `block/${block}`), `${block}: A test`)
-  assert.match(ada.desk('submit', 'again').said, /Updated https/); assert.match(ada.desk().said, /Pull request #2/); assert.match(bob.desk('review').said, new RegExp(`#2 +${block}: A test +by ada`))
+  assert.match(ada.desk('submit', 'again').said, /Updated https/); assert.match(ada.desk().said, /Pull request #2/); assert.match(bob.desk('review').said, new RegExp(`#2 +${block}: A test +by ada.*changes blocks only`))
   const kit = openTasks().find(t => t.kind === 'kit')!.key; assert.ok(bob.desk('claim', kit).ok); assert.ok(bob.desk('release', 'Too big for me. Start with the arches.').ok); assert.equal(issues()[2].state, 'closed'); assert.match(issues()[2].comments[0].body, /Start with the arches/)
 })
 

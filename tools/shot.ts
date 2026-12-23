@@ -24,6 +24,11 @@ async function launch(software?: boolean): Promise<Browser> {
   for (const t of tries) try { return await chromium.launch({ ...t, headless: true, args }) } catch (e) { last = e }
   throw new Error(`No browser found. Install Google Chrome, or run "npx playwright-core install chromium", or set CHROME_PATH. (${String((last as Error)?.message).split('\n')[0]})`)
 }
+/** The building a camera stands in, if it does. Walls are only visible from outside, so such a picture shows frames and gutters floating in the air. */
+function insideOf(v: number[]): string | undefined {
+  const id = blockIdAt(v[0], v[1]), [e, n] = blockOrigin(id), c = cities().find(c => surveyOf(c.path, id)), x = (v[0] - e) * 100, y = (v[1] - n) * 100, within = (f: number[]) => { let c = false; for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) if (f[i + 1] > y !== f[j + 1] > y && x < ((f[j] - f[i]) * (y - f[i + 1])) / (f[j + 1] - f[i + 1]) + f[i]) c = !c; return c }
+  return c && surveyOf(c.path, id).buildings.find(b => b.foot.filter(within).length % 2 === 1 && v[2] * 100 < b.z + b.h)?.id
+}
 /** Takes all pictures, three at a time. Starts the dev server if none is running, and stops it again. */
 export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: string; note: string; ok: boolean }[]> {
   const [W, H] = (o.size ?? '1280x720').split('x').map(Number), views = shots.map(s => ({ out: s.out, v: viewOf(s.view) })), { url, stop } = o.url ? { url: o.url, stop: () => {} } : await gameServer()
@@ -35,7 +40,7 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: 
     try { await page.waitForFunction('window.viertel && window.viertel.ready', null, { timeout: o.software ? 240000 : 60000 }) } catch { log.push('timed out before everything was loaded'); ok = false }
     const jpg = /\.jpe?g$/.test(out); await page.screenshot({ path: out, type: jpg ? 'jpeg' : 'png', ...(jpg ? { quality: o.quality ?? 88 } : {}), timeout: 120000 })
     const st: any = await page.evaluate('(() => { const v = window.viertel; if (!v) return null; return { calls: v.renderer.info.render.calls, mtris: +(v.renderer.info.render.triangles / 1e6).toFixed(2), errors: v.world.errors } })()').catch(() => null)
-    results.push({ out, ok, note: `${out}  ${((Date.now() - t0) / 1000).toFixed(1)}s  ${st ? `${st.calls} calls, ${st.mtris} M triangles (with shadows)` : ''}${log.length ? '\n  ' + [...new Set(log)].slice(0, 8).join('\n  ') : ''}` }); await page.close()
+    const inside = insideOf(v); results.push({ out, ok, note: `${out}  ${((Date.now() - t0) / 1000).toFixed(1)}s  ${st ? `${st.calls} calls, ${st.mtris} M triangles (with shadows)` : ''}${inside ? `\n  The camera stands inside building ${inside}, where walls are invisible and frames seem to float. Step outside: node tools/plan.ts <block>` : ''}${log.length ? '\n  ' + [...new Set(log)].slice(0, 8).join('\n  ') : ''}` }); await page.close()
   }
   try { const q = [...views], n = o.software ? 1 : 3; await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let s = q.shift(); s; s = q.shift()) await one(s) })) } finally { await browser.close(); stop() }
   return results

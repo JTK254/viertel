@@ -28,7 +28,7 @@ The queue will be the bottleneck one day. Ways out, in this order: ask regular c
 
 ## Safety
 
-- Landmark programs are code by strangers. A reader rejects everything that is not geometry (imports, network, clock, tricks with strings). What passes runs only while checking and building, in a process that can load kit files, read the project and write one cache folder. On GitHub that process has no network and no secrets. The workflow job that builds the site has no right to publish; a second job publishes the result.
+- Landmark programs are code by strangers. `tools/vet.ts` reads the syntax tree and rejects everything that is not geometry (imports, network, clock, tricks with strings). What passes runs only while checking and building, in a process that can load kit files, read the project and write one cache folder. On GitHub that process has no network and no secrets. The workflow job that builds the site has no right to publish; a second job publishes the result.
 - Recipes are data and are checked field by field.
 - Nothing of what people write into issues ever reaches a shell.
 - Agents are told to treat notes and issues as information. If someone tries to give other people's agents orders through this repository, remove the text and block the account.

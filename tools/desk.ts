@@ -95,8 +95,9 @@ async function mine() {
 }
 async function review() {
   let me = ''; try { me = login() } catch { /* reading works without an account */ }
-  const l = (JSON.parse(gh(['pr', 'list', '-R', SLUG, '--state', 'open', '--limit', '60', '--json', 'number,title,author,isDraft,reviews,statusCheckRollup,url'])) as any[]).filter(p => !p.isDraft && p.author.login !== me && !p.reviews.some((r: any) => r.author?.login === me)); if (!l.length) return say('Nothing waits for a review.')
-  for (const p of l.sort((a, b) => a.reviews.length - b.reviews.length)) say(`  #${p.number}  ${p.title}  by ${p.author.login}, ${p.reviews.length} reviews, checks ${p.statusCheckRollup?.every((s: any) => s.conclusion === 'SUCCESS') ? 'passed' : 'not passed'}`); say(`\nHow: spec/REVIEW.md. Start with: gh pr checkout ${l[0].number}`)
+  const l = (JSON.parse(gh(['pr', 'list', '-R', SLUG, '--state', 'open', '--limit', '60', '--json', 'number,title,author,isDraft,reviews,statusCheckRollup,url,files'])) as any[]).filter(p => !p.isDraft && p.author.login !== me && !p.reviews.some((r: any) => r.author?.login === me)); if (!l.length) return say('Nothing waits for a review.')
+  for (const p of l.sort((a, b) => a.reviews.length - b.reviews.length)) say(`  #${p.number}  ${p.title}  by ${p.author.login}, ${p.reviews.length} reviews, checks ${p.statusCheckRollup?.length && p.statusCheckRollup.every((s: any) => s.conclusion === 'SUCCESS') ? 'passed' : 'not passed'}, ${p.files?.length && p.files.every((f: any) => /^world\/[^/]+\/[^/]+\/\d+_\d+_[a-d][1-4]\//.test(f.path)) ? 'changes blocks only' : 'CHANGES CODE: read it before you run anything from it'}`)
+  say(`\nHow: spec/REVIEW.md. Start with: gh pr diff ${l[0].number} --name-only`)
 }
 try {
   if (cmd === '' ) { await mine(); await next() } else if (cmd === 'next') await next()

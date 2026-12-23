@@ -11,7 +11,7 @@ import { Panes } from '../kit/glass.ts'
 import type { Recipe, Survey } from '../kit/types.ts'
 import { validate } from '../kit/validate.ts'
 import { formatRecipe } from '../tools/format.ts'
-import { vet } from '../tools/landmark.ts'
+import { vet } from '../tools/vet.ts'
 import { claimIn, claimsIn, type Issue } from '../tools/github.ts'
 import { branchOf, openTasks } from '../tools/tasks.ts'
 import { ROOT, surveyOf } from '../tools/world.ts'
@@ -43,7 +43,9 @@ test('claims: only the title counts, the older one wins', () => {
   assert.deepEqual(claimsIn([i(3, 'claim: kit:gothic', 'a'), i(4, 'claim: kit:gothic', 'b'), i(5, 'A bug', 'c')]).map(c => [c.key, c.user]), [['kit:gothic', 'a']]); assert.equal(branchOf('landmark:405_5757_c4/dom'), 'landmark/405_5757_c4-dom')
 })
 test('every open task can be claimed and has its own name', () => { const t = openTasks(), keys = t.map(q => q.key); assert.equal(new Set(keys).size, keys.length); assert.equal(new Set(keys.map(branchOf)).size, keys.length); for (const q of t) { assert.equal(claimIn(`claim: ${q.key}`), q.key); assert.ok(q.title && q.text && 'SML'.includes(q.size), q.key) } })
-test('landmark programs cannot reach outside', () => {
-  for (const good of [code('spec/LANDMARK.md', 'ts')[0], fs.readFileSync(`${ROOT}/world/nw/muenster/404_5757_c4/landmarks/schloss.ts`, 'utf8')]) assert.deepEqual(vet(good), [])
-  for (const bad of ["import fs from 'node:fs'", 'import "node:net"', "await import('node:fs')", 'import.meta.url', 'fetch("https://x.y")', '\\u0066etch("x")', '[]["constructor"]["constructor"]("x")()', 'process.env.X', 'Math . random()', "export * from 'https://x.y/z.ts'", 'import x from `../../../../../tools/desk.ts`']) assert.ok(vet(bad).length, bad)
+test('landmark programs cannot reach outside', async () => {
+  for (const good of [code('spec/LANDMARK.md', 'ts')[0], fs.readFileSync(`${ROOT}/world/nw/muenster/404_5757_c4/landmarks/schloss.ts`, 'utf8'), "import { type Paint } from '../../../../../kit/mesh.ts'\n// a window onto the process of eval()\nconst window = 2, o = { name: 1, fetch: window }; type W = Window; export default o.fetch + Math.max(1, o.name)"]) assert.deepEqual(await vet(good), [])
+  for (const bad of ["import fs from 'node:fs'", 'import "node:net"', "await import('node:fs')", 'import.meta.url', 'fetch("https://x.y")', '\\u0066etch("x")', '[]["constructor"]["constructor"]("x")()', 'process.env.X', 'Math . random()', "export * from 'https://x.y/z.ts'", 'import x from "../../../../../tools/desk.ts"',
+    'const a = "/*"; fetch("x"); const b = "*/"', 'const { fetch } = {} as any', 'const o = { process }', 'let performance = 1', '`${globalThis}`', '(() => {}).constructor("x")', 'const { constructor: f } = () => {}', 'a?.b?.["__proto__"]', 'enum A { b }', 'export * as k from "node:fs"', 'const x = <any>setTimeout', 'x = Buffer as any', 'class A { b = Date }', 'const f = ('])
+    assert.ok((await vet(bad)).length, bad)
 })

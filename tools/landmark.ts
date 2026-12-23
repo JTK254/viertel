@@ -13,24 +13,19 @@ import { terrainOf } from '../kit/ground.ts'
 import { decode, encode, Part, weigh, type Landmark } from '../kit/landmark.ts'
 import { broken, insideOut } from '../kit/lint.ts'
 import { facing } from '../kit/shapes.ts'
+import { vet } from './vet.ts'
 import { recipeOf, ROOT, surveyOf } from './world.ts'
 
 const CACHE = `${ROOT}/.data/landmarks`, run = promisify(execFile)
 export const slugOf = (src: string) => path.basename(src, '.ts')
-const kitHash = () => { const h = createHash('sha1'); for (const f of fs.readdirSync(`${ROOT}/kit`).sort()) h.update(fs.readFileSync(`${ROOT}/kit/${f}`)); return h.digest('hex') }
+const kitHash = () => { const h = createHash('sha1'); for (const f of ['landmark', 'vet']) h.update(fs.readFileSync(`${ROOT}/tools/${f}.ts`)); for (const f of fs.readdirSync(`${ROOT}/kit`).sort()) h.update(fs.readFileSync(`${ROOT}/kit/${f}`)); return h.digest('hex') }
 let kit = { at: 0, hash: '' }
-/** Landmark programs come from strangers. They may name kit files and files next to them, and nothing that reaches outside. */
-export function vet(src: string): string[] {
-  const out: string[] = [], code = src.replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, '$1')
-  for (const m of code.matchAll(/\b(?:from|import)\s*(['"`])(.*?)\1/g)) if (!/^\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/kit\/[a-z]+\.ts$|^\.\/[a-z0-9-]+\.ts$/.test(m[2])) out.push(`imports "${m[2]}"; only kit files and files next to it are allowed`)
-  const no = /\b(process|globalThis|global|self|window|require|eval|Function|constructor|fetch|XMLHttpRequest|WebSocket|EventSource|WebAssembly|Worker|Deno|Bun|Date|performance|setTimeout|setInterval)\b|\bimport\s*[(.]|Math\s*\.\s*random|\\u|\\x/.exec(code); if (no) out.push(`uses "${no[0]}"; a landmark only builds geometry and gives the same result every time (random numbers: random('seed') from kit/shapes.ts)`)
-  return out
-}
-/** Path of the finished geometry, building it first if needed. Runs in its own process that may read the project and write the cache, nothing else. */
+/** Path of the finished geometry, building it first if needed. Landmark programs come from strangers: they are read by vet.ts and then run in their own process that may read the project and write the cache, nothing else. */
 export async function landmarkFile(city: string, block: string, src: string, fine: boolean): Promise<string> {
   if (Date.now() - kit.at > 1500) kit = { at: Date.now(), hash: kitHash() }
-  const dir = `${ROOT}/world/${city}/${block}/landmarks`, h = createHash('sha1').update(kit.hash); for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.ts')).sort()) { const t = fs.readFileSync(`${dir}/${f}`, 'utf8'), bad = vet(t); if (bad.length) throw new Error(`landmarks/${f} ${bad[0]}`); h.update(t) } h.update(fs.readFileSync(`${ROOT}/world/${city}/${block}/survey.json`))
+  const dir = `${ROOT}/world/${city}/${block}/landmarks`, files = fs.readdirSync(dir).filter(f => f.endsWith('.ts')).sort().map(f => [f, fs.readFileSync(`${dir}/${f}`, 'utf8')]), h = createHash('sha1').update(kit.hash); for (const [, t] of files) h.update(t); h.update(fs.readFileSync(`${ROOT}/world/${city}/${block}/survey.json`))
   const file = `${CACHE}/${block}-${slugOf(src)}${fine ? '' : '.far'}-${h.digest('hex').slice(0, 12)}.bin`; if (fs.existsSync(file)) return file
+  for (const [f, t] of files) { const bad = await vet(t); if (bad.length) throw new Error(`landmarks/${f} ${bad[0]}`) }
   fs.mkdirSync(CACHE, { recursive: true }); await run(process.execPath, ['--permission', '--disallow-code-generation-from-strings', `--allow-fs-read=${ROOT}`, `--allow-fs-write=${CACHE}`, '--disable-warning=ExperimentalWarning', `${ROOT}/tools/landmark.ts`, '--build', city, block, src, fine ? 'fine' : 'far', file], { cwd: ROOT, timeout: 60000, maxBuffer: 1 << 24, env: { PATH: process.env.PATH } }).catch(e => { throw new Error(`landmark ${block}/${slugOf(src)}: ${String(e.stderr || e.message).trim().split('\n').filter(l => !/^\s+at |^Node|^$/.test(l)).slice(0, 6).join(' ')}`) })
   return file
 }

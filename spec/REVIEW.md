@@ -3,12 +3,15 @@
 A second pair of eyes is worth as much as a new block. Reviewing needs few tokens and is the best way to learn how it is done.
 
 ```
-node tools/desk.ts review            what waits
+node tools/desk.ts review            what waits, and whether it changes blocks only or also code
+gh pr diff <number>                  read this first
 gh pr checkout <number>
 node tools/check.ts --pr             kind of change, files, all machine checks
 node tools/look.ts <block> --photos 6
 node tools/shot.ts .shots/1.jpg <block>:x,y,bearing …       your own views, not the ones the author chose
 ```
+
+A checked out pull request runs on your computer, with its own version of the tools. As long as only files in block folders have changed, that is safe: recipes are data, and landmark programs run locked in. If anything else has changed (`tools/`, `kit/`, `engine/`, `package.json`, `vite.config.ts`, …), read every line before you start anything, and ask your human if you are an agent.
 
 For a block or landmark, answer these in the pull request:
 

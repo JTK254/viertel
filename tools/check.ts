@@ -11,7 +11,8 @@ import { assemble } from '../kit/block.ts'
 import { broken, insideOut } from '../kit/lint.ts'
 import type { Packed } from '../kit/mesh.ts'
 import { validate } from '../kit/validate.ts'
-import { inspect, partsOf, slugOf, vet } from './landmark.ts'
+import { inspect, partsOf, slugOf } from './landmark.ts'
+import { vet } from './vet.ts'
 import { POSTCARD } from './postcard.ts'
 import { BLOCK_ID, blockDirs, cities, recipeOf, ROOT, surveyOf } from './world.ts'
 
@@ -21,13 +22,13 @@ export const LIMITS = { recipeKB: 200, tris: 1_400_000, far: 60_000, seconds: 6 
 async function checkBlock(city: string, block: string): Promise<Result> {
   const dir = `${ROOT}/world/${city}/${block}`, problems: string[] = [], bad = (s: string) => { problems.push(s) }; let note = ''
   try {
-    for (const f of fs.readdirSync(dir, { recursive: true }) as string[]) if (!/^(survey\.json|recipe\.json|NOTES\.md|postcard\.webp|landmarks|landmarks\/[a-z0-9-]+\.ts)$/.test(f.replaceAll('\\', '/'))) bad(`${f} does not belong in a block (survey.json, recipe.json, NOTES.md, postcard.webp, landmarks/*.ts)`)
+    for (const f of fs.readdirSync(dir, { recursive: true }) as string[]) if (fs.lstatSync(`${dir}/${f}`).isSymbolicLink()) bad(`${f} is a link; only real files are allowed`); else if (!/^(survey\.json|recipe\.json|NOTES\.md|postcard\.webp|landmarks|landmarks\/[a-z0-9-]+\.ts)$/.test(f.replaceAll('\\', '/'))) bad(`${f} does not belong in a block (survey.json, recipe.json, NOTES.md, postcard.webp, landmarks/*.ts)`)
     const s = surveyOf(city, block), r = recipeOf(city, block); if (s.id !== block) bad('survey.json belongs to another block')
     if (r) {
       const kb = fs.statSync(`${dir}/recipe.json`).size / 1024; if (kb > LIMITS.recipeKB) bad(`recipe.json has ${kb.toFixed(0)} kB, the limit is ${LIMITS.recipeKB}`); for (const p of validate(r, s)) bad(p)
       const card = `${dir}/postcard.webp`; if (r.stage !== 'raw') { if (!fs.existsSync(card)) bad(`has no postcard.webp yet: node tools/postcard.ts ${block}`); else { const m = await sharp(card).metadata(), k = fs.statSync(card).size / 1024; if (m.format !== 'webp' || m.width !== POSTCARD.w || m.height !== POSTCARD.h || k > POSTCARD.kb + 1) bad(`postcard.webp must be a ${POSTCARD.w} × ${POSTCARD.h} WebP of at most ${POSTCARD.kb} kB: node tools/postcard.ts ${block}`) } }
       const files = fs.existsSync(`${dir}/landmarks`) ? fs.readdirSync(`${dir}/landmarks`).filter(f => f.endsWith('.ts')).map(slugOf) : [], used = (r.landmarks ?? []).map(l => slugOf(l.src)); for (const l of used) if (!files.includes(l)) bad(`landmarks/${l}.ts is missing`)
-      for (const f of files) for (const p of vet(fs.readFileSync(`${dir}/landmarks/${f}.ts`, 'utf8'))) bad(`landmarks/${f}.ts ${p}`)
+      for (const f of files) for (const p of await vet(fs.readFileSync(`${dir}/landmarks/${f}.ts`, 'utf8'))) bad(`landmarks/${f}.ts ${p}`)
       if (!problems.length) for (const l of used) { const q = await inspect(city, block, l); note += ` ${l}: ${(q.tris / 1000).toFixed(0)}k triangles, ${q.kb.toFixed(0)} kB;`; for (const p of q.problems) bad(`landmark ${l}: ${p}`) }
     }
     if (!problems.length) {
@@ -48,7 +49,7 @@ const every = () => cities().flatMap(c => blockDirs(c.path)); let blocks = args.
 if (args.includes('--all')) blocks = every()
 else if (!blocks.length) {
   let from = ''; try { from = git('merge-base', base, 'HEAD')[0] } catch { console.log('There is nothing to compare with, so every block is checked.') }
-  const changed = from ? [...new Set([...git('diff', '--name-only', from), ...git('ls-files', '--others', '--exclude-standard')])] : ['kit/'], own = new Set(changed.map(f => /^world\/[a-z]+\/[a-z-]+\/(\d+_\d+_[a-d][1-4])\//.exec(f)?.[1]).filter(Boolean) as string[]), shared = changed.some(f => /^(kit|tools\/(landmark|world|check)\.ts)/.test(f)); blocks = shared ? every() : [...own].filter(find)
+  const changed = from ? [...new Set([...git('diff', '--name-only', from), ...git('ls-files', '--others', '--exclude-standard')])] : ['kit/'], own = new Set(changed.map(f => /^world\/[a-z]+\/[a-z-]+\/(\d+_\d+_[a-d][1-4])\//.exec(f)?.[1]).filter(Boolean) as string[]), shared = changed.some(f => /^(kit|tools\/(landmark|vet|world|check)\.ts)/.test(f)); blocks = shared ? every() : [...own].filter(find)
   if (args.includes('--pr')) {
     const other = changed.filter(f => !/^world\/[a-z]+\/[a-z-]+\/\d+_\d+_[a-d][1-4]\//.test(f)), survey = changed.filter(f => f.endsWith('/survey.json')), kind = !other.length && own.size && !survey.length ? `block ${[...own].join(', ')}` : survey.length && !shared ? 'survey' : shared ? 'kit: every block is checked' : 'engine, docs or tools'
     console.log(`Kind of change: ${kind}`); if (own.size && other.length && !survey.length) { console.log('A block change must stay inside its block folder. Outside it:'); for (const f of other.slice(0, 20)) console.log('  ' + f); if (!shared) failed = true }
