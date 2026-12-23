@@ -69,6 +69,8 @@ Air airRead( highp sampler3D t, vec2 uv, float k, float layers ) {
   return Air( airCoef( textureLod( t, vec3( uv, z ), 0. ) ), airCoef( textureLod( t, vec3( uv, z + 1. / 3. ), 0. ) ), airCoef( textureLod( t, vec3( uv, z + 2. / 3. ), 0. ) ) );
 }
 Air airMix( Air a, Air b, float w ) { return Air( mix( a.r, b.r, w ), mix( a.g, b.g, w ), mix( a.b, b.b, w ) ); }
+/** Height of p over the land, and whether that is known already (0 to 1). */
+vec2 airOver( vec3 p ) { vec4 l = textureLod( airLand, ( vec2( p.x, - p.z ) + airAt.xy ) / ${f(WIDE)}, 0. ); return vec2( p.y - airAt.z - l.x, smoothstep( .3, .9, l.y ) ); }
 /** The light around a surface at p that faces n, both in scene axes. Read a step in front of it, so that a wall does not see its own inside. */
 Air airBy( vec3 p, vec3 n ) {
   float away = distance( p.xz, cameraPosition.xz ) / airAt.w; p += n * vec3( 1.3, .4, 1.3 );

@@ -80,6 +80,17 @@ export type WindowLook = {
   /** Rise of the arch over the opening; 0 is a straight top, w/2 a half circle. */ arch: number
   /** What is behind the glass. */ room: 'home' | 'office' | 'shop' | 'hall' | 'dark'
 }
+/** The ground floor steps back behind piers and arches, and people walk through. */
+export type Arcade = {
+  /** From the street front to the shop windows. Where the survey has the front part of the house as a building of its own,
+   *  the passage ends with it. */ depth: number
+  arch: 'round' | 'pointed' | 'flat'
+  /** Width of a pier. */ pier: number
+  /** Number of openings; otherwise worked out from the width of the house. */ n?: number
+  /** Height of the openings in the middle, above the pavement. */ h?: number
+  /** Round columns between the openings instead of square piers. */ column?: boolean
+  /** Groin vaults instead of a flat ceiling. */ vault?: boolean
+}
 export type Look = {
   wall: Paint
   base: Paint | null
@@ -113,8 +124,13 @@ export type Look = {
   door: 'panel' | 'glass' | 'grand' | 'garage' | 'gate' | 'none'
   doorPaint: Paint
   /** Glasshouse: the walls and roof are glazing on a thin frame of this colour. */ glazed?: string
+  /** On the building itself these two mean its street front, on a side all fronts that look that way. */ arcade?: Arcade | null
+  gable?: 'none' | 'stepped' | 'curved' | 'triangular'
+  /** Height of the gable's top above the street; otherwise just over the ridge. */ gableH?: number
+  /** Where along the front its top stands, seen from the street: 0 left edge, 1 right edge; otherwise over the ridge. */ gableAt?: number
+  /** Dirt, rain streaks and moss: 0 like new, 1 as usual, 2 run down. Left out, every house gets its own. */ wear?: number
 }
-export type DeepLook = Partial<Omit<Look, 'win'>> & { win?: Partial<WindowLook> }
+export type DeepLook = Partial<Omit<Look, 'win' | 'arcade'>> & { win?: Partial<WindowLook>; arcade?: Partial<Arcade> | null }
 export type FacadeRow = Partial<WindowLook> & {
   /** Lower edge above the ground floor. */ z: number
   /** Even spacing … */ n?: number
@@ -178,5 +194,5 @@ export type Recipe = {
   /** Like Sign, but the height is above the ground at that spot. */
   signs?: Sign[]
   /** Hand-modelled buildings: a file in this block's landmarks folder, and the surveyed buildings it stands in for. */
-  landmarks?: { src: string; replaces?: string[] }[]
+  landmarks?: { src: string; replaces?: string[]; /** 0 like new, 1 as usual, 2 run down. */ wear?: number }[]
 }

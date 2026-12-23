@@ -6,11 +6,13 @@ import type { Columns } from '../kit/columns.ts'
 import { MAP_CELLS } from '../kit/ground.ts'
 import type { Done } from './worker.ts'
 import { surfaceGeometry } from './surface.ts'
+import { stainGeometry } from './wear.ts'
 import { windowGeometry } from './glass.ts'
 
 export type Materials = {
   solid: THREE.Material
   over: THREE.Material
+  stains: THREE.Material
   panes: THREE.Material
   clear: THREE.Material
   water: THREE.Material
@@ -199,6 +201,7 @@ export class World {
     }
     add(surfaceGeometry(o.solid), this.mats.solid, true)
     add(surfaceGeometry(o.over), this.mats.over, false)
+    add(stainGeometry(o.stains), this.mats.stains, false, false, 1)
     add(windowGeometry(o.panes), this.mats.panes, true)
     add(surfaceGeometry(o.water), this.mats.water, false, true, 1)
     add(surfaceGeometry(o.clear), this.mats.clear, false, false, 2)

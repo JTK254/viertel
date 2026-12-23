@@ -52,6 +52,24 @@ export const MAT_NAMES = Object.keys(MATERIALS) as MatName[]
 export const LAYER = Object.fromEntries(MAT_NAMES.map((n, i) => [n, i])) as Record<MatName, number>
 export const matDef = (n: MatName): MatDef => MATERIALS[n]
 
+/** How the textures drawn in pipeline/textures.ts are divided: pieces across and down one repeat, shift of every other row, and
+ *  how much the pieces differ. The engine gives every slab, brick, tile and block in the city a shade of its own. */
+export const PIECES: Partial<Record<MatName, [across: number, down: number, shift: number, differ: number]>> = {
+  paving: [6, 6, 0, 0.2],
+  'paving-red': [8, 16, 0.5, 0.26],
+  'roof-tile': [8, 5, 0, 0.26],
+  dressed: [3, 6, 0, 0.24],
+}
+/** The six courses of `dressed`, in parts of the repeat: how far each is shifted, and where its second and third block begin. */
+export const COURSES = [
+  [0.0117, 0.33142, 0.7389],
+  [0.18121, 0.24206, 0.6316],
+  [0.02764, 0.27966, 0.61077],
+  [0.70964, 0.36651, 0.72604],
+  [0.28727, 0.2833, 0.59975],
+  [0.11575, 0.36652, 0.70003],
+] as const
+
 /** '#rrggbb' or [r,g,b] in 0–255. */
 export type Colour = string | readonly [number, number, number]
 const cache = new Map<string, [number, number, number]>()
