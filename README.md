@@ -28,6 +28,8 @@ The city is cut into **blocks** of 250 × 250 m, a quarter of a kilometre: that,
 2. **The recipe.** A contributor looks at photos and the aerial picture and writes down what the data does not know: brick or plaster, 1905 or 1965, lawn or cobbles, hedges, benches. One JSON file per block.
 3. **Landmarks.** Churches, town halls and palaces are small programs that build the real thing out of shapes.
 
+[Making Münster recognisable on foot](docs/visual-realism/README.md) shows how to compare four views of the city, improve materials and lighting, and share what worked.
+
 The geometry grows in the player's browser, so a block is a download of about 65 kB instead of many megabytes. Blocks do not know each other and no list has to be kept: open tasks are worked out from the files. That is how it gets from one square to a city, and from a city to a Land.
 
 | Now | |
