@@ -9,6 +9,7 @@ import { Mesh, type Packed, type V3 } from './mesh.ts'
 import { furnish } from './furnish.ts'
 import { place, type Part } from './landmark.ts'
 import { compass, random } from './shapes.ts'
+import { Stains, type PackedStains } from './stains.ts'
 import { STYLES } from './styles.ts'
 import type { BuildingEdit, Compass, Recipe, Sign, Survey, SurveyBuilding } from './types.ts'
 
@@ -20,6 +21,7 @@ export type BlockOut = {
   fine: boolean
   solid: Packed
   over: Packed
+  stains: PackedStains
   water: Packed
   clear: Packed
   panes: PackedPanes
@@ -169,14 +171,15 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     t = terrainOf(s),
     m = new Mesh(),
     over = new Mesh(),
+    stains = new Stains(),
     hit = new Mesh(),
     clear = new Mesh(),
     panes = new Panes(),
     signs: Sign[] = (r?.signs ?? []).map(q => ({ ...q, at: [q.at[0], q.at[1], t.at(q.at[0], q.at[1]) + q.at[2]] as const }))
-  const g = buildGround(s, r, t, m, over, fine),
+  const g = buildGround(s, r, t, m, over, fine, stains),
     site = siteOf(s, t, hide)
   site.ground = g.z
-  const out: Out = { notes: [], fine, m, panes, clear, hit, signs, plants: [] }
+  const out: Out = { notes: [], fine, m, panes, clear, hit, signs, plants: [], stains }
   const split = streetParts(s, r, hide, site.street)
   const editOf = (b: SurveyBuilding) => (split.has(b.id) ? split.get(b.id)!.edit : r?.buildings?.[b.id])
   if (r?.buildings) site.arcade = arcades(s, hide, editOf)
@@ -187,7 +190,11 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
       } catch (e) {
         throw new Error(`block ${s.id}, building ${b.id}: ${(e as Error).message}`)
       }
-  for (const p of parts) place(p, out)
+  parts.forEach((p, i) => {
+    m.wear = r?.landmarks?.[i]?.wear ?? 1
+    place(p, out)
+  })
+  m.wear = 1
   const inst = furnish(s, r, g, site, out, over)
   for (const [x, y, z, h, seed] of out.plants) {
     const palm = h > 1.9
@@ -227,6 +234,7 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     fine,
     solid: m.pack(),
     over: over.pack(),
+    stains: stains.pack(),
     water: g.water.pack(),
     clear: clear.pack(),
     panes: panes.pack(),
@@ -237,7 +245,7 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     heights,
     columns,
     notes: out.notes,
-    stats: { tris: m.tris + over.tris, windows: panes.count, failed: g.failed, ms: performance.now() - t0 },
+    stats: { tris: m.tris + over.tris + stains.verts / 2, windows: panes.count, failed: g.failed, ms: performance.now() - t0 },
   }
 }
 /** Buffers a worker can hand over without copying. */
@@ -246,7 +254,7 @@ export const transferables = (b: BlockOut): ArrayBuffer[] => {
   const take = (o: object) => {
     for (const v of Object.values(o)) if (ArrayBuffer.isView(v)) l.push(v.buffer as ArrayBuffer)
   }
-  for (const p of [b.solid, b.over, b.water, b.clear, b.panes, b.columns]) take(p)
+  for (const p of [b.solid, b.over, b.stains, b.water, b.clear, b.panes, b.columns]) take(p)
   if (b.collider) take(b.collider)
   l.push(b.surface.buffer as ArrayBuffer, b.heights.buffer as ArrayBuffer)
   return l

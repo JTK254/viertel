@@ -6,6 +6,7 @@ import { terrainOf } from '../kit/ground.ts'
 import { broken, insideOut } from '../kit/lint.ts'
 import { LAYER } from '../kit/materials.ts'
 import { random } from '../kit/shapes.ts'
+import { STAINS } from '../kit/stains.ts'
 import { STYLES } from '../kit/styles.ts'
 import type { BuildingEdit, Recipe, Survey, SurveyBuilding } from '../kit/types.ts'
 import { validate } from '../kit/validate.ts'
@@ -466,4 +467,27 @@ test('a deep arcade between party walls that lean towards each other ends before
 test('pilasters farther apart than the wall is long stand at its two ends', () => {
   const o = built(town(home('a', box4(7))), { a: { pilasters: 20 } })
   assert.equal(broken(o.solid), 0)
+})
+test('rain streaks and dirt keep to the walls and leave open arches and passages alone', () => {
+  const o = built(town(home('a', box4())), {
+      a: { wear: 2, bands: true, course: 'all', sides: { N: { arcade: { n: 3 } }, W: { gable: 'stepped', arcade: null } } },
+    }),
+    { pos, at, idx } = o.stains,
+    count: Record<string, number> = {}
+  for (let i = 0; i < idx.length; i += 6) {
+    // four corners from the bottom left; a strip on the ground has its left edge, the first and the last corner, at the wall
+    const [a, b, c, d] = [0, 1, 2, 5].map(k => {
+        const v = idx[i + k] * 3
+        return [pos[v], -pos[v + 2], pos[v + 1]] as P3
+      }),
+      kind = STAINS[at[idx[i] * 4 + 3]],
+      ground = kind === 'foot',
+      mid = [0, 1, 2].map(k => (ground ? (a[k] + d[k]) / 2 : (a[k] + b[k] + c[k] + d[k]) / 4)) as P3,
+      out = ground ? minus(b, a) : cross(minus(b, a), minus(d, a)),
+      l = Math.hypot(...out),
+      p = (k: number): P3 => [mid[0] + (out[0] / l) * k, mid[1] + (out[1] / l) * k, mid[2] + (ground ? 0.7 : 0)]
+    assert.ok(blocked(o.seen, p(0.06), p(-0.25)), `${kind} in the open air at ${mid.map(q => q.toFixed(1))}`)
+    count[kind] = (count[kind] ?? 0) + 1
+  }
+  assert.ok(count.ledge > 5 && count.sill > 5 && count.foot > 5, JSON.stringify(count))
 })

@@ -124,6 +124,7 @@ const look: Record<string, Rule> = {
   dormers: one(['none', 'shed', 'gable', 'flat']),
   skylights: num(0, 1),
   parapet: num(0, 3),
+  wear: num(0, 2),
   balconies: num(0, 1),
   shutters: nil(colour),
   bands: yes,
@@ -234,7 +235,7 @@ const recipe = obj(
     landmarks: list(
       obj(
         { src: is(v => /^[a-z0-9-]+$/.test(v), 'must be the name of a file in landmarks/, without folder and .ts') },
-        { replaces: list(text(60), 60) },
+        { replaces: list(text(60), 60), wear: num(0, 2) },
       ),
       8,
     ),

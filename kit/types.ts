@@ -128,6 +128,7 @@ export type Look = {
   gable?: 'none' | 'stepped' | 'curved' | 'triangular'
   /** Height of the gable's top above the street; otherwise just over the ridge. */ gableH?: number
   /** Where along the front its top stands, seen from the street: 0 left edge, 1 right edge; otherwise over the ridge. */ gableAt?: number
+  /** Dirt, rain streaks and moss: 0 like new, 1 as usual, 2 run down. Left out, every house gets its own. */ wear?: number
 }
 export type DeepLook = Partial<Omit<Look, 'win' | 'arcade'>> & { win?: Partial<WindowLook>; arcade?: Partial<Arcade> | null }
 export type FacadeRow = Partial<WindowLook> & {
@@ -193,5 +194,5 @@ export type Recipe = {
   /** Like Sign, but the height is above the ground at that spot. */
   signs?: Sign[]
   /** Hand-modelled buildings: a file in this block's landmarks folder, and the surveyed buildings it stands in for. */
-  landmarks?: { src: string; replaces?: string[] }[]
+  landmarks?: { src: string; replaces?: string[]; /** 0 like new, 1 as usual, 2 run down. */ wear?: number }[]
 }

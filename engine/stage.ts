@@ -5,6 +5,7 @@ import { Light } from './light.ts'
 import { makeComposer, QUALITY, type Quality } from './post.ts'
 import { Sky } from './sky.ts'
 import { surfaceMaterial } from './surface.ts'
+import { stainMaterial } from './wear.ts'
 import { loadLayers, type Layers } from './textures.ts'
 import { waterMaterial } from './water.ts'
 import { World, type CityIndex, type Materials } from './world.ts'
@@ -40,6 +41,7 @@ export async function openStage(canvas: HTMLCanvasElement, base: string, city: s
     mats: Materials = {
       solid: surfaceMaterial(layers),
       over: surfaceMaterial(layers, { decal: true }),
+      stains: stainMaterial(),
       panes: windowMaterial(sky.uniforms),
       clear: clearGlass(sky.uniforms),
       water: waterMaterial(sky.uniforms, time),

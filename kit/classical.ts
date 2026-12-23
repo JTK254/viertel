@@ -5,6 +5,7 @@ import { Part } from './landmark.ts'
 import { add, cross, dot, Mesh, sub, unit, type Paint, type V2, type V3 } from './mesh.ts'
 import { box, Face, lathe, random, sweep, tube, mitres } from './shapes.ts'
 import type { WindowLook } from './types.ts'
+import { under } from './stains.ts'
 
 export const STONE: Paint = { mat: 'stone', tint: '#c5b390' },
   IRON: Paint = { mat: 'paint', tint: '#1d2022' },
@@ -82,6 +83,8 @@ export function stoneWindow(o: StoneWindow, fine: boolean): Part {
   }
   if (o.sill !== 0) f.block(m, -w / 2 - e - 0.06, -0.13, w / 2 + e + 0.06, 0, -deep, d + 0.07, trim)
   if (o.apron) f.block(m, -w / 2 - e, -o.apron, w / 2 + e, -0.13, 0, d - 0.01, trim)
+  if (o.sill !== 0)
+    p.stain('sill', f, -w / 2 - e - 0.12, -Math.max(0.13, o.apron ?? 0) - 0.9, w / 2 + e + 0.12, -Math.max(0.13, o.apron ?? 0), 0.8)
   if (o.key) {
     const y = h - 0.05,
       k = (z: number, W: number, D: number) => [f.at(-W, z, D), f.at(W, z, D), f.at(W, z, 0), f.at(-W, z, 0)] as V3[],
@@ -108,6 +111,15 @@ export function wall(out: Part, a: V2, b: V2, z0: number, z1: number, p: Paint, 
     f = new Face([a[0], a[1], 0], [(b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0])
   out.m.face([f.at(0, z0), f.at(L, z0), f.at(L, z1), f.at(0, z1)], p, fine ? list.map(h => h.ring(f, h.u, h.v)) : [])
   for (const h of list) out.on(f, h.part, h.u, h.v)
+  if (fine) {
+    // a wall mostly ends below a cornice or a string course, and that is where rain drips from
+    const holes = list.map(h => {
+      const q = h.ring(f, h.u, h.v).map(p => f.uv(p)),
+        [u, v] = [q.map(p => p[0]), q.map(p => p[1])]
+      return { u0: Math.min(...u), u1: Math.max(...u), v0: Math.min(...v), v1: Math.max(...v) }
+    })
+    under(L, z1, Math.min(1, (z1 - z0) * 0.4), holes, (u0, v0, u1, v1) => out.stain('ledge', f, u0, v0, u1, v1, 0.5))
+  }
   return f
 }
 /** Moulding that follows a line drawn on a wall, for arched cornices and curved gables. The line runs to the right in u, v; the profile lists [out of the wall, above the line], from bottom to top. */
