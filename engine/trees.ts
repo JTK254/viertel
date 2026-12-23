@@ -23,6 +23,7 @@ varying vec2 vLuv; varying vec4 vTone; varying vec3 vLeaf, vWn2, vWp2, vWp3; uni
     if (depth) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', 'if ( texture2D( atlas, vLuv ).a < .42 ) discard;')
     else s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
   vec4 tx = texture2D( atlas, vLuv ); vec2 du = fwidth( vLuv ) * 2048.; float lod = log2( max( max( du.x, du.y ), 1. ) ), edge = abs( dot( normalize( cross( dFdx( vWp3 ), dFdy( vWp3 ) ) ), normalize( vWp3 - cameraPosition ) ) ); if ( tx.a < mix( .98, .5 - .045 * lod, smoothstep( .14, .5, edge ) ) ) discard; // cards seen edge-on fade out
+  float gap = distance( vWp3, cameraPosition ); if ( gap < 5. && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) > smoothstep( 1.6, 5., gap ) ) discard; // leaves right in front of the eyes dissolve, so low branches never hide the player
   diffuseColor = vec4( LEAF( tx.rgb ) * .5 * vLeaf * mix( vec3( .9, 1., .8 ), vec3( 1.18, 1.03, .85 ), vTone.y ), 1. );`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;')
       .replace('#include <aomap_fragment>', `float occ = mix( .42, 1.12, vTone.x ); reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ * .35; reflectedLight.directDiffuse *= mix( .6, 1., vTone.x ); reflectedLight.directSpecular *= .35;

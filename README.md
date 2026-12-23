@@ -33,7 +33,7 @@ The geometry grows in the player's browser, so a block is a download of about 65
 | Now | |
 |---|---|
 | Surveyed | 2 × 2 km around the Schloss, the old town and the Kreuzviertel: 64 blocks |
-| Built by hand | the Schloss and its surroundings |
+| Built by hand | the Schloss, its forecourt and the Botanical Garden |
 | Open | everything else: see the [map](https://schwarzfischer1776.github.io/viertel/map/) |
 
 ## Run it yourself
