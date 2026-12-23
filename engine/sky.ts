@@ -1,5 +1,7 @@
 // Sky dome, sunlight with three shadow cascades, and the light the sky throws on everything.
 import * as THREE from 'three'
+import { skyOf } from '../kit/light.ts'
+import type { Start } from './lightworker.ts'
 
 export type SkyUniforms = {
   skyMap: { value: THREE.Texture | null }
@@ -8,7 +10,13 @@ export type SkyUniforms = {
   skyGain: { value: number }
   skyAmbient: { value: THREE.Color }
 }
-export type SkyInfo = { cover: number; elevation: number; sun: number[]; sky: number[] }
+export type SkyInfo = {
+  cover: number
+  elevation: number
+  sun: number[]
+  sky: number[]
+  /** The sky without the sun as 24 × 8 squares, from the horizon up; the sun stands between columns 11 and 12. */ dome: number[]
+}
 
 // Three cascades share one sun. three.js would light the scene once per cascade; this picks the right shadow map instead.
 const chunk = THREE.ShaderChunk as Record<string, string>
@@ -49,6 +57,28 @@ if (!chunk.lights_fragment_begin.includes('sunShadow'))
 
 /** Cameras balance for daylight; without this, everything in the shade turns blue. */
 const WHITE = [1.2, 1.02, 0.76]
+/** Sun and sky as kit/light.ts wants them, for a sun in compass direction `bearing`. */
+export function lightOf(info: SkyInfo, bearing: number): Start {
+  const e = (info.elevation * Math.PI) / 180,
+    b = (bearing * Math.PI) / 180,
+    look = (x: number, y: number, z: number) => {
+      const u = ((Math.atan2(x, y) / (2 * Math.PI) + 0.5 - bearing / 360 + 2) % 1) * 24 + 23.5,
+        v = Math.max(0, Math.min(6.999, (Math.asin(z) / Math.PI) * 16 - 0.5)),
+        i = Math.floor(u),
+        j = Math.floor(v),
+        at = (i: number, j: number, c: number) => info.dome[(j * 24 + (i % 24)) * 3 + c]
+      return WHITE.map((w, c) => {
+        const a = at(i, j, c) * (1 - u + i) + at(i + 1, j, c) * (u - i),
+          b = at(i, j + 1, c) * (1 - u + i) + at(i + 1, j + 1, c) * (u - i)
+        return w * (a * (1 - v + j) + b * (v - j))
+      })
+    }
+  return {
+    sky: skyOf(64, look),
+    first: skyOf(32, look),
+    sun: { dir: [Math.cos(e) * Math.sin(b), Math.cos(e) * Math.cos(b), Math.sin(e)], light: info.sun },
+  }
+}
 export class Sky {
   uniforms: SkyUniforms = {
     skyMap: { value: null },
@@ -61,6 +91,7 @@ export class Sky {
   lights: THREE.DirectionalLight[] = []
   dir = new THREE.Vector3()
   env: THREE.Texture | null = null
+  light!: Start
   private radii = [22, 85, 300]
   private last = [new THREE.Vector3(1e9), new THREE.Vector3(1e9), new THREE.Vector3(1e9)]
   private frame = 0
@@ -113,6 +144,7 @@ vec3 v = pow( textureGrad( skyMap, uv, vec2( dFdx( d.x ), 0. ) * .16, vec2( 0., 
     tex.wrapS = THREE.RepeatWrapping
     tex.generateMipmaps = true
     tex.minFilter = THREE.LinearMipmapLinearFilter
+    this.light = lightOf(info, bearing)
     const u = this.uniforms,
       gain = 1
     u.skyMap.value = tex

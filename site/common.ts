@@ -33,8 +33,8 @@ export const rich = (text: string) =>
       ),
     )
 export const base = document.documentElement.dataset.base ?? './'
-export const loadBoard = async (city = 'nw/muenster'): Promise<Board> => {
-  const r = await fetch(`${base}data/${city}/board.json`)
+export const loadBoard = async (city = 'nw/muenster', cache: RequestCache = 'default'): Promise<Board> => {
+  const r = await fetch(`${base}data/${city}/board.json`, { cache, signal: AbortSignal.timeout(12000) })
   if (!r.ok) throw new Error(`${r.status}`)
   return r.json()
 }

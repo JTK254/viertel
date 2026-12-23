@@ -35,42 +35,64 @@ export const inOrder = (issues: Issue[]) => {
 }
 
 export type Taken = { key: string; user: string; url: string; since: string; last: string }
-/** Who is where, by place (see placeOf). Null when GitHub does not answer and nothing is known from before.
- *  GitHub allows 60 of these requests an hour for each internet address, so an answer is kept for two minutes. */
-export async function taken(repo: string): Promise<Map<string, Taken> | null> {
-  const KEY = `viertel.places.${repo}`
-  let known: { at: number; list: [string, Taken][] } | null = null
-  try {
-    known = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
-  } catch {
-    /* storage is off: ask again */
+const INTERVAL = 120000
+type Snapshot = { list: [string, Taken][] | null; next: number; stale: boolean }
+const recent = new Map<string, Snapshot>()
+
+/** One request per two minutes on average. A busy repository can take several pages per check.
+ *  Even with storage disabled, opening a card should never cause a burst of retries. */
+export async function taken(repo: string) {
+  const key = `viertel.claims.${repo}`
+  let known = recent.get(repo)
+  if (!known) {
+    try {
+      known = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    } catch {
+      /* storage is off */
+    }
   }
-  if (known && Date.now() - known.at < 120000) return new Map(known.list)
+  const result = ({ list, next, stale }: Snapshot) => ({ places: list && new Map(list), next, stale })
+  if (known && known.next > Date.now()) return result(known)
+
+  let pages = 0,
+    retryAt = 0,
+    list: Snapshot['list'] = known?.list ?? null,
+    stale = true
   try {
     const issues: Issue[] = []
-    for (let page = 1; page < 6; page++) {
+    for (let page = 1; page <= 5; page++) {
+      pages++
       const r = await fetch(`https://api.github.com/repos/${repo}/issues?state=open&sort=created&direction=asc&per_page=100&page=${page}`, {
         headers: { accept: 'application/vnd.github+json' },
-        signal: AbortSignal.timeout(8000), // in some networks the answer never comes, and nobody says so
+        signal: AbortSignal.timeout(8000),
       })
-      if (!r.ok) throw new Error(`GitHub answers ${r.status}`)
+      if (!r.ok) {
+        retryAt = Date.now() + Number(r.headers.get('retry-after')) * 1000
+        if (r.headers.get('x-ratelimit-remaining') === '0') retryAt = Math.max(retryAt, Number(r.headers.get('x-ratelimit-reset')) * 1000)
+        throw new Error(`GitHub answers ${r.status}`)
+      }
       const l = (await r.json()) as Issue[]
       issues.push(...l)
       if (l.length < 100) break
+      if (page === 5 && r.headers.get('link')?.includes('rel="next"')) throw new Error('Incomplete list of claims')
     }
     const places = new Map<string, Taken>()
     for (const i of inOrder(issues)) {
-      const key = claimIn(i.title)!
-      if (!places.has(placeOf(key)))
-        places.set(placeOf(key), { key, user: i.user.login, url: i.html_url, since: i.created_at, last: i.updated_at })
+      const task = claimIn(i.title)!
+      if (!places.has(placeOf(task)))
+        places.set(placeOf(task), { key: task, user: i.user.login, url: i.html_url, since: i.created_at, last: i.updated_at })
     }
-    try {
-      sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), list: [...places] }))
-    } catch {
-      /* fine */
-    }
-    return places
+    list = [...places]
+    stale = false
   } catch {
-    return known && new Map(known.list)
+    // Keep the last complete answer. The map can still show it, but should stop pulsing.
   }
+  const snapshot = { list, stale, next: Math.max(retryAt || 0, Date.now() + pages * INTERVAL) }
+  recent.set(repo, snapshot)
+  try {
+    sessionStorage.setItem(key, JSON.stringify(snapshot))
+  } catch {
+    /* the in-memory copy is enough */
+  }
+  return result(snapshot)
 }

@@ -25,7 +25,7 @@ export class Plan {
   s = 0.03
   canvas: HTMLCanvasElement
   board: Board
-  claimed = new Set<string>()
+  afterPaint?: () => void
   chosen: string | null = null
   over: string | null = null
   shown: Set<string> | null = null
@@ -104,6 +104,7 @@ export class Plan {
     requestAnimationFrame(() => {
       this.queued = false
       this.paint()
+      this.afterPaint?.()
     })
   }
   private picture(t: string) {
@@ -165,12 +166,6 @@ export class Plan {
             g.globalAlpha *= 0.34
             g.fillRect(x, y, B, B)
           }
-        }
-        if (this.claimed.has(id)) {
-          g.globalAlpha = 1
-          g.strokeStyle = COLOUR.claimed
-          g.lineWidth = Math.max(1.5, Math.min(4, B * 0.1))
-          g.strokeRect(x + g.lineWidth / 2, y + g.lineWidth / 2, B - g.lineWidth, B - g.lineWidth)
         }
       }
     }

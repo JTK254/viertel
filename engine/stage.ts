@@ -1,6 +1,7 @@
 // Sets up renderer, light, materials and the streamed city. Shared by the game and the screenshot tool.
 import * as THREE from 'three'
 import { clearGlass, windowMaterial } from './glass.ts'
+import { Light } from './light.ts'
 import { makeComposer, QUALITY, type Quality } from './post.ts'
 import { Sky } from './sky.ts'
 import { surfaceMaterial } from './surface.ts'
@@ -47,6 +48,7 @@ export async function openStage(canvas: HTMLCanvasElement, base: string, city: s
   const world = new World(index, index.seed, mats, id => new URL(`${base}data/${city}/${id}.bin`, location.href).href)
   world.near = q.near
   scene.add(world.root)
+  const light = new Light(renderer, world, sky.light, q.light)
   let composer = makeComposer(renderer, scene, camera, quality)
   composer.setSize(innerWidth, innerHeight, false)
   const resize = () => {
@@ -62,6 +64,7 @@ export async function openStage(canvas: HTMLCanvasElement, base: string, city: s
     camera,
     sky,
     world,
+    light,
     layers,
     mats,
     time,

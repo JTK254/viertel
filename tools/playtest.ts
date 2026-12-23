@@ -99,10 +99,22 @@ const parts: Record<string, (k: Kit) => Promise<void>> = {
     const c = await at(),
       d2 = Math.hypot(c.e - b.e, c.n - b.n)
     check('sprints', d2 > d * 1.3, `${d2.toFixed(1)} m in 2 s`)
+    // the highest point, watched inside the game: a busy computer answers too late for a look at one moment
+    const high = page.evaluate(async () => {
+      const g = (window as any).viertel.game,
+        t0 = performance.now()
+      let h = 0
+      while (performance.now() - t0 < 1500) {
+        const p = g.position
+        h = Math.max(h, p.y - g.s.world.heightAt(...g.s.world.map(p)))
+        await new Promise(r => requestAnimationFrame(r))
+      }
+      return h
+    })
+    await page.waitForTimeout(100)
     await page.keyboard.press('Space')
-    await page.waitForTimeout(230)
-    const j = await at()
-    check('jumps', j.y - j.ground > 0.3, `${(j.y - j.ground).toFixed(2)} m high`)
+    const j = await high
+    check('jumps', j > 0.3, `${j.toFixed(2)} m high`)
     await page.waitForTimeout(900)
     check('lands again', (await at()).grounded)
     // 300 sprints at walls from random spots, stepped without drawing: nobody may cross anything solid between two steps
@@ -174,6 +186,8 @@ const parts: Record<string, (k: Kit) => Promise<void>> = {
     check('frame rate', perf.fps > 20, `${perf.fps.toFixed(0)} fps with three games running, worst frame ${perf.worst.toFixed(0)} ms`)
   },
   async car({ page, check, at, hold, shot, put }) {
+    // only when everything around is there can one tell which car has a free way ahead
+    await page.waitForFunction('(g => g.s.world.ready(...g.s.world.map(g.position), 150))(window.viertel.game)', null, { timeout: 30000 })
     const car = await page.evaluate(() => {
         const g = (window as any).viertel.game,
           w = g.s.world,
@@ -271,9 +285,14 @@ const parts: Record<string, (k: Kit) => Promise<void>> = {
     await page.waitForTimeout(200)
     await shot('map-found')
     await page.click('#pick button:nth-child(2)')
-    await page.waitForTimeout(4500)
+    const t0 = Date.now()
+    await page
+      .waitForFunction('(g => g.s.world.heightAt(...g.s.world.map(g.position)) !== null)(window.viertel.game)', null, { timeout: 20000 })
+      .catch(() => {})
+    const s = (Date.now() - t0) / 1000
+    await page.waitForTimeout(700)
     const v = await at()
-    check('takes you there', Math.abs(v.y - v.ground) < 0.4, `${v.e.toFixed(0)}, ${v.n.toFixed(0)}`)
+    check('takes you there', Math.abs(v.y - v.ground) < 0.4, `${v.e.toFixed(0)}, ${v.n.toFixed(0)}, after ${s.toFixed(1)} s`)
     await shot('map-travel')
     await page.keyboard.press('Escape')
     await page.waitForTimeout(300)
