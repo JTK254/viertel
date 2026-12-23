@@ -36,7 +36,8 @@ export function readCityGml(file: string): GmlBuilding[] {
     const parts = [...m[2].matchAll(/<bldg:BuildingPart gml:id="([^"]+)">(.*?)<\/bldg:BuildingPart>/gs)]
     const shell = m[2].replace(/<bldg:consistsOfBuildingPart>.*?<\/bldg:consistsOfBuildingPart>/gs, '')
     const own = part(m[1], shell); if (own) out.push(own)
-    for (const p of parts) { const b = part(p[1], p[2], m[1]); if (b) { b.name ??= /<gml:name>([^<]+)</.exec(shell)?.[1]; out.push(b) } }
+    const fn = /<bldg:function[^>]*>(\d+)_(\d+)</.exec(shell) // parts do not repeat what the whole building is used for
+    for (const p of parts) { const b = part(p[1], p[2], m[1]); if (b) { b.name ??= /<gml:name>([^<]+)</.exec(shell)?.[1]; if (!b.useClass && fn) { b.useClass = +fn[1]; b.use = +fn[2] } out.push(b) } }
   }
   return out
 }

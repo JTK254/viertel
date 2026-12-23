@@ -8,6 +8,7 @@ import { PROPS, propModel } from './props.ts'
 import type { Instances } from './block.ts'
 import type { Recipe, Survey } from './types.ts'
 import { speciesOf } from './species.ts'
+import { lilyPads, reedTuft } from './shore.ts'
 
 type P2 = [number, number]
 const cmPath = (p: number[]): P2[] => { const o: P2[] = []; for (let i = 0; i + 1 < p.length; i += 2) o.push([p[i] / 100, p[i + 1] / 100]); return o }
@@ -15,7 +16,7 @@ const cmPath = (p: number[]): P2[] => { const o: P2[] = []; for (let i = 0; i + 
 const steps = (p: P2[], d: number): P2[] => p.flatMap((q, i): P2[] => { if (!i) return [q]; const a = p[i - 1], n = Math.max(1, Math.ceil(Math.hypot(q[0] - a[0], q[1] - a[1]) / d)); return Array.from({ length: n }, (_, k): P2 => [a[0] + ((q[0] - a[0]) * (k + 1)) / n, a[1] + ((q[1] - a[1]) * (k + 1)) / n]) })
 
 export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site, out: Out, over: Mesh): Instances {
-  const { m, hit, clear, fine } = out, inst: Instances = { trees: [], cars: [], bikes: [], plants: [] }, rnd = random(s.id + 'f'), away = (l: readonly (readonly [number, number, number])[] | undefined, x: number, y: number) => !l?.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2])
+  const { m, hit, clear, fine } = out, inst: Instances = { trees: [], cars: [], bikes: [] }, rnd = random(s.id + 'f'), away = (l: readonly (readonly [number, number, number])[] | undefined, x: number, y: number) => !l?.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2])
   m.solid = false; void over
   const solid = (at: V3, w: number, d: number, h: number, turn = 0) => { hit.solid = true; box(hit, at, w, d, h, turn, 'plain') }
 
@@ -37,10 +38,18 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
 
   if (fine) streetSigns(s, g, site, out)
 
+  // ---- reeds stand in the shallows on both sides of the line, lilies float; paths and gaps stay free
+  const shore = (l: { k: string; h: number; w: number; p: P2[] }) => {
+    const reeds = l.k === 'reeds', d = reeds ? .42 : .8, path = steps(l.p, d), rows = Math.max(1, Math.round(l.w / d)), wave = rnd() * 9
+    for (const [i, q] of path.entries()) { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, full = Math.sin(i * d * .37 + wave) + Math.sin(i * d * .113 + wave * 2) > -1.15
+      for (let k = 0; k < rows; k++) { const o = ((k + .5) / rows - .5) * l.w + rnd.range(-.3, .3) * d, f = rnd.range(-.4, .4) * d, x = q[0] + ((b[0] - a[0]) * f - (b[1] - a[1]) * o) / L, y = q[1] + ((b[1] - a[1]) * f + (b[0] - a[0]) * o) / L; if (!full || !rnd.chance(reeds ? .8 : .72) || x < 0 || y < 0 || x >= 250 || y >= 250) continue
+        const c = g.codeAt(x, y), wet = c === SURFACE_CODE.water; if (reeds ? wet || c >= SURFACE_CODE.forest || c === SURFACE_CODE.grass : wet) { if (reeds) reedTuft(m, x, y, g.z(x, y), l.h * (.8 + .25 * Math.sin(i * .6 + k)), rnd); else lilyPads(m, x, y, g.z(x, y), 4, .62, rnd) } } }
+  }
+
   // ---- hedges, walls, fences
   const lines = [...s.lines.map(l => { const o = { k: l.k as string, h: l.h / 100, w: l.w / 100, look: undefined as string | undefined, p: cmPath(l.p) }; for (const e of r?.lineEdits ?? []) if ((!e.k || e.k === l.k) && steps(o.p, 1).some(q => Math.hypot(q[0] - e.at[0], q[1] - e.at[1]) < e.r)) { o.h = e.h ?? o.h; o.w = e.w ?? o.w; o.look = e.look ?? o.look } return o }).filter(l => l.h > 0), ...(r?.lines ?? []).map(l => ({ k: l.k as string, h: l.h, w: l.w ?? .3, look: l.look as string | undefined, p: l.p as P2[] }))]
   for (const l of lines) {
-    if (l.p.length < 2) continue
+    if (l.p.length < 2) continue; if (l.k === 'reeds' || l.k === 'lilies') { if (fine) shore(l); continue }
     const path = steps(l.p, l.k === 'hedge' ? 1.1 : 2.5), z = path.map(q => g.z(q[0], q[1])), closed = Math.hypot(path[0][0] - path[path.length - 1][0], path[0][1] - path[path.length - 1][1]) < .05, off = mitres(path, false)
     if (fine) for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l.k !== 'hedge' || l.h > .5) solid([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z[i] + z[i - 1]) / 2 - .2], L, Math.max(.12, l.w), l.h + .2, Math.atan2(b[1] - a[1], b[0] - a[0])) }
     if (l.k === 'hedge') {

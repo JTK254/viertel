@@ -1,5 +1,6 @@
 // Street furniture. Every prop is modelled once, standing at the origin and facing south (−y), then placed by bearing.
 // To add one: write a function, list it in PROPS with its collision box, and use its name in a recipe.
+import { shade } from './materials.ts'
 import { Mesh, type Paint, type V3 } from './mesh.ts'
 import { box, Face, lathe, prism, random, sweep, tube, type Random } from './shapes.ts'
 
@@ -69,6 +70,15 @@ export const PROPS: Record<string, Prop> = {
   hoop: { hit: [.8, .08, .8], make: m => { tube(m, [[0, -.4, 0], [0, -.4, .68], [0, -.32, .78], [0, .32, .78], [0, .4, .68], [0, .4, 0]], .024, 6, { mat: 'metal', tint: '#a4aaab' }) } },
   /** Large planter with shrubs. */
   planter: { hit: [1.2, 1.2, .9], make: m => { box(m, [0, 0, 0], 1.2, 1.2, .55, 0, CONCRETE); lathe(m, [0, 0, .5], [[.55, 0], [.68, .25], [.6, .55], [.3, .75], [0, .8]], 10, { mat: 'foliage', tint: '#4f6e34' }) } },
+  /** Boulder for rock gardens; the extra number is its width in centimetres. */
+  rock: { hit: [.8, .7, .4], variants: 9, make: (m, r, w) => {
+    const R = (+(w ?? 90)) / 200, H = R * r.range(.7, 1.15), N = 7, turn = r() * 6.283, flat = r.range(.62, .9), k = [1.02, .96, r.range(.5, .75)].map(q => Array.from({ length: N }, () => q * r.range(.78, 1.14)))
+    const ring = [-.3, r.range(.3, .5), 1].map((h, i) => Array.from({ length: N }, (_, j): V3 => { const a = turn + ((j + r.range(-.22, .22)) / N) * 6.283; return [Math.cos(a) * R * k[i][j], Math.sin(a) * R * k[i][j] * flat, H * (h + (i ? r.range(-.13, .13) : 0))] })), t = r.pick(['#8f8a7d', '#9b9483', '#7f7c72', '#b3a789', '#a89c80', '#c0b596'])
+    for (let i = 0; i < 2; i++) for (let j = 0; j < N; j++) { const q = (j + 1) % N, a = ring[i][j], b = ring[i][q], c = ring[i + 1][q], d = ring[i + 1][j]; m.face([a, b, c], { mat: 'concrete', tint: shade(t, r.range(.86, 1.08)) }); m.face([a, c, d]) } // hard edges: broken stone, not pebbles
+    const top: V3 = [0, 0, H * r.range(.98, 1.12)]; for (let j = 0; j < N; j++) m.face([ring[2][j], ring[2][(j + 1) % N], top], { mat: 'concrete', tint: shade(t, r.range(.98, 1.12)) })
+  } },
+  /** Wooden tub for palms and laurels; add the plant itself under "trees". */
+  tub: { hit: [.75, .75, .62], make: (m, r) => { const w: Paint = { mat: 'wood', tint: '#a8703c' }; box(m, [0, 0, .06], .7, .7, .54, 0, w); for (const x of [-.34, .34]) for (const y of [-.34, .34]) box(m, [x, y, 0], .08, .08, .66, 0, { mat: 'paint', tint: '#4c5a46' }, true); box(m, [0, 0, .58], .62, .62, .03, 0, 'soil'); void r } },
   /** Café table with two chairs. */
   'cafe-table': { hit: [.7, .7, .75], make: m => { lathe(m, [0, 0, 0], [[.2, 0], [.2, .02], [.025, .04], [.025, .72], [.35, .73], [.35, .76], [0, .761]], 14, { mat: 'metal', tint: '#c9ccca' }); for (const s of [-1, 1]) { const x = s * .68; box(m, [x, 0, .43], .4, .42, .03, 0, SLAT, true); box(m, [x + s * .19, 0, .46], .03, .4, .42, 0, SLAT); for (const [a, b] of [[-.17, -.18], [.17, -.18], [-.17, .18], [.17, .18]]) tube(m, [[x + a, b, 0], [x + a, b, .43]], .012, 4, DARK) } } },
   parasol: { make: (m, r) => { tube(m, [[0, 0, 0], [0, 0, 2.55]], .022, 6, { mat: 'metal', tint: '#c9ccca' }); lathe(m, [0, 0, 2.05], [[1.45, 0], [1.42, .03], [0, .5]], 8, { mat: 'plain', tint: r.pick(['#d9cfb8', '#8c2f2b', '#40604f']) }); lathe(m, [0, 0, 2.04], [[0, .47], [1.4, .02]], 8, { mat: 'plain', tint: '#b9b09b' }); box(m, [0, 0, 0], .5, .5, .07, 0, CONCRETE) }, variants: 3 },

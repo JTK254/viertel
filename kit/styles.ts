@@ -52,15 +52,16 @@ export const STYLES: Record<string, (r: Random, b: SurveyBuilding) => DeepLook> 
   baroque: r => ({ wall: { mat: 'brick', tint: '#80503f' }, base: { mat: 'ashlar', tint: '#b7a888' }, baseH: .8, trim: { mat: 'stone', tint: '#cdbf9f' }, ground: 4, storey: 3.5, lift: .5, bay: 2.8, edge: 1.1, win: { w: 1.25, h: 2.2, sill: .8, sashes: 2, transom: .66, bars: [2, 4], fw: .06, deep: .15 }, surround: 'keystone', quoins: true, course: 'ground', cornice: 'rich', roof: { mat: 'roof-tile', tint: r.pick(['#8d4330', '#4f5257']) }, dormers: 'shed', chimneys: 2, door: 'grand', doorPaint: { mat: 'wood', tint: '#e2dccd' }, skylights: 0 }),
 }
 
-/** What a building gets when no recipe says otherwise. Works from size, roof, use and OpenStreetMap tags alone. */
+/** What a building gets when no recipe says otherwise. Works from size, roof, OpenStreetMap tags and the use written in the official register
+ *  (ALKIS Gebäudefunktion, the same numbers all over Germany: 1000 to 1299 homes, 2460 parking, 2740 glasshouses, 3020 schools and universities, 3041 churches …). */
 export function autoStyle(b: SurveyBuilding, r: Random, m: { area: number; attached: boolean; dense: boolean }): string {
-  const t = b.t ?? {}, k = t.building ?? '', h = b.h / 100, flat = b.rt === 1000
-  if (k === 'greenhouse' || t.amenity === 'greenhouse' || t['building:material'] === 'glass' && h < 9) return 'greenhouse'
-  if (/church|chapel|cathedral/.test(k) || t.amenity === 'place_of_worship') return 'church'
-  if (/garage|carport/.test(k) || (h < 3.6 && m.area < 45 && !b.shops)) return m.area < 14 || /shed|hut/.test(k) ? 'shed' : 'garage'
-  if (/university|college|school|public|hospital|office|government/.test(k) || /university|school|college|library|courthouse/.test(t.amenity ?? '')) return +(t.start_date ?? 0) > 1985 || (flat && r.chance(.35)) ? 'uni-modern' : +(t.start_date ?? 1960) < 1930 ? 'altbau-brick' : 'uni-60s'
-  if (/warehouse|industrial|supermarket|sports|hangar/.test(k) || (flat && m.area > 900 && h < 9)) return 'hall'
-  if (flat && h > 9 && m.area > 260) return r.pick(['block-60s', 'uni-modern', 'uni-60s'])
+  const t = b.t ?? {}, k = t.building ?? '', h = b.h / 100, flat = b.rt === 1000, use = b.use ?? 0, home = use >= 1000 && use < 1300
+  if (k === 'greenhouse' || use === 2740 || t.amenity === 'greenhouse' || t['building:material'] === 'glass' && h < 9) return 'greenhouse'
+  if (/church|chapel|cathedral/.test(k) || t.amenity === 'place_of_worship' || use === 3041 || use === 3043) return 'church'
+  if (/garage|carport/.test(k) || ((use === 2460 || use === 2463) && h < 4.5) || (h < 3.6 && m.area < 45 && !b.shops)) return m.area < 14 || /shed|hut/.test(k) ? 'shed' : 'garage'
+  if (/university|college|school|public|hospital|office|government/.test(k) || /university|school|college|library|courthouse/.test(t.amenity ?? '') || ((use === 2020 || (use >= 3010 && use < 3030) || (use >= 3050 && use < 3080)) && (flat || m.area > 500))) return +(t.start_date ?? 0) > 1985 || (flat && r.chance(.35)) ? 'uni-modern' : +(t.start_date ?? 1960) < 1930 ? 'altbau-brick' : 'uni-60s'
+  if (/warehouse|industrial|supermarket|sports|hangar/.test(k) || (((use >= 2110 && use < 2150) || use === 2055 || use === 3211) && m.area > 350 && h < 14) || (flat && m.area > 900 && h < 9)) return 'hall'
+  if (flat && h > 9 && m.area > 260) return home ? 'block-60s' : r.pick(['block-60s', 'uni-modern', 'uni-60s'])
   const mat = t['building:material']
   if (mat === 'sandstone' || mat === 'limestone') return 'gable-sandstone'
   if (h < 9.5 && !m.attached) return mat === 'brick' || r.chance(.55) ? 'house-brick' : 'house-plaster'

@@ -1,5 +1,6 @@
 // Builds one block: survey + recipe in, arrays for the graphics card out. Runs unchanged in the browser's workers
 // and in Node, where the checks use it.
+import { SPECIES } from './species.ts'
 import { buildGround, terrainOf, type Terrain } from './ground.ts'
 import { building, type Out, type Site } from './building.ts'
 import { Panes, type PackedPanes } from './glass.ts'
@@ -8,7 +9,7 @@ import { furnish } from './furnish.ts'
 import { place, type Part } from './landmark.ts'
 import type { Recipe, Sign, Survey } from './types.ts'
 
-export type Instances = { trees: number[]; cars: number[]; bikes: number[]; plants: number[] }
+export type Instances = { trees: number[]; cars: number[]; bikes: number[] }
 export type BlockOut = {
   id: string; e: number; n: number; fine: boolean
   solid: Packed; over: Packed; water: Packed; clear: Packed; panes: PackedPanes; signs: Sign[]; inst: Instances
@@ -47,7 +48,7 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
   const out: Out = { fine, m, panes, clear, hit, signs, plants: [] }
   for (const b of s.buildings) if (!hide.has(b.id)) try { building(b, r?.buildings?.[b.id], site, out) } catch (e) { throw new Error(`block ${s.id}, building ${b.id}: ${(e as Error).message}`) }
   for (const p of parts) place(p, out)
-  const inst = furnish(s, r, g, site, out, over); inst.plants.push(...out.plants.flat())
+  const inst = furnish(s, r, g, site, out, over); for (const [x, y, z, h, seed] of out.plants) { const palm = h > 1.9; inst.trees.push(x, y, z, h, h * (palm ? .4 : .55), SPECIES.indexOf(palm ? 'palm' : 'shrub'), seed) }
   let collider: BlockOut['collider'] = null
   if (fine) { // everything solid in one compact mesh, in renderer axes
     const map = new Map<number, number>(), pos: number[] = [], idx: number[] = []

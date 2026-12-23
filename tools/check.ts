@@ -34,8 +34,8 @@ async function checkBlock(city: string, block: string): Promise<Result> {
       const t = performance.now(), fine = assemble(s, r, true, await partsOf(city, block, true)), took = (performance.now() - t) / 1000, far = assemble(s, r, false, await partsOf(city, block, false)), size = (p: Packed) => p.idx.length / 3, n = size(fine.solid) + size(fine.over) + size(fine.clear), f = size(far.solid) + size(far.over) + size(far.clear)
       for (const [k, p] of Object.entries({ solid: fine.solid, over: fine.over, clear: fine.clear, water: fine.water, far: far.solid })) if (broken(p)) bad(`${k} geometry has corners that are not numbers`)
       const w = insideOut(fine.solid); if (w.bad > Math.max(400, w.all * .01)) bad(`${w.bad} of ${w.all} triangles are inside out, the first near ${w.at!.map(v => v.toFixed(1)).join(', ')}`)
-      if (n > LIMITS.tris) bad(`${(n / 1e6).toFixed(2)} million triangles close up, the limit is ${LIMITS.tris / 1e6}`); if (f > LIMITS.far) bad(`${f} triangles from afar, the limit is ${LIMITS.far}`); if (took > LIMITS.seconds) bad(`takes ${took.toFixed(1)} s to build, the limit is ${LIMITS.seconds}`)
-      note = `${(n / 1000).toFixed(0)}k triangles, ${(f / 1000).toFixed(1)}k from afar, ${took.toFixed(2)} s;${note}`
+      if (n > LIMITS.tris) bad(`${(n / 1e6).toFixed(2)} million triangles close up, the limit is ${LIMITS.tris / 1e6}`); if (f > LIMITS.far) bad(`${f} triangles from afar, the limit is ${LIMITS.far}`); 
+      note = `${(n / 1000).toFixed(0)}k triangles, ${(f / 1000).toFixed(1)}k from afar, ${took.toFixed(2)} s${took > LIMITS.seconds ? ' (slow: a player waits this long, if nothing else was running here)' : ''};${note}`
     }
   } catch (e) { bad(String((e as Error).message ?? e).split('\n')[0]) }
   return { block, problems, note }

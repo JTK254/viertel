@@ -14,7 +14,7 @@ export type Site = {
   /** Nearest named or unnamed road. */ street: (x: number, y: number) => { d: number; name: string } | null
   dense: boolean
 }
-export type Out = { fine: boolean; m: Mesh; panes: Panes; clear: Mesh; hit: Mesh; signs: Sign[]; plants: [number, number, number, number][] }
+export type Out = { fine: boolean; m: Mesh; panes: Panes; clear: Mesh; hit: Mesh; signs: Sign[]; /** x, y, floor, height, seed */ plants: [number, number, number, number, number][] }
 
 type Wall = { f: Face; L: number; poly: V2[]; top: [number, number]; mid: number; open: number; look: Look; side?: SideLook; street: number }
 type Hole = { ring: V2[]; u0: number; v0: number; u1: number; v1: number; kind: 'win' | 'door'; w: WindowLook; door?: Look['door']; level: number }
@@ -332,11 +332,15 @@ function glasshouse(b: SurveyBuilding, walls: Wall[], look: Look, site: Site, ou
     for (let i = 1; i < k; i++) { const v = a0 + ((a1 - a0) * i) / k, s = spans(1, v); for (let j = 0; j + 1 < s.length; j += 2) fine ? f.block(m, s[j], v - w, s[j + 1], v + w, -.025, .025) : f.panel(m, s[j], v - w, s[j + 1], v + w, .02) }
     p.forEach((q, i) => { const e = p[(i + 1) % p.length]; tube(m, [f.at(q[0], q[1]), f.at(e[0], e[1])], .05, 4) })
   }
-  for (const w of walls) { if (w.open < .1) { m.face(w.poly.map(q => w.f.at(q[0], q[1])), look.wall); continue } const q = w.f.at(w.L / 2, 0, .5), g = Math.max(0, site.ground(q[0], q[1]) - base) + look.baseH; if (g > .1) { w.f.block(m, 0, 0, w.L, g, -.1, .04, look.wall); w.f.block(m, -.02, g, w.L + .02, g + .05, -.12, .08, { mat: 'concrete', tint: '#bdb9ae' }) } glaze(w.f, w.poly, g) }
+  for (const w of walls) { if (w.open < .1) { m.face(w.poly.map(q => w.f.at(q[0], q[1])), { mat: 'plaster', tint: '#dedbd0' }); continue } // whitewashed where it leans on a neighbour
+    const q = w.f.at(w.L / 2, 0, .5), g = Math.max(0, site.ground(q[0], q[1]) - base) + look.baseH; if (g > .1) { w.f.block(m, 0, 0, w.L, g, -.1, .04, look.wall); w.f.block(m, -.02, g, w.L + .02, g + .05, -.12, .08, { mat: 'concrete', tint: '#bdb9ae' }) } glaze(w.f, w.poly, g) }
   for (const raw of b.roofs) { let ring = v3(raw[0]); if (ring.length < 3) continue; let n = normalOf(ring); if (n[2] < 0) { ring = ring.reverse(); n = [-n[0], -n[1], -n[2]] } out.hit.solid = true; out.hit.face(ring, 'plain'); const h = Math.hypot(n[0], n[1]), t: V3 = h < .02 ? [1, 0, 0] : [-n[1] / h, n[0] / h, 0], f = new Face(ring[0], n, t); glaze(f, ring.map(q => f.uv(q)), 0) }
-  // beds with plants, on a paved floor
-  const f = b.foot[0]; if (!f) return; const poly: V2[] = []; for (let i = 0; i < f.length; i += 2) poly.push([f[i] / 100, f[i + 1] / 100])
-  const r = random(b.id + 'plants'), xs = poly.map(q => q[0]), ys = poly.map(q => q[1]), area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)), H = b.h / 100
-  for (let i = 0; i < Math.min(130, area / 2.2); i++) { const x = r.range(Math.min(...xs), Math.max(...xs)), y = r.range(Math.min(...ys), Math.max(...ys)); if (![[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(o => inPoly(x + o[0], y + o[1], poly))) continue; out.plants.push([x, y, Math.min(H * .72, r.range(.9, 1.6) * (r.chance(.25) ? 2.6 : 1)), Math.floor(r() * 256)]) }
+  // a solid floor, and plants that end below the glass wherever they stand
+  const f = b.foot[0]; if (!f || !fine) return; const poly: V2[] = []; for (let i = 0; i < f.length; i += 2) poly.push([f[i] / 100, f[i + 1] / 100])
+  const z = Math.min(base + look.baseH, Math.max(base, ...poly.map(q => site.ground(q[0], q[1])))) + .04, tops = b.roofs.map(r => v3(r[0])).filter(r => r.length > 2).map(r => ({ r: r.map((q): V2 => [q[0], q[1]]), n: normalOf(r), p: r[0] })).filter(t => Math.abs(t.n[2]) > .05)
+  const roof = (x: number, y: number) => { const t = tops.find(t => inPoly(x, y, t.r)); return t ? t.p[2] - (t.n[0] * (x - t.p[0]) + t.n[1] * (y - t.p[1])) / t.n[2] : z }
+  m.face(poly.map((q): V3 => [q[0], q[1], z]), { mat: 'concrete', tint: '#a39c8c' }, [], undefined, [0, 0, 1])
+  const r = random(b.id + 'plants'), xs = poly.map(q => q[0]), ys = poly.map(q => q[1]), area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys))
+  for (let i = 0; i < Math.min(170, area / 1.8); i++) { const x = r.range(Math.min(...xs), Math.max(...xs)), y = r.range(Math.min(...ys), Math.max(...ys)); if (![[0, 0], [.8, 0], [-.8, 0], [0, .8], [0, -.8]].every(o => inPoly(x + o[0], y + o[1], poly))) continue; const room = roof(x, y) - z - .5; if (room > .7) out.plants.push([x, y, z, Math.min(room, r.chance(.3) ? r.range(2, 6.5) : r.range(.7, 1.7)), Math.floor(r() * 65536)]) }
   void prism; void cross
 }

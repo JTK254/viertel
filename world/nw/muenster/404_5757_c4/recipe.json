@@ -7,6 +7,11 @@
   "landmarks": [
     { "src": "schloss", "replaces": ["DENW49AL00009MyN"] }
   ],
+  "buildings": {
+    "DENW49AL00009MyB": { "style": "baroque", "wall": { "mat": "plaster", "tint": "#e3d8bf" }, "floors": 1, "ground": 4.4, "roof": { "mat": "roof-tile", "tint": "#b9724e" }, "dormers": "none", "chimneys": 1, "quoins": false, "cornice": "simple", "course": "none", "surround": "sill", "sides": { "S": { "rows": [{ "z": 0.35, "n": 10, "from": 2.2, "to": 35.4, "w": 1.75, "h": 3.1, "sashes": 2, "transom": 0.72, "bars": [2, 4] }], "doors": [] } } },
+    "DENW49AL00009MyD": { "style": "greenhouse" },
+    "DENW49AL00009MyE": { "style": "greenhouse" }
+  },
   "lineEdits": [
     { "at": [75, 122], "r": 45, "k": "hedge", "h": 0.7, "w": 0.6 }
   ],

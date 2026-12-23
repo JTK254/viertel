@@ -1,0 +1,29 @@
+// Plants at the water's edge: reed beds and water lilies, laid along a line like a hedge.
+import { type Mesh, type V3 } from './mesh.ts'
+import type { Random } from './shapes.ts'
+
+const REED = ['#5f7a33', '#6b8039', '#56702f', '#7d8a45'], DRY = ['#a08d58', '#8f8a52'], PAD = ['#5f7f34', '#6c8a3a', '#7b9140', '#547230']
+
+/** One leaf that bends outwards, seen from both sides. */
+function blade(m: Mesh, x: number, y: number, z: number, h: number, dir: number, lean: number, w: number) {
+  const c = Math.cos(dir), s = Math.sin(dir), px = -s * w, py = c * w, at = (k: number, half: number): V3 => { const o = lean * k * k; return [x + c * o + px * half, y + s * o + py * half, z + h * k * (1 - lean * k * k * .12 / h)] }
+  const ring = [at(0, -.5), at(0, .5), at(.55, -.5), at(.55, .5), at(1, 0)] // normals lean upwards so that a bed looks lit from the sky, not like a stack of planks
+  for (const side of [1, -1]) { const f = m.verts; ring.forEach((p, i) => m.vert(p[0], p[1], p[2], c * .42 * side, s * .42 * side, .81, i & 1, p[2] - z, i < 2 ? .55 : 1)); for (const [i, j, k] of [[0, 1, 2], [1, 3, 2], [2, 3, 4]]) side > 0 ? m.tri(f + i, f + j, f + k) : m.tri(f + i, f + k, f + j) }
+}
+/** A tuft of cattails about half a metre across. */
+export function reedTuft(m: Mesh, x: number, y: number, z: number, h: number, r: Random) {
+  const n = 11 + Math.floor(r() * 6); for (let i = 0; i < n; i++) { const a = r() * 6.283, q = Math.sqrt(r()) * .3, tall = h * r.range(.62, 1.08); m.paint({ mat: 'foliage', tint: r.chance(.14) ? r.pick(DRY) : r.pick(REED) }); blade(m, x + Math.cos(a) * q, y + Math.sin(a) * q, z - .15, tall + .15, a + r.range(-.9, .9), r.range(.08, .5), r.range(.03, .055)) }
+  for (let i = r.chance(.6) ? 2 : 1; i > 0; i--) { // the brown heads
+    const X = x + r.range(-.25, .25), Y = y + r.range(-.25, .25), top = h * r.range(.86, 1.12), dx = r.range(-.07, .07), dy = r.range(-.07, .07), ring = (Z: number, R: number): V3[] => [0, 1, 2, 3].map(k => [X + dx * (Z / top) + Math.cos(k * 1.571) * R, Y + dy * (Z / top) + Math.sin(k * 1.571) * R, z + Z])
+    const stack = (l: [number, number][]) => { for (let j = 1; j < l.length; j++) { const p = ring(l[j - 1][0], l[j - 1][1]), q = ring(l[j][0], l[j][1]); for (let k = 0; k < 4; k++) m.face([p[k], p[(k + 1) % 4], q[(k + 1) % 4], q[k]]) } }
+    m.paint({ mat: 'foliage', tint: '#7c8447' }); stack([[-.1, .008], [top - .27, .006]]); m.paint({ mat: 'foliage', tint: '#4b2e1b' }); stack([[top - .27, .008], [top - .25, .021], [top - .06, .021], [top - .04, .004], [top + .1, .003]])
+  }
+}
+/** Floating leaves with the notch that water lilies have, here and there a flower. */
+export function lilyPads(m: Mesh, x: number, y: number, z: number, n: number, spread: number, r: Random) {
+  for (let i = 0; i < n; i++) {
+    const a = r() * 6.283, q = Math.sqrt(r()) * spread, X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q, R = r.range(.1, .19), t = r() * 6.283, up = z + .012 + r() * .012
+    m.face([[X, Y, up], ...Array.from({ length: 9 }, (_, k): V3 => { const w = t + .22 + (k / 8) * 5.84; return [X + Math.cos(w) * R, Y + Math.sin(w) * R, up + .004] })], { mat: 'foliage', tint: r.chance(.08) ? '#b79a3a' : r.pick(PAD) }, [], undefined, [0, 0, 1])
+    if (r.chance(.035)) { const Z = up + .05, f = (k: number, R2: number, h: number): V3 => [X + Math.cos(k * 1.257) * R2, Y + Math.sin(k * 1.257) * R2, Z + h]; m.paint({ mat: 'plain', tint: r.chance(.5) ? '#e9e4d2' : '#e0b63c' }); for (let k = 0; k < 5; k++) { m.face([f(k, .012, 0), f(k + .5, .075, .055), f(k + 1, .012, 0)], undefined, [], undefined, [0, 0, 1]); m.face([f(k + 1, .012, 0), f(k + .5, .075, .055), f(k, .012, 0)], undefined, [], undefined, [0, 0, 1]) } }
+  }
+}

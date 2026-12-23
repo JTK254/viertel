@@ -18,7 +18,7 @@ export const MATERIALS = {
   gravel:         { size: 1.8, tint: '#b3a78f', src: 'gravel_floor_02' },
   compacted:      { size: 3.2, tint: '#b09d7c', src: 'sandy_gravel' },
   grass:          { size: 3.0, tint: '#4e6130', src: 'leafy_grass' },
-  forest:         { size: 3.4, tint: '#6b5733', src: 'forest_leaves_02' },
+  forest:         { size: 3.4, tint: '#55492f', src: 'forest_leaves_02' },
   soil:           { size: 2.6, tint: '#5a4632', src: 'brown_mud_leaves_01' },
   brick:          { size: 1.17, tint: '#7a4a3f', src: 'red_brick_03' },
   'brick-fine':   { size: 3.0, tint: '#8a5545', src: 'brick_wall_006' },

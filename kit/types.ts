@@ -7,7 +7,7 @@ import type { Paint } from './mesh.ts'
 export type Surface = 'asphalt' | 'concrete' | 'paving' | 'paving-red' | 'sett' | 'gravel' | 'compacted' | 'dirt' | 'grass' | 'grass-paver' | 'wood' | 'metal' | 'sand' | 'tartan' | 'water' | 'forest' | 'scrub' | 'soil' | 'steps'
 export type Role = 'road' | 'lane' | 'walk' | 'path' | 'green' | 'yard' | 'water'
 export type SurveyBuilding = {
-  id: string; parent?: string; name?: string; cls: number; use?: string; rt: number; h: number; z: number
+  id: string; parent?: string; name?: string; cls: number; use?: number; rt: number; h: number; z: number
   t?: Record<string, string>; shops?: [string, number, number][]; foot: number[][]; walls: number[][]; roofs: number[][][]
 }
 export type Survey = {
@@ -72,7 +72,7 @@ export type Recipe = {
   props?: [string, number, number, number, (number | string)?][]
   removeProps?: [number, number, number][]
   trees?: { add?: [number, number, number, number, string?][]; remove?: [number, number, number][]; set?: Record<string, string> }
-  lines?: { k: 'hedge' | 'fence' | 'wall' | 'guard_rail' | 'rail'; h: number; w?: number; look?: 'brick' | 'stone'; p: [number, number][] }[]
+  lines?: { k: 'hedge' | 'fence' | 'wall' | 'guard_rail' | 'rail' | 'reeds' | 'lilies'; h: number; w?: number; look?: 'brick' | 'stone'; p: [number, number][] }[]
   /** Changes surveyed hedges, walls and fences that pass within `r` metres of `at`; h 0 removes them. */
   lineEdits?: { at: [number, number]; r: number; k?: string; h?: number; w?: number; look?: 'brick' | 'stone' }[]
   cars?: [number, number, number][]; noCars?: [number, number, number][]
