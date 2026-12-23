@@ -26,7 +26,7 @@ vWin = win; vDim = dim; vSpec = spec; vFrame = frame; vWp = ( modelMatrix * vec4
 varying vec2 vWin; flat varying vec4 vDim, vSpec, vFrame; varying vec3 vWp; flat varying vec3 vWn;
 ${NOISE}
 ${REFLECT}
-float glassy; vec3 paneTilt; float H1( float n ) { return fract( sin( n * 91.345 ) * 47453.5453 ); }
+float glassy; vec3 dayHere; float H1( float n ) { return fract( sin( n * 91.345 ) * 47453.5453 ); }
 // distance from a point to the nearest piece of frame (negative inside the frame), and to its inner edge
 float frameAt( vec2 p, out float outer ) {
   float W = vDim.x, H = vDim.y, a = min( vDim.z, W * .5 ), fw = vFrame.w * .001, top = H - p.y;
@@ -53,7 +53,7 @@ vec3 roomAt( vec2 p, vec3 d, float seed ) { // d: x right, y up, z into the hous
   float zf = RD * ( .42 + .25 * H1( seed + 13. ) ), tf = ( zf ) / d.z; vec3 f = o + d * tf; // one piece of furniture in front of the back wall
   if ( tf < t ) { float cx = RW * ( .2 + .6 * H1( seed + 14. ) ), w = .5 + .6 * H1( seed + 15. ), h = kind < .5 ? ( H1( seed + 16. ) < .5 ? .8 : 1.9 ) : kind < 1.5 ? .75 : 1.25; if ( abs( f.x - cx ) < w && f.y < h ) { c = mix( vec3( .33, .24, .17 ), vec3( .30, .33, .36 ), H1( seed + 17. ) ); q = f; } if ( kind > .5 && kind < 1.5 && abs( f.x - cx ) < .27 && f.y > .85 && f.y < 1.2 ) { c = vec3( .10, .13, .16 ); q = f; } }
   float lit = exp( - max( q.z, 0. ) * .42 ) * .85 + .1; bool on = H1( seed + 21. ) < ( kind > 1.5 ? .8 : .12 );
-  return c * ( skyAmbient * lit * .16 + ( on ? vec3( 1., .84, .6 ) * .22 : vec3( 0. ) ) ) + ( on ? lamp * vec3( 1., .92, .78 ) * 1.4 : vec3( 0. ) );
+  return c * ( dayHere * lit * .16 + ( on ? vec3( 1., .84, .6 ) * .22 : vec3( 0. ) ) ) + ( on ? lamp * vec3( 1., .92, .78 ) * 1.4 : vec3( 0. ) );
 }
 `,
       )
@@ -64,17 +64,18 @@ vec3 roomAt( vec2 p, vec3 d, float seed ) { // d: x right, y up, z into the hous
   vec2 aa2 = max( fwidth( vWin ), vec2( 1e-4 ) ); float aa = max( aa2.x, aa2.y ), out1, out2, fw = vFrame.w * .001, seed = vSpec.w / 255. + floor( mod( vWp.x + vWp.z, 97. ) ) * 0.;
   float dF = frameAt( vWin, out1 ), F = clamp( .5 - dF / aa, 0., 1. );
   vec2 pg = vWin + d.xy / d.z * .035; float dG = frameAt( clamp( pg, vec2( 0. ), vDim.xy ), out2 ), side = clamp( .5 - dG / aa, 0., 1. ) * ( 1. - F ); // the frame's inner flank, seen at an angle
+  Air wallAir = airBy( vWp, vWn ); dayHere = airOn( wallAir, vWn ) * 4.4; // on open land as much as the sky gives the ground
   vec3 fcol = pow( vFrame.rgb / 255., vec3( 2.2 ) ); float groove = clamp( .5 - ( abs( out1 - fw * .42 ) - .003 ) / aa, 0., 1. ); fcol *= 1. - .45 * groove * F; fcol *= mix( 1., .55, side );
   float cover = max( F, side ), S = max( 1., floor( vSpec.x + .5 ) ), sash = floor( vWin.x / vDim.x * S ), kind = mod( vSpec.z, 16. );
   vec3 inner = roomAt( pg, d, seed + sash * 0. ); float cs = H1( seed + 31. ), u = pg.x / vDim.x, v = pg.y / vDim.y, fold = .82 + .18 * sin( pg.x * 46. + sin( pg.x * 11. ) * 2. );
   if ( kind < .5 ) { // curtains and blinds at home
-    vec3 cloth = skyAmbient * .30 * fold;
-    if ( cs < .30 ) inner = mix( inner, cloth * vec3( .93, .92, .88 ), .82 ); else if ( cs < .52 ) { float e = .16 + .1 * H1( seed + 32. ); inner = mix( inner, cloth * mix( vec3( .9, .86, .78 ), pick( H1( seed + 33. ) ), .7 ), .95 * step( min( u, 1. - u ), e ) ); } else if ( cs < .60 ) inner = mix( inner, cloth * vec3( .93, .92, .88 ), .85 * step( v, .45 ) ); else if ( cs < .70 ) { float e = 1. - ( .2 + .6 * H1( seed + 34. ) ); inner = mix( inner, skyAmbient * .24 * vec3( .8, .79, .75 ) * ( .8 + .2 * step( .18, fract( pg.y * 22. ) ) ), step( e, v ) ); }
-  } else if ( kind < 1.5 && cs < .42 ) { float e = 1. - ( .25 + .75 * H1( seed + 35. ) ); inner = mix( inner, skyAmbient * .24 * vec3( .78, .79, .8 ) * ( .7 + .3 * smoothstep( .1, .5, fract( pg.y * 16. ) ) ), .9 * step( e, v ) ); }
+    vec3 cloth = dayHere * .30 * fold;
+    if ( cs < .30 ) inner = mix( inner, cloth * vec3( .93, .92, .88 ), .82 ); else if ( cs < .52 ) { float e = .16 + .1 * H1( seed + 32. ); inner = mix( inner, cloth * mix( vec3( .9, .86, .78 ), pick( H1( seed + 33. ) ), .7 ), .95 * step( min( u, 1. - u ), e ) ); } else if ( cs < .60 ) inner = mix( inner, cloth * vec3( .93, .92, .88 ), .85 * step( v, .45 ) ); else if ( cs < .70 ) { float e = 1. - ( .2 + .6 * H1( seed + 34. ) ); inner = mix( inner, dayHere * .24 * vec3( .8, .79, .75 ) * ( .8 + .2 * step( .18, fract( pg.y * 22. ) ) ), step( e, v ) ); }
+  } else if ( kind < 1.5 && cs < .42 ) { float e = 1. - ( .25 + .75 * H1( seed + 35. ) ); inner = mix( inner, dayHere * .24 * vec3( .78, .79, .8 ) * ( .7 + .3 * smoothstep( .1, .5, fract( pg.y * 16. ) ) ), .9 * step( e, v ) ); }
   inner *= mix( .45, 1., smoothstep( 0., .09, dG ) );
   glassy = 1. - cover; diffuseColor.rgb = fcol * cover;
   float tl = H1( seed * 7. + sash ) - .5; vec3 R = reflect( V, normalize( vWn + wT * tl * .02 + wB * ( H1( seed * 9. + sash ) - .5 ) * .02 + wT * ( vnoise( vWin * 2.3 + seed * 9. ) - .5 ) * .012 ) );
-  float fr = .06 + .94 * pow( 1. - clamp( d.z, 0., 1. ), 5. ); vec3 pane = inner * vec3( .86, .92, .89 ) * ( 1. - fr ) + around( R ) * min( fr * 1.7, 1. );`,
+  float fr = .06 + .94 * pow( 1. - clamp( d.z, 0., 1. ), 5. ); vec3 pane = inner * vec3( .86, .92, .89 ) * ( 1. - fr ) + mix( airOn( wallAir, R ) * ( .7 + .6 * h21( vec2( floor( atan( R.x, R.z ) * 9. ), 9. ) ) ), around( R ), smoothstep( .3, .8, airShare( wallAir, R ) ) ) * min( fr * 1.7, 1. );`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = .5;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;')
@@ -125,7 +126,7 @@ vWp = ( modelMatrix * gp ).xyz; vWn = mat3( modelMatrix ) * gn;`,
       '#include <opaque_fragment>',
       `
   vec3 V = normalize( vWp - cameraPosition ), N = normalize( vWn ); if ( dot( N, V ) > 0. ) N = - N; float c = clamp( - dot( N, V ), 0., 1. ), fr = .08 + .92 * pow( 1. - c, 5. ), dirt = .05 + .07 * vnoise( vWp.xz * 1.7 + vWp.y );
-  outgoingLight = around( reflect( V, N ) ) * fr + skyAmbient * vec3( .30, .34, .31 ) * dirt; diffuseColor.a = clamp( fr + dirt + ${tint.toFixed(2)}, 0., 1. ); outgoingLight /= max( diffuseColor.a, .01 );
+  vec3 R = reflect( V, N ); outgoingLight = mix( airOn( air, R ), around( R ), smoothstep( .3, .8, airShare( air, R ) ) ) * fr + PI * airOn( air, N ) * vec3( .30, .34, .31 ) * dirt; diffuseColor.a = clamp( fr + dirt + ${tint.toFixed(2)}, 0., 1. ); outgoingLight /= max( diffuseColor.a, .01 );
   #include <opaque_fragment>`,
     )
   }

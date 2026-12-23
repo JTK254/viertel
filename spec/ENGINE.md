@@ -16,6 +16,18 @@ contributors ──────────▶ recipe.json ┘
 
 The kit works in metres with x east, y north, z up. `Mesh.pack()` turns that into the renderer's axes (x, z, −y). The engine keeps positions relative to `world.origin`; `world.pos(e, n, h)` and `world.map(v)` convert.
 
+## Light
+
+The sun and its shadows are drawn anew in every frame. All other light, from the sky and thrown back by walls, ground and leaves, is worked out once per block while you play, in a worker beside the game. Nothing has to be downloaded or prepared for it: a new block, a changed recipe or another city gets it by itself.
+
+- **`kit/columns.ts`** boils a finished block down to columns of one metre: height of the ground, solid from and to, colours.
+- **`kit/light.ts`** spreads points over the block, a fine grid (2.5 m apart) and a coarse one (10 m apart), and looks from each point in 64 directions at the block and its eight neighbours. What it sees is sky, sunlit or shaded wall, roof, ground or leaves. Two rounds, so light arrives after two bounces. Per point and colour it keeps the brightness and the direction most light comes from.
+- **`engine/light.ts`** hands out the work, nearest blocks first, steps back while blocks are being built, and gives every `MeshStandardMaterial` the result. The fine grid reaches 150 m from the player, the coarse one everywhere; quality "Low" has only the coarse one. A shader of your own finds the light in `air` after `lights_fragment_maps`; `airOn(air, normal)` is what arrives on a surface. It also sets the exposure, because eyes get used to the shade.
+
+What it cannot do: things smaller than about two metres throw no light and no soft shadow (corners are left to the effect in `post.ts`), and neither do cars and people. The sun stands still. If it moves, or the sky changes, the blocks have to be worked out again: `lightOf` in `engine/sky.ts` is where sun and sky come from.
+
+It costs 0.3 ms per frame at "Balanced" and 1 to 2.5 ms at "High", about 1.3 s of a worker's time for a block nearby and 0.1 s for one far away, and roughly 70 MB of memory. `tests/light.test.ts` holds it to what light does: narrow streets are darker, a red wall in the sun colours what is opposite, neighbouring blocks agree.
+
 ## Budgets
 
 Measured on a laptop, quality "Balanced", standing in the middle of Schlossplatz.

@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import type { Instances } from '../kit/block.ts'
+import type { Columns } from '../kit/columns.ts'
 import { MAP_CELLS } from '../kit/ground.ts'
 import type { Done } from './worker.ts'
 import { surfaceGeometry } from './surface.ts'
@@ -33,12 +34,15 @@ export type Block = {
   far?: Shell
   near?: Shell
   busy: '' | 'far' | 'near'
+  /** After a failure: the moment from which it may be tried again. */ later?: number
   bvh?: MeshBVH
   /** Reach of its solid parts in scene coordinates; houses lean over block borders. */ reach?: THREE.Box3
   surface?: Uint8Array
   heights?: Float32Array
   roads?: Done['roads']
   places?: Done['places']
+  /** What light meets in it, for engine/light.ts; null if the block could not be loaded. */ columns?: Columns | null
+  trees?: Float32Array
   meta: CityIndex['blocks'][string]
 }
 
@@ -47,6 +51,7 @@ export class World {
   blocks = new Map<string, Block>()
   onChange = new Set<() => void>()
   errors: string[] = []
+  /** The ground under the player's feet is still being built: everything else can wait. */ hurry = false
   private pool: { w: Worker; load: number }[] = []
   near = 230
   far = 1100
@@ -116,6 +121,10 @@ export class World {
       k = j * 251 + i
     return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + 251] * (1 - u) + h[k + 252] * u) * v
   }
+  /** Blocks that are being built right now. */
+  get building(): number {
+    return this.pool.reduce((a, s) => a + s.load, 0)
+  }
   distance(b: Block, e: number, n: number) {
     return Math.hypot(Math.max(b.e - e, 0, e - b.e - 250), Math.max(b.n - n, 0, n - b.n - 250))
   }
@@ -126,6 +135,7 @@ export class World {
   /** Call a few times a second with the viewer's map position. */
   stream(e: number, n: number) {
     const want: { b: Block; fine: boolean; k: number }[] = []
+    this.hurry = false
     for (const b of this.blocks.values()) {
       const d = this.distance(b, e, n)
       if (d > this.near + 90 && b.near) {
@@ -136,12 +146,14 @@ export class World {
         if (b.far) b.far.group.visible = true
         this.changed()
       }
-      if (d > this.far + 150 && b.far) {
-        b.far.dispose()
+      if (d > this.far + 150 && (b.far || b.columns)) {
+        b.far?.dispose()
         b.far = undefined
+        b.columns = b.trees = undefined
         this.changed()
       }
-      if (b.busy) continue
+      if (d < 60 && !b.near && b.columns !== null) this.hurry = true // a block that failed is not worth waiting for
+      if (b.busy || performance.now() < (b.later ?? 0)) continue
       if (d < this.near && !b.near) want.push({ b, fine: true, k: d < 60 ? d : d + 200 })
       else if (d < this.far && !b.far && !b.near) want.push({ b, fine: false, k: d + 150 })
     }
@@ -162,6 +174,8 @@ export class World {
     b.busy = ''
     if (r.error) {
       this.errors.push(`${r.id}: ${r.error}`)
+      b.columns ??= null
+      b.later = performance.now() + 10000
       console.error('block', r.id, r.error)
       return
     }
@@ -221,6 +235,10 @@ export class World {
     }
     b.roads = r.roads
     b.places = r.places
+    if (r.fine || !b.columns) {
+      b.columns = o.columns
+      b.trees = Float32Array.from(o.inst.trees)
+    }
     if (r.fine) {
       b.near?.dispose()
       b.near = shell
