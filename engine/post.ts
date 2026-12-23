@@ -16,6 +16,7 @@ export const QUALITY: Record<
     shadows: number[]
     grass: number
     near: number
+    /** With the fine grid of light around the player. */ light: boolean
     trees: number
     full: boolean
   }
@@ -29,6 +30,7 @@ export const QUALITY: Record<
     shadows: [1024, 1024, 1024],
     grass: 0,
     near: 130,
+    light: false,
     trees: 0.5,
     full: false,
   },
@@ -41,10 +43,23 @@ export const QUALITY: Record<
     shadows: [2048, 1536, 1024],
     grass: 0.5,
     near: 180,
+    light: true,
     trees: 0.8,
     full: true,
   },
-  high: { dpr: 1.6, msaa: 4, ao: true, aoHalf: true, bloom: true, shadows: [2048, 2048, 2048], grass: 1, near: 230, trees: 1, full: true },
+  high: {
+    dpr: 1.6,
+    msaa: 4,
+    ao: true,
+    aoHalf: true,
+    bloom: true,
+    shadows: [2048, 2048, 2048],
+    grass: 1,
+    near: 230,
+    light: true,
+    trees: 1,
+    full: true,
+  },
 }
 /** Contrast, saturation and a soft vignette, kept strictly positive. */
 class Grade extends Effect {
@@ -66,7 +81,7 @@ export function makeComposer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
     Object.assign(ao.configuration, {
       aoRadius: 1.6,
       distanceFalloff: 1,
-      intensity: 2.1,
+      intensity: 1.5,
       halfRes: s.aoHalf,
       depthAwareUpsampling: true,
       gammaCorrection: false,

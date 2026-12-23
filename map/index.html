@@ -25,7 +25,7 @@
         <div class="chips" id="kinds" role="group" aria-label="Kind of task"></div>
         <div class="chips" id="sizes" role="group" aria-label="Size and state"></div>
       </div>
-      <p id="unknown" hidden>GitHub does not say right now who is working on what. Your agent asks again before it starts.</p>
+      <p id="activity" role="status">Checking GitHub for claims…</p>
       <ul id="list"></ul>
       <p id="none" hidden></p>
       <button class="back" hidden>All open tasks</button>
@@ -33,6 +33,7 @@
     </aside>
     <main>
       <canvas id="plan" tabindex="0" role="application" aria-label="Plan of Münster. Arrow keys move, plus and minus zoom."></canvas>
+      <div id="people"></div>
       <p id="tip" hidden></p>
       <div class="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button></div>
       <div class="key" id="key"></div>

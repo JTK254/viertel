@@ -1,9 +1,10 @@
 // The map page: every block of the city, the open tasks, and who is working on what right now.
 import type { Board } from '../tools/board.ts'
-import { BLOCK, blockOrigin } from '../pipeline/geo.ts'
-import { isQuiet, placeOf, taken, type Taken } from './claims.ts'
+import { BLOCK, blockOrigin, tileOf as tileId, blocksOfTile } from '../pipeline/geo.ts'
+import { isQuiet, LEASE_HOURS, placeOf, taken, type Taken } from './claims.ts'
 import { $, base, copyButtons, el, loadBoard, rich } from './common.ts'
 import { COLOUR, Plan, STAGE } from './plan.ts'
+import { avatar, markers } from './people.ts'
 
 type Task = Board['tasks'][number]
 const KIND: Record<string, string> = { block: 'Blocks', landmark: 'Landmarks', survey: 'New ground', kit: 'Kit', engine: 'Game' },
@@ -28,7 +29,8 @@ async function start(b: Board) {
     site = `https://${b.repo.split('/')[0]}.github.io/${b.repo.split('/')[1]}/`,
     hub = `https://github.com/${b.repo}`
   let claims: Map<string, Taken> | null = null,
-    asking: Promise<void> | undefined,
+    stale = true,
+    quiet = new Set<string>(),
     kind = '',
     size = '',
     free = false
@@ -38,8 +40,11 @@ async function start(b: Board) {
       return b.districts.find(d => d.key === k)?.name ?? b.name
     },
     tileOf = (t: Task) => (t.kind === 'survey' ? t.key.slice(7) : null)
-  const words = new Map(b.tasks.map(t => [t.key, `${t.title} ${t.text} ${t.key} ${t.block ? districtOf(t.block) : ''}`.toLowerCase()])),
+  const index = () =>
+      new Map(b.tasks.map(t => [t.key, `${t.title} ${t.text} ${t.key} ${t.block ? districtOf(t.block) : ''}`.toLowerCase()])),
     tasksAt = (id: string) => b.tasks.filter(t => t.block === id || tileOf(t) === id.slice(0, id.lastIndexOf('_')))
+
+  let words = index()
 
   // ---- plan
   const start = () => {
@@ -68,12 +73,25 @@ async function start(b: Board) {
     p.n = m + BLOCK / 2
     p.draw()
   }
+  const showTip = () => {
+    const id = p.over
+    tip.hidden = !id
+    if (!id) return
+    const block = b.blocks[id],
+      c = claims?.get(`block:${id}`) ?? claims?.get(`survey:${tileId(id)}`)
+    tip.textContent = [
+      `${block?.title ?? districtOf(id)}, ${id.replaceAll('_', ' ')}: ${STAGE[p.stage(id)].toLowerCase()}`,
+      c && `Claimed by @${c.user}`,
+      block?.by?.length && `Built by ${block.by.map(name => '@' + name).join(', ')}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
   const hover = (x: number, y: number) => {
     const o = p.at(x, y)
     if (o === p.over) return
     p.over = o
-    tip.hidden = !o
-    if (o) tip.textContent = `${b.blocks[o]?.title ?? districtOf(o)}, ${o.replaceAll('_', ' ')}: ${STAGE[p.stage(o)].toLowerCase()}`
+    showTip()
     p.draw()
   }
   const fingers = new Map<number, [number, number]>()
@@ -121,11 +139,13 @@ async function start(b: Board) {
     tip.hidden = true
     p.draw()
   }
-  canvas.addEventListener(
+  $('main').addEventListener(
     'wheel',
     e => {
+      if (e.target !== canvas && !$('#people').contains(e.target as Node)) return
       e.preventDefault()
-      zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0022)), e.offsetX, e.offsetY)
+      const rect = canvas.getBoundingClientRect()
+      zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0022)), e.clientX - rect.left, e.clientY - rect.top)
     },
     { passive: false },
   )
@@ -169,8 +189,9 @@ async function start(b: Board) {
       el('span'),
     ]),
     el('i', { style: `outline:3px solid ${COLOUR.claimed};outline-offset:-3px` as any }),
-    el('span', { textContent: 'Someone is on it' }),
+    el('span', { textContent: 'Claimed on GitHub' }),
     el('span'),
+    el('small', { textContent: `Pulses for ${LEASE_HOURS}h after an update` }),
   )
 
   // ---- list
@@ -198,17 +219,24 @@ async function start(b: Board) {
       },
     ),
   )
-  for (const k in KIND)
+  const counts = new Map<string, Element>()
+  for (const k in KIND) {
     chips.push(
       chip(
         $('#kinds'),
-        `${KIND[k]} ${b.tasks.filter(t => t.kind === k).length}`,
+        KIND[k],
         () => kind === k,
         () => {
           kind = kind === k ? '' : k
         },
       ),
     )
+    counts.set(k, $('#kinds').lastElementChild!)
+  }
+  function updateCounts() {
+    for (const [k, button] of counts) button.textContent = `${KIND[k]} ${b.tasks.filter(t => t.kind === k).length}`
+  }
+  updateCounts()
   for (const [s, t] of [
     ['S', 'Small'],
     ['M', 'Medium'],
@@ -235,6 +263,7 @@ async function start(b: Board) {
     ),
   )
   const only = $('#sizes').lastElementChild as HTMLElement
+  only.hidden = true
   /** Who is there: on this task, or on another one in the same block. */
   const holder = (t: Task) => claims?.get(placeOf(t.key))
   const row = (t: Task) => {
@@ -244,11 +273,11 @@ async function start(b: Board) {
       {},
       el(
         'button',
-        { type: 'button', onclick: () => go(t.key) },
+        { type: 'button', data: { task: t.key }, onclick: () => go(t.key) },
         el('b', { textContent: t.title }),
         el('span', { textContent: { S: 'Small', M: 'Medium', L: 'Large' }[t.size] }),
         c
-          ? el('span', { className: 'busy', textContent: `${c.user} is ${c.key === t.key ? 'on it' : 'working in this block'}` })
+          ? el('span', { className: 'busy' }, avatar(c.user), `${c.key === t.key ? 'Claimed' : 'Block claimed'} by @${c.user}`)
           : el('span', { textContent: `${ONE[t.kind]}${t.block ? `, ${districtOf(t.block)}` : ''}` }),
       ),
     )
@@ -260,15 +289,13 @@ async function start(b: Board) {
         t =>
           (!kind || t.kind === kind) && (!size || t.size === size) && (!free || !holder(t)) && q.every(w => words.get(t.key)!.includes(w)),
       )
+    const focused = list.querySelector<HTMLButtonElement>(':focus')?.dataset.task
     list.replaceChildren(...l.map(row))
+    if (focused) list.querySelector<HTMLButtonElement>(`[data-task="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true })
     $('#none').hidden = l.length > 0 || !card.hidden
     $('#none').textContent = 'No open task fits. Try fewer filters, or click a block on the map.'
     const some = kind || size || free || q.length
-    p.shown = some
-      ? new Set(
-          l.flatMap(t => (t.block ? [t.block] : tileOf(t) ? [...'abcd'].flatMap(c => [1, 2, 3, 4].map(r => `${tileOf(t)}_${c}${r}`)) : [])),
-        )
-      : null
+    p.shown = some ? new Set(l.flatMap(t => (t.block ? [t.block] : tileOf(t) ? blocksOfTile(tileOf(t)!) : []))) : null
     p.draw()
   }
   search.oninput = refresh
@@ -286,8 +313,6 @@ async function start(b: Board) {
   const about = (t: Task, title: boolean) => {
     const c = holder(t),
       hours = (t: string) => Math.max(0, Math.round((Date.now() - +new Date(t)) / 36e5)),
-      ago = c && hours(c.since),
-      time = ago ? `for ${ago} hour${ago === 1 ? '' : 's'}` : 'since a moment ago',
       quiet = c && isQuiet(c.last)
     return [
       title && el('h2', { textContent: t.title }),
@@ -297,32 +322,27 @@ async function start(b: Board) {
         ? el(
             'p',
             {},
-            el('a', {
-              href: c.url,
-              textContent: `${c.user} has been ${c.key === t.key ? 'on it' : 'working in this block'} ${time}`,
-            }),
+            el('a', { href: c.url, className: 'person' }, avatar(c.user), `@${c.user}`),
+            c.key === t.key ? ' claimed this task' : ' claimed another task in this block',
+            ` on ${new Date(c.since).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`,
             quiet
-              ? `, without a word for ${hours(c.last)} hours. Either it is handed in and waits for a review, or it is free again. Your agent finds out.`
+              ? `. No updates for ${hours(c.last)} hours. The work may be awaiting review. Your agent checks before it starts.`
               : c.key === t.key
-                ? '. If it goes quiet, it will be free again.'
+                ? '.'
                 : '. One person at a time, because both would change the same files.',
           )
         : undefined,
       (!c || quiet) && paste(t),
     ]
   }
-  function open(what: string) {
-    render(what)
-    void ask()
-  }
-  function render(what: string) {
+  function render(what: string, center = false) {
     const task = b.tasks.find(t => t.key === what),
       id = task ? (task.block ?? null) : what,
       near = task ? [] : tasksAt(id!)
     card.replaceChildren()
     p.chosen = id
     if (task && !id) card.append(...([el('h1', { textContent: task.title }), ...about(task, false)].filter(Boolean) as Node[]))
-    if (task && tileOf(task)) {
+    if (center && task && tileOf(task)) {
       p.chosen = null
       const [e, m] = tileOf(task)!.split('_').map(Number)
       p.s = Math.max(p.s, 0.06)
@@ -352,8 +372,17 @@ async function start(b: Board) {
           }),
           el('p', {
             className: 'quiet',
-            textContent: `Block ${id.replaceAll('_', ' ')}, ${districtOf(id)}. ${STAGE[p.stage(id)]}${k?.by?.length ? `, built by ${k.by.join(', ')}` : ''}`,
+            textContent: `Block ${id.replaceAll('_', ' ')}, ${districtOf(id)}. ${STAGE[p.stage(id)]}`,
           }),
+          k?.by?.length &&
+            el(
+              'p',
+              { className: 'builders' },
+              'Built by',
+              ...k.by.map(name =>
+                el('a', { className: 'person', href: `https://github.com/${encodeURIComponent(name)}` }, avatar(name), '@' + name),
+              ),
+            ),
           k?.about && el('p', { textContent: k.about }),
         ].filter(Boolean) as Node[]),
       )
@@ -409,7 +438,7 @@ async function start(b: Board) {
     (/^\d+_\d+_[a-d][1-4]$/.test(w) && (b.tiles[w.slice(0, -3)]?.['abcd'.indexOf(w.at(-2)!) * 4 + +w.at(-1)! - 1] ?? '.') !== '.')
   function go(w: string) {
     if (location.hash !== `#${w}`) history.pushState(null, '', `#${w}`)
-    open(w)
+    render(w, true)
     if (innerWidth <= 860) $('aside').scrollIntoView()
   }
   back.onclick = close
@@ -417,7 +446,7 @@ async function start(b: Board) {
     const w = decodeURIComponent(location.hash.slice(1))
     if (w && valid(w)) {
       const id = b.tasks.find(t => t.key === w)?.block ?? (/_/.test(w) && !w.includes(':') ? w : null)
-      open(w)
+      render(w, true)
       if (id) show(id)
     } else if (!card.hidden) close()
   }
@@ -427,41 +456,83 @@ async function start(b: Board) {
   refresh()
   route()
   void document.fonts?.ready.then(() => p.draw())
-  addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void ask())
-  await ask()
-
-  /** Asks who works on what, also when a page has been open for hours. Answers are kept for two minutes, so this may be called often. */
-  function ask() {
-    return (asking ??= hear().finally(() => {
-      asking = undefined
-    }))
+  // A pin at city scale also zooms into the place.
+  function updatePeople() {
+    markers(p, $('#people'), claims, stale, id => {
+      if (!id.includes(':')) show(id)
+      go(id)
+    })
+    showTip()
   }
-  async function hear() {
-    const l = await taken(b.repo),
-      news = !!l && JSON.stringify([...l]) !== JSON.stringify([...(claims ?? [])]),
+  updatePeople()
+  let timer: number | undefined,
+    checking = false,
+    next = 0
+  document.addEventListener('visibilitychange', () => {
+    window.clearTimeout(timer)
+    if (!document.hidden) void check()
+  })
+  await check()
+
+  async function check() {
+    if (document.hidden || checking) return
+    if (Date.now() < next) {
+      timer = window.setTimeout(check, next - Date.now())
+      return
+    }
+    checking = true
+    // A merge can add builders or finish a task while the map is open. Revalidate Pages alongside the claims.
+    const recheck = next > 0
+    const [answer, board] = await Promise.all([taken(b.repo), recheck ? loadBoard(b.city, 'no-cache').catch(() => null) : null])
+    checking = false
+    next = answer.next
+    if (!document.hidden) timer = window.setTimeout(check, Math.max(0, next - Date.now()))
+
+    const status = $('#activity'),
+      count = answer.places?.size ?? 0,
+      news = JSON.stringify([...(answer.places ?? [])]) !== JSON.stringify([...(claims ?? [])]),
+      changed = board && JSON.stringify(board) !== JSON.stringify(b),
+      nowQuiet = new Set([...(answer.places?.values() ?? [])].filter(c => isQuiet(c.last)).map(c => c.key)),
       w = decodeURIComponent(location.hash.slice(1)),
-      t = b.tasks.find(t => t.key === w),
-      // who is on the tasks of the open card
-      here = () => JSON.stringify((t && !t.block ? [t] : tasksAt(t?.block ?? w)).map(holder)),
+      task = b.tasks.find(t => t.key === w),
+      here = () =>
+        JSON.stringify(
+          (task && !task.block ? [task] : tasksAt(task?.block ?? w)).map(t => {
+            const c = holder(t)
+            return c && [c, quiet.has(c.key)]
+          }),
+        ),
       before = here()
-    claims = l ?? claims // when GitHub does not answer, what was known stays …
-    $('#unknown').hidden = !!claims // … and when nothing was known, the page says so instead of calling everything free
-    only.hidden = !claims
-    if (!news) return
-    p.claimed = new Set(
-      [...l.keys()].flatMap(k =>
-        k.startsWith('block:')
-          ? [k.slice(6)]
-          : k.startsWith('survey:')
-            ? [...'abcd'].flatMap(c => [1, 2, 3, 4].map(r => `${k.slice(7)}_${c}${r}`))
-            : [],
-      ),
-    )
+    status.classList.toggle('stale', answer.stale || (recheck && !board))
+    const message = answer.stale
+      ? answer.places
+        ? 'GitHub unavailable. Showing the last known claims.'
+        : 'GitHub unavailable. Claims are unknown.'
+      : `${count || 'No'} open claim${count === 1 ? '' : 's'} · ${recheck && !board ? 'Map data may be out of date' : 'Auto-refresh on'}`
+    if (status.textContent !== message) status.textContent = message
+    only.hidden = !answer.places
+    if (!changed && !news && stale === answer.stale && quiet.size === nowQuiet.size) return
+
+    claims = answer.places
+    stale = answer.stale
+    quiet = nowQuiet
+    if (changed) {
+      b = p.board = board
+      words = index()
+      updateCounts()
+    }
+    updatePeople()
     refresh()
-    // An open card is only written anew when something on it has changed: a screen reader reads all of it again, and the keyboard loses its place.
-    if (!card.hidden && valid(w) && here() !== before) {
+    // Leave the reader's place alone unless the selected task or block has changed.
+    if (!card.hidden && (changed || here() !== before)) {
+      let target = w
+      if (!valid(target)) {
+        if (!task?.block || !valid(task.block)) return close()
+        target = task.block
+        history.replaceState(null, '', '#' + target)
+      }
       const y = card.scrollTop
-      render(w)
+      render(target)
       card.scrollTop = y
     }
   }

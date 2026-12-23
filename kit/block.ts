@@ -1,6 +1,7 @@
 // Builds one block: survey + recipe in, arrays for the graphics card out. Runs unchanged in the browser's workers
 // and in Node, where the checks use it.
 import { SPECIES } from './species.ts'
+import { columnsOf, type Columns } from './columns.ts'
 import { buildGround, terrainOf, type Terrain } from './ground.ts'
 import { building, type Out, type Site } from './building.ts'
 import { Panes, type PackedPanes } from './glass.ts'
@@ -25,6 +26,7 @@ export type BlockOut = {
   collider: { pos: Float32Array; idx: Uint32Array } | null
   surface: Uint8Array
   /** Ground height every metre, 251 × 251, row by row from the south-west (close blocks only). */ heights: Float32Array
+  /** What light meets on its way through the block. */ columns: Columns
   stats: { tris: number; windows: number; failed: number; ms: number }
   notes: string[]
 }
@@ -152,7 +154,8 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     take(hit, 1)
     collider = { pos: new Float32Array(pos), idx: new Uint32Array(idx) }
   }
-  const heights = new Float32Array(fine ? 251 * 251 : 0)
+  const columns = columnsOf(m, panes, t.at),
+    heights = new Float32Array(fine ? 251 * 251 : 0)
   if (fine)
     for (let j = 0; j <= 250; j++) for (let i = 0; i <= 250; i++) heights[j * 251 + i] = g.z(Math.min(249.99, i), Math.min(249.99, j))
   return {
@@ -170,6 +173,7 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     collider,
     surface: g.surface,
     heights,
+    columns,
     notes: out.notes,
     stats: { tris: m.tris + over.tris, windows: panes.count, failed: g.failed, ms: performance.now() - t0 },
   }
@@ -180,7 +184,7 @@ export const transferables = (b: BlockOut): ArrayBuffer[] => {
   const take = (o: object) => {
     for (const v of Object.values(o)) if (ArrayBuffer.isView(v)) l.push(v.buffer as ArrayBuffer)
   }
-  for (const p of [b.solid, b.over, b.water, b.clear, b.panes]) take(p)
+  for (const p of [b.solid, b.over, b.water, b.clear, b.panes, b.columns]) take(p)
   if (b.collider) take(b.collider)
   l.push(b.surface.buffer as ArrayBuffer, b.heights.buffer as ArrayBuffer)
   return l

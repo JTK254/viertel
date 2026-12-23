@@ -22,7 +22,7 @@ float wave( vec2 p ) { return vnoise( p * 1.3 + time * vec2( .11, .07 ) ) + .5 *
   vec3 R = reflect( V, N ); R.y = abs( R.y ); float a = atan( R.x, R.z ), top = .16 + .12 * vnoise( vec2( a * 5., 2. ) ) + .06 * vnoise( vec2( a * 23., 5. ) ) + .025 * vnoise( vec2( a * 90., 7. ) );
   vec3 trees = skyAmbient * mix( vec3( .035, .05, .02 ), vec3( .075, .095, .035 ), vnoise( vec2( a * 60., R.y * 40. ) ) ), mir = mix( trees, skyAt( normalize( vec3( R.x, max( R.y, .03 ), R.z ) ) ), smoothstep( top - .03, top + .03, R.y ) );
   float fr = .03 + .97 * pow( 1. - clamp( dot( - V, N ), 0., 1. ), 5. ); float duck = smoothstep( .70, .78, vnoise( vWp.xz * .35 ) * .6 + vnoise( vWp.xz * 2.7 ) * .4 );
-  vec3 deep = skyAmbient * vec3( .030, .040, .020 ); outgoingLight = mix( deep, mir, fr ); outgoingLight = mix( outgoingLight, ( skyAmbient + vec3( 2.5 ) ) * vec3( .052, .075, .022 ), duck * .5 ); diffuseColor.a = mix( .86, 1., fr );
+  vec3 here = PI * airOn( air, vec3( 0., 1., 0. ) ), deep = here * vec3( .030, .040, .020 ); outgoingLight = mix( deep, mir, fr ); outgoingLight = mix( outgoingLight, ( here + vec3( 2.5 ) ) * vec3( .052, .075, .022 ), duck * .5 ); diffuseColor.a = mix( .86, 1., fr );
   #include <opaque_fragment>`,
       )
   }
