@@ -1,7 +1,7 @@
 // Helper for alter-steinweg-neubau.ts, buelt-neubau.ts and lambertikirchplatz-1.ts: lets the kit build an ordinary house
 // that the survey does not have. A house is an outline and the planes of its roof; walls, roof polygons and heights follow from that. The kit then
 // adds windows, doors, eaves and gutters exactly as it does for the surveyed neighbours.
-import { building, type Out } from '../../../../../kit/building.ts'
+import { building, outOf } from '../../../../../kit/building.ts'
 import type { Part } from '../../../../../kit/landmark.ts'
 import type { V2 } from '../../../../../kit/mesh.ts'
 import type { BuildingEdit } from '../../../../../kit/types.ts'
@@ -70,7 +70,7 @@ const away = (x: number, y: number, [a, b]: readonly [V2, V2]) => {
 
 /** Builds all houses of one landmark into `part`. Block coordinates and heights above sea level. `roads` tell which side is the front. */
 export function houses(part: Part, list: House[], around: Mass[], roads: (readonly [V2, V2])[], fine: boolean) {
-  const out: Out = { notes: [], fine, m: part.m, panes: part.panes, clear: part.clear, hit: part.hit, signs: part.signs, plants: [] },
+  const out = outOf(part, fine),
     all = [...list.map(h => ({ id: h.id, foot: h.foot as readonly V2[], top: peak(h) })), ...around.map(a => ({ id: '', ...a }))]
   for (const h of list) {
     const faces = surfaces(h),
