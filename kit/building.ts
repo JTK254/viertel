@@ -22,11 +22,12 @@ import {
 } from './arcade.ts'
 import { add, cross, dot, Mesh, normalOf, unit, type Paint, type V2, type V3 } from './mesh.ts'
 import { Panes } from './glass.ts'
+import type { Part } from './landmark.ts'
 import { shade } from './materials.ts'
 import { box, compass, Face, prism, random, sweep, tube, type Random } from './shapes.ts'
 import { autoStyle, BASE, mergeLook, STYLES } from './styles.ts'
 import { nameFor } from './names.ts'
-import { under, type Stains } from './stains.ts'
+import { Stains, under } from './stains.ts'
 import type { Arcade, BuildingEdit, Compass, Look, SideLook, Sign, SurveyBuilding, WindowLook } from './types.ts'
 
 export type Site = {
@@ -57,6 +58,23 @@ export type Out = {
   /** x, y, floor, height, seed */ plants: [number, number, number, number, number][]
   stains: Stains
 }
+/** For a landmark that lets building() raise a plain house: everything goes into its part. The dirt on the ground beside the walls
+ *  is left out, because a landmark does not know the pavement of its block. */
+export const outOf = (part: Part, fine: boolean): Out => ({
+  notes: [],
+  fine,
+  m: part.m,
+  panes: part.panes,
+  clear: part.clear,
+  hit: part.hit,
+  signs: part.signs,
+  plants: [],
+  stains: Object.assign(new Stains(), {
+    on: (...[f, kind, u0, v0, u1, v1, strength = 1, d = 0.008]: Parameters<Stains['on']>) =>
+      void part.stain(kind, f, u0, v0, u1, v1, strength, d),
+    strip: () => {},
+  }),
+})
 
 export type Wall = {
   f: Face

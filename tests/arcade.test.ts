@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { assemble } from '../kit/block.ts'
+import { building, outOf } from '../kit/building.ts'
 import { terrainOf } from '../kit/ground.ts'
+import { decode, encode, Part } from '../kit/landmark.ts'
 import { broken, insideOut } from '../kit/lint.ts'
 import { LAYER } from '../kit/materials.ts'
 import { random } from '../kit/shapes.ts'
@@ -490,4 +492,18 @@ test('rain streaks and dirt keep to the walls and leave open arches and passages
     count[kind] = (count[kind] ?? 0) + 1
   }
   assert.ok(count.ledge > 5 && count.sill > 5 && count.foot > 5, JSON.stringify(count))
+})
+test('a landmark can let the kit raise a house, streaks included', () => {
+  for (const fine of [true, false]) {
+    const part = new Part()
+    building(
+      home('a', box4()),
+      { ...PLAIN, arcade: { n: 3 }, wear: 2, sides: { N: { arcade: { n: 3 } } } },
+      { ground: () => 60, taken: () => false, street: () => ({ d: 6, name: 'Langgasse' }), dense: true },
+      outOf(part, fine),
+    )
+    const back = decode(encode(part))
+    assert.ok(back.m.tris > 20)
+    assert.equal(back.stains.length > 5, fine, `${back.stains.length} streaks`)
+  }
 })
