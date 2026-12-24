@@ -129,7 +129,7 @@ try {
     }
     s.world.onChange.add(paint)
     paint()
-    const pick = $<HTMLSelectElement>('#quality'),
+    const levels = document.querySelectorAll<HTMLButtonElement>('#quality button'),
       whoEl = $<HTMLSelectElement>('#who'),
       vol = $<HTMLInputElement>('#volume'),
       store = (k: string, v: string) => {
@@ -139,15 +139,18 @@ try {
           /* private mode */
         }
       }
-    pick.value = quality
     $('#level').textContent = QUALITY[quality].says
     whoEl.value = who
     vol.value = saved('volume', '.7')
-    pick.onchange = () => {
-      store('quality', pick.value)
-      q.delete('q') // the address would win over the menu
-      history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash)
-      location.reload()
+    for (const b of levels) {
+      b.ariaPressed = String(b.value === quality)
+      b.onclick = () => {
+        store('quality', b.value)
+        if (b.value === quality) return
+        q.delete('q') // the address would win over the menu
+        history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash)
+        location.reload()
+      }
     }
     whoEl.onchange = () => {
       store('who', whoEl.value)

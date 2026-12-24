@@ -72,7 +72,7 @@ export const QUALITY: Record<Quality, Level> = {
     relief: 0,
   },
   high: {
-    says: 'For a good graphics card. Sharper, with more grass.',
+    says: 'Sharp, with plenty of grass. Strong graphics card? Try Ultra HD.',
     sharp: [1, 1.6],
     pixels: 3200 * 1800,
     msaa: 4,

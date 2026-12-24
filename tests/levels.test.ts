@@ -5,7 +5,7 @@ import { QUALITY, sharpness, type Quality } from '../engine/post.ts'
 
 const names = Object.keys(QUALITY) as Quality[]
 test('the menu offers exactly the picture levels there are, from fast to beautiful', () => {
-  const menu = /<select id="quality">([\s\S]*?)<\/select>/.exec(fs.readFileSync('play/index.html', 'utf8'))![1]
+  const menu = /<div id="quality"[^>]*>([\s\S]*?)<\/div>/.exec(fs.readFileSync('play/index.html', 'utf8'))![1]
   assert.deepEqual(
     [...menu.matchAll(/value="(\w+)"/g)].map(m => m[1]),
     names,
@@ -39,8 +39,8 @@ test('on every screen a higher picture level is at least as sharp as the one bel
   }
 })
 test('the page with the comparisons calls the picture levels what the menu calls them', () => {
-  const options = [...fs.readFileSync('play/index.html', 'utf8').matchAll(/<option value="(\w+)">([^<]+)<\/option>/g)],
+  const buttons = [...fs.readFileSync('play/index.html', 'utf8').matchAll(/<button value="(\w+)">([^<]+)<\/button/g)],
     page = fs.readFileSync('public/reports/index.html', 'utf8')
-  for (const [, code, name] of options.filter(o => names.includes(o[1] as Quality)))
+  for (const [, code, name] of buttons.filter(o => names.includes(o[1] as Quality)))
     assert.ok(page.includes(`${code}: '${name}'`), `${code} is not called ${name} there`)
 })

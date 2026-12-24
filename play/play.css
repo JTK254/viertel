@@ -335,8 +335,8 @@ kbd + kbd {
 }
 .set {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
   font-size: 13.5px;
@@ -352,9 +352,35 @@ kbd + kbd {
   background: #fff;
   font-weight: 400;
 }
-#level {
+.levels {
   grid-column: 1 / -1;
-  margin: -4px 0 0;
+}
+#quality {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 4px;
+  border: 1.5px solid var(--ink);
+}
+#quality button {
+  min-height: 38px;
+  padding: 0 4px;
+  border: 0;
+  background: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#quality button + button {
+  border-left: 1.5px solid var(--ink);
+}
+#quality button:hover {
+  background: #eceeeb;
+}
+#quality button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+#level {
+  margin: 6px 0 0;
   font-weight: 400;
 }
 .set input {
