@@ -390,9 +390,6 @@ kbd + kbd {
   accent-color: var(--ink);
 }
 .card footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
   margin-top: 20px;
   font-size: 14px;
 }
