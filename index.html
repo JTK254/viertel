@@ -206,9 +206,10 @@
       <section class="sheet budget" id="budget" hidden>
         <div>
           <h2>Estimated tokens for open tasks</h2>
-          <p class="quiet">Based on task size. Estimates count new input and output tokens and exclude cached reads.</p>
+          <p class="quiet">Estimates vary by task size and include new input and output tokens. Cached reads are excluded.</p>
         </div>
         <div>
+          <p class="estimate-source">Based on <strong>Claude Opus 5.6</strong> usage</p>
           <p class="total"><strong id="token-total"></strong> tokens <span id="task-count"></span></p>
           <div class="shares" aria-hidden="true"></div>
           <ul id="breakdown"></ul>

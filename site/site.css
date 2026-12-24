@@ -537,6 +537,13 @@ p {
 .budget {
   font-variant-numeric: tabular-nums;
 }
+.estimate-source {
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+.estimate-source strong {
+  color: var(--red-deep);
+}
 .total {
   font-size: 20px;
 }
