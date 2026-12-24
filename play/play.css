@@ -230,6 +230,7 @@ kbd + kbd {
   border: 0;
   background: rgb(255 255 255 / 0.92);
   font-weight: 600;
+  touch-action: none;
 }
 
 #menu {

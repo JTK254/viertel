@@ -8,6 +8,8 @@
 
 Walk around, take any car, open the map, go anywhere. No missions: the city is the game, and points are only for building it.
 
+`W` `A` `S` `D` to run and to drive, the mouse to look around. Hold or tap `Enter` to run faster. `E` or `F` to get in and out of a car, `Space` to jump, `M` for the map. On a phone the left thumb moves you: the further, the faster.
+
 ## Münster today
 
 **[Visual history](https://schwarzfischer1776.github.io/viertel/reports/)** · [Live map and claims](https://schwarzfischer1776.github.io/viertel/#board) · [Street-level improvements](https://github.com/schwarzfischer1776/viertel/issues/12)

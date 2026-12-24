@@ -1,11 +1,16 @@
 // The car you drive: a rigid body on four sprung wheels, with real grip limits and a chassis that hits walls.
 import * as THREE from 'three'
-import { carModel, CARS, type CarKind, type CarShape } from '../kit/cars.ts'
-import { wheel } from '../kit/cars.ts'
+import { brake, hands, steeringWheel, wheel } from '../kit/carparts.ts'
+import { CAR_KINDS, CARS, cockpitOf, ONLY, type CarKind, type CarShape } from '../kit/cars.ts'
 import { SURFACE_CODE } from '../kit/ground.ts'
-import { plateUv, platesOf, type Fleet, type Parked } from './fleet.ts'
-import { surfaceGeometry } from './surface.ts'
+import { wheelDust } from '../kit/carpack.ts'
+import { LAYER } from '../kit/materials.ts'
+import { bodyGeometry, plateUv, type Fleet, type Lamp, type Parked } from './fleet.ts'
+import { paneGeometry } from './glass.ts'
+import { engineOf, Motor } from './motor.ts'
 import type { Physics } from './physics.ts'
+import { partOf, Rims } from './rims.ts'
+import { surfaceGeometry } from './surface.ts'
 import type { World } from './world.ts'
 
 const MASS = 1320,
@@ -18,7 +23,8 @@ const MASS = 1320,
 const v1 = new THREE.Vector3(),
   v2 = new THREE.Vector3(),
   v3 = new THREE.Vector3(),
-  q1 = new THREE.Quaternion()
+  q1 = new THREE.Quaternion(),
+  m1 = new THREE.Matrix4()
 type Wheel = {
   at: THREE.Vector3
   left: boolean
@@ -26,47 +32,82 @@ type Wheel = {
   c: number
   last: number
   spin: number
+  /** `c` and `spin` one step ago. */ was: [number, number]
+  /** Turns a second. */ fast: number
   mesh: THREE.Object3D
   load: number
-  slip: number
   touch: boolean
   contact: THREE.Vector3
   long: number
+  /** For the ear: the hardest blow to its spring since somebody listened, m/s, and how much it drags over the ground, 0 … 1. */
+  bump: number
+  drag: number
 }
 export type Controls = { gas: number; steer: number; hand: boolean }
+/** Lit lamps are drawn in one plain colour, by a material that knows nothing of trims. So the lamps of the other trim are left out here. */
+function lampsOf(g: THREE.BufferGeometry, look: number) {
+  const mark = (g.getAttribute('wear') as THREE.InterleavedBufferAttribute).data.array,
+    other = Math.round((ONLY.trim[1 - (look & 1)] - 1) * 127),
+    idx = g.index!.array
+  return g.setIndex(Array.from(idx).filter((_, i) => mark[idx[i - (i % 3)] * 4 + 3] !== other))
+}
 const GRIP: Record<number, number> = {
   [SURFACE_CODE.grass]: 0.62,
   [SURFACE_CODE.forest]: 0.55,
   [SURFACE_CODE.scrub]: 0.5,
   [SURFACE_CODE.water]: 0.3,
 }
-let glassMat: THREE.Material
+
+/** A place, and which way up something is there. */
+type Spot = { pos: THREE.Vector3; q: THREE.Quaternion }
+const spot = (): Spot => ({ pos: new THREE.Vector3(), q: new THREE.Quaternion() }),
+  put = (o: Spot, at: Spot) => {
+    o.pos.copy(at.pos)
+    o.q.copy(at.q)
+  },
+  /** Somebody who gets out: how wide, and from the knees up how tall. Kerbs are for the legs. */
+  BODY = { r: 0.29, knee: 0.34, tall: 1.42 }
 
 export class Car {
   kind: CarKind
   shape: CarShape
   paint: string
   plate: number
+  look: number
   key: string
   group = new THREE.Group()
+  /** The steering wheel, turning around its column. */ private rim = new THREE.Group()
+  private rims: Rims
+  /** The shade on the ground below. */ private patch: NonNullable<Fleet['driven']>
+  /** What shines, and only while it does. */ private lamps: Partial<Record<Lamp, THREE.Object3D>> = {}
+  /** The driver has chosen to go backwards. */ private backwards = false
+  /** Hands of the instruments: revolutions, speed. */ private hands: THREE.Object3D[] = []
+  private sweep: number
+  /** Where one sees it: on its way between the last two steps, because hardly any picture falls on the end of one. Camera, sound and whoever
+   *  gets out go by this. */
   pos = new THREE.Vector3()
   q = new THREE.Quaternion()
+  /** Where the last step has taken it, and the one before. Only `update` has the car there, for as long as it reckons. */
+  private now = spot()
+  private was = spot()
   v = new THREE.Vector3()
   w = new THREE.Vector3()
   wheels: Wheel[] = []
   steer = 0
+  /** Engine and gearbox. They follow the car; what moves it are the forces in `step`. */ motor: Motor
   rpm = 0
   gear = 1
+  /** What the driver does just now. */ pedals: Controls = { gas: 0, steer: 0, hand: false }
   speed = 0
   private inertia: THREE.Vector3
   private rest = 0
   private flipped = 0
-  brake!: THREE.MeshStandardMaterial
-  onHit: (hard: number, at: THREE.Vector3) => void = () => {}
+  /** `car`: it was a parked car. */
+  onHit: (hard: number, at: THREE.Vector3, car: boolean) => void = () => {}
+  /** What sliding along a wall has cost since somebody last asked: how hard they press against each other times how far, joules. */ rub = 0
   private world: World
   private phys: Physics
   private fleet: Fleet
-  skid = 0
   surface = 0
   private balls: THREE.Vector3[] = []
   loose: Loose[] = []
@@ -75,26 +116,44 @@ export class Car {
     this.shape = CARS[p.kind]
     this.paint = p.paint
     this.plate = p.plate
+    this.look = p.look
     this.key = p.key
+    this.motor = new Motor(engineOf(p.kind, p.plate))
     this.world = world
     this.phys = phys
     this.fleet = fleet
-    this.group.add(buildCar(this.kind, this.paint, this.plate, fleet))
+    this.group.add(buildCar(p, fleet))
     const S = this.shape,
-      m = carModel(this.kind, 2, false),
-      wg = (() => {
-        const g = surfaceGeometry(wheel(S.R, 2, this.kind.length).pack())
-        paintGeo(g, this.paint)
-        return g
-      })()
+      m = fleet.pack(this.kind).drive,
+      C = cockpitOf(this.kind),
+      [front, rear] = [true, false].map(front =>
+        [wheel(S.R, 3, this.kind, front), brake(S.R, 3, front).caliper].map(o => {
+          const g = surfaceGeometry(o.pack())
+          paintGeo(g, this.paint, this.look)
+          return dim(g, 0.35, rim => wheelDust(rim, front))
+        }),
+      )
+    // the rims of both axles are alike, only the brakes behind them differ
+    this.rims = new Rims(
+      front[0],
+      S.R,
+      this.paint,
+      this.look,
+      fleet,
+      m.wheels.map(w => w.at[1] < 0),
+    )
+    this.group.add(this.rims.group)
     for (const w of m.wheels) {
       const h = new THREE.Group(),
-        q = new THREE.Mesh(wg, fleet.carMat)
-      q.castShadow = q.receiveShadow = true
+        [turns, stands] = w.at[1] < 0 ? front : rear,
+        q = new THREE.Mesh(partOf(turns, false), fleet.carMat),
+        caliper = new THREE.Mesh(stands, fleet.carMat)
+      q.receiveShadow = caliper.receiveShadow = true
       q.rotation.y = w.left ? 0 : Math.PI
+      caliper.scale.x = w.left ? 1 : -1
       const spin = new THREE.Group()
       spin.add(q)
-      h.add(spin)
+      h.add(spin, caliper)
       this.group.add(h)
       this.wheels.push({
         at: new THREE.Vector3(w.at[0], S.R + 0.115, -w.at[1]),
@@ -103,22 +162,45 @@ export class Car {
         c: 0.1,
         last: 0.1,
         spin: 0,
+        was: [0.1, 0],
+        fast: 0,
         mesh: h,
         load: 0,
-        slip: 0,
         touch: true,
         contact: new THREE.Vector3(),
         long: 0,
+        bump: 0,
+        drag: 0,
       })
     }
-    this.brake = new THREE.MeshStandardMaterial({ color: '#3a0504', emissive: '#ff2412', emissiveIntensity: 0, roughness: 0.4 })
-    const bz = -(S.L - S.base / 2 - S.nose) - 0.004,
-      bg = new THREE.PlaneGeometry(0.34, 0.018)
-    for (const [x, y, z] of [[0, S.H - 0.1, bz + (S.cab[3] - (S.base / 2 + S.nose - S.L)) * 0.8 + 0.05]] as [number, number, number][]) {
-      const b = new THREE.Mesh(bg, this.brake)
-      b.position.set(x, y, z)
-      b.rotation.y = Math.PI
-      this.group.add(b)
+    const column = new THREE.Group(),
+      sg = surfaceGeometry(steeringWheel(C.wheel.r, 3).pack())
+    paintGeo(dim(sg, 0.5), this.paint, this.look)
+    column.position.set(C.wheel.at[0], C.wheel.at[2], -C.wheel.at[1])
+    column.rotation.x = C.wheel.lean
+    this.rim.add(new THREE.Mesh(sg, fleet.ownMat))
+    column.add(this.rim)
+    this.group.add(column)
+    const I = hands(this.kind),
+      ig = surfaceGeometry(I.mesh.pack())
+    paintGeo(dim(ig, 0.5), this.paint, this.look)
+    this.sweep = I.sweep
+    for (const [x, y, z] of I.at) {
+      const tilt = new THREE.Group(),
+        hand = new THREE.Mesh(ig, fleet.ownMat)
+      tilt.position.set(x, z, -y)
+      tilt.rotation.x = I.lean
+      tilt.add(hand)
+      this.group.add(tilt)
+      this.hands.push(hand)
+    }
+    this.group.traverse(o => (o.renderOrder ||= 1)) // after the dark patch on the ground, see engine/contact.ts
+    // the roof keeps the sun off them
+    for (const o of [this.rim, ...this.hands]) o.traverse(m => (m.receiveShadow = true))
+    for (const k in m.lamps) {
+      const l = (this.lamps[k as Lamp] = new THREE.Mesh(lampsOf(surfaceGeometry(m.lamps[k as Lamp]), this.look), fleet.lampMat[k as Lamp]))
+      l.visible = k === 'head'
+      this.group.add(l)
     }
     const F = S.base / 2 + S.nose,
       B = F - S.L,
@@ -133,11 +215,17 @@ export class Car {
     )
     this.q.setFromEuler(new THREE.Euler(p.pitch, p.yaw, p.roll, 'YXZ'))
     this.pos.set(p.x, p.y, p.z).add(v1.set(0, COM, 0).applyQuaternion(this.q))
+    this.patch = fleet.driven = { car: this.group, model: CAR_KINDS.indexOf(this.kind), m: new Float32Array(16), press: 1 }
+    this.hold()
     this.sync()
   }
   get yaw() {
     const f = this.forward(v1)
     return Math.atan2(f.x, f.z)
+  }
+  /** How far the steering wheel is turned, radians, to the left positive. Less than in a real car, so that hands can stay on it. */
+  get turn() {
+    return THREE.MathUtils.clamp(this.steer * 3.4, -1.9, 1.9)
   }
   forward(o: THREE.Vector3) {
     return o.set(0, 0, 1).applyQuaternion(this.q)
@@ -152,7 +240,62 @@ export class Car {
   parked(): Parked {
     const o = this.origin(),
       e = new THREE.Euler().setFromQuaternion(this.q, 'YXZ')
-    return { key: this.key, kind: this.kind, paint: this.paint, plate: this.plate, x: o.x, y: o.y, z: o.z, yaw: e.y, pitch: e.x, roll: e.z }
+    return {
+      key: this.key,
+      kind: this.kind,
+      paint: this.paint,
+      plate: this.plate,
+      look: this.look,
+      x: o.x,
+      y: o.y,
+      z: o.z,
+      yaw: e.y,
+      pitch: e.x,
+      roll: e.z,
+    }
+  }
+  /** Where there is room to get out, at the driver's door first: on ground about as high as the car's, with nothing solid on the way there and
+   *  no other car. */
+  exit(): THREE.Vector3 | null {
+    const { phys, shape: S } = this,
+      // a car that lies on its side is as wide as it was high, and what was below it is no ground
+      lies = this.up(v1).y < 0.7,
+      q = lies ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw) : this.q,
+      side = new THREE.Vector3(1, 0, 0).applyQuaternion(q),
+      ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(q),
+      o = this.origin()
+    if (lies) o.copy(this.pos).setY(phys.down(this.pos.x, this.pos.y, this.pos.z, 3)?.y ?? this.pos.y)
+    const half = lies ? Math.max(S.W / 2, S.H) : S.W / 2,
+      nose = S.base / 2 + S.nose
+    for (const [x, z] of [
+      [half, 0.1],
+      [-half, 0.1],
+      [half, -1.2],
+      [-half, -1.2],
+      [0, nose - S.L],
+      [0, nose],
+    ])
+      for (const room of [0.45, 0.31]) {
+        const from = o.clone().addScaledVector(side, x).addScaledVector(ahead, z),
+          to = from.clone().addScaledVector(x ? side : ahead, Math.sign(x || z) * room),
+          ground = phys.down(to.x, to.y + 0.7, to.z, 1.4)
+        if (!ground) continue
+        to.y = ground.y + 0.02
+        // houses are hollow: behind a wall there is room as well, so it is the whole way that has to be free
+        const body = new THREE.Vector3(),
+          free = [0, 1, 2, 3].every(i => {
+            body.lerpVectors(from, to, i / 3).y += BODY.knee
+            const push = phys.capsule(body, BODY.tall, BODY.r, undefined, true)
+            // a wall may push somebody nearer to the car, but not into it
+            return Math.hypot(push.x, push.z) < room - BODY.r
+          })
+        if (!free) continue
+        to.set(body.x, to.y, body.z)
+        const me = { x: to.x, z: to.z, c: 1, s: 0, hx: BODY.r, hz: BODY.r }
+        if (this.fleet.around(to.x, to.z, 5).some(p => Math.abs(p.y - to.y) < 1.5 && overlap(me, boxOf(p.kind, p.x, p.z, p.yaw)))) continue
+        return to
+      }
+    return null
   }
   private impulse(j: THREE.Vector3, at: THREE.Vector3) {
     // at: world position
@@ -165,6 +308,7 @@ export class Car {
     return o.copy(this.w).cross(v3.copy(at).sub(this.pos)).add(this.v)
   }
   update(dt: number, c: Controls) {
+    put(this, this.now)
     this.rest += Math.min(dt, 0.05)
     const f0 = this.forward(new THREE.Vector3())
     this.speed = this.v.dot(f0)
@@ -177,33 +321,51 @@ export class Car {
     const ground = this.world.heightAt(e, n)
     if (ground === null) {
       this.rest = 0
+      this.hold()
+      this.sync()
       return
     }
     if (this.pos.y < ground - 1.2 || !Number.isFinite(this.pos.y)) this.upright() // fell through a gap: back onto the ground
     this.surface = this.world.surfaceAt(e, n)
+    const turned = this.wheels.map(w => w.spin)
+    let steps = 0
     while (this.rest >= H) {
       this.rest -= H
+      put(this.was, this)
+      for (const w of this.wheels) ((w.was[0] = w.c), (w.was[1] = w.spin))
       this.step(c)
+      steps++
     }
+    if (steps) this.wheels.forEach((w, i) => (w.fast = (w.spin - turned[i]) / (2 * Math.PI * steps * H)))
+    // what pushes it out of a wall does so for the way there as well, or one would see it in the wall for a moment
+    put(this.now, this)
     this.collide()
+    this.was.pos.add(v1.subVectors(this.pos, this.now.pos))
+    put(this.now, this)
+    this.signal(c)
     this.loose = this.loose.filter(l => {
       const go = l.update(dt)
-      if (!go) {
-        l.dispose()
-        this.fleet.leave(l.car)
-      }
+      if (!go) this.fleet.leave(l.car)
       return go
     })
-    this.sync()
-    // sound: a five-speed box somewhere between idle and red line
-    const kmh = Math.abs(this.speed) * 3.6,
-      top = [0, 38, 68, 102, 140, 260]
-    while (this.gear < 5 && kmh > top[this.gear] * 0.96) this.gear++
-    while (this.gear > 1 && kmh < top[this.gear - 1] * 0.72) this.gear--
-    const lo = this.gear > 1 ? top[this.gear - 1] * 0.5 : 0,
-      want2 = 850 + 5200 * Math.min(1, Math.max(0, (kmh - lo) / (top[this.gear] - lo))) * 0.85 + Math.abs(c.gas) * 380
-    this.rpm += (want2 - this.rpm) * (1 - Math.exp(-dt * 7))
-    this.brake.emissiveIntensity = (c.gas < 0 && this.speed > 0.5) || c.hand ? 3 : 0
+    const part = this.rest / H
+    this.pos.lerpVectors(this.was.pos, this.now.pos, part)
+    this.q.slerpQuaternions(this.was.q, this.now.q, part)
+    this.sync(part)
+    this.motor.update(dt, c.gas, this.speed, !this.wheels.some(w => w.front && w.touch))
+    this.rpm = this.motor.rpm
+    this.gear = this.motor.gear
+    this.pedals = c
+  }
+  /** Lamps tell the others what the driver does. */
+  private signal({ gas, hand }: Controls) {
+    const v = this.speed,
+      on = Math.abs(gas) > 0.05 ? Math.sign(gas) : 0
+    // rolling back is not enough: somebody has to want it. Then it holds until the car stands or is to go forwards.
+    this.backwards = on < 0 ? this.backwards || v < 0.6 : this.backwards && !on && v < -0.3
+    const { brake, reverse } = this.lamps
+    if (brake) brake.visible = hand || on * v < -0.6
+    if (reverse) reverse.visible = this.backwards
   }
   private step(c: Controls) {
     const up = this.up(new THREE.Vector3()),
@@ -211,15 +373,17 @@ export class Car {
       dir = v1.copy(up).negate().clone(),
       J = new THREE.Vector3()
     this.v.y -= G * H
-    this.skid = 0
     let touching = 0
     const reverse = c.gas < 0 && this.speed < 0.6,
       braking = (c.gas < 0 && this.speed > 0.6) || (c.gas > 0 && this.speed < -0.6),
       P = 98000,
-      drive = braking
-        ? 0
-        : c.gas * Math.min(reverse ? 4200 : 6400, P / Math.max(3, Math.abs(this.speed))) * (this.speed < -11 && reverse ? 0 : 1),
-      brake = braking ? Math.abs(c.gas) * 12500 : Math.abs(c.gas) < 0.05 && Math.abs(this.speed) < 1.2 ? 3000 : 0
+      runs = this.motor.phase === 'run',
+      drive =
+        braking || !runs
+          ? 0
+          : c.gas * Math.min(reverse ? 4200 : 6400, P / Math.max(3, Math.abs(this.speed))) * (this.speed < -11 && reverse ? 0 : 1),
+      // whoever has the foot on the gas before the engine runs does not want to roll down the hill
+      brake = braking ? Math.abs(c.gas) * 12500 : (!runs || Math.abs(c.gas) < 0.05) && Math.abs(this.speed) < 1.2 ? 3000 : 0
     for (const w of this.wheels) {
       const mount = w.at
           .clone()
@@ -233,13 +397,14 @@ export class Car {
       if (!w.touch) {
         w.c = Math.max(-0.06, w.c - H * 1.2)
         w.last = w.c
-        w.load = w.slip = 0
+        w.load = w.drag = 0
         w.spin += (this.speed / R) * H
         continue
       }
       touching++
       w.c = Math.min(FREE + R - d!, 0.19)
       const vc = (w.c - w.last) / H
+      w.bump = Math.max(w.bump, vc)
       w.last = w.c
       w.load = Math.max(0, K * w.c + C * THREE.MathUtils.clamp(vc, -4, 4) + (w.c > 0.16 ? (w.c - 0.16) * 260000 : 0))
       w.contact.copy(mount).addScaledVector(dir, d!)
@@ -269,8 +434,7 @@ export class Car {
         fs *= q
         fl *= q
       }
-      w.slip = Math.max(0, tot / Math.max(1, lim) - 1) * Math.min(1, v.length() / 4)
-      this.skid = Math.max(this.skid, Math.min(1, Math.abs(vs) / 4) * (w.slip > 0.15 ? 1 : 0), lock && Math.abs(vl) > 3 ? 0.8 : 0)
+      w.drag = tot > lim ? Math.min(1, Math.hypot(vs, lock ? vl * 0.6 : 0) / 4) : 0
       J.copy(f)
         .multiplyScalar(fl * H)
         .addScaledVector(s, fs * H)
@@ -296,10 +460,17 @@ export class Car {
       h = this.world.heightAt(e, n)
     this.pos.y = (h ?? this.pos.y) + COM + 0.25
     this.flipped = 0
+    this.hold()
+  }
+  /** It was put where it is now, and did not get there by itself. Whoever sets `pos` or `q` from outside calls this afterwards. */
+  hold() {
+    put(this.was, this)
+    put(this.now, this)
   }
   private collide() {
     const up = this.up(new THREE.Vector3())
-    let worst = 0
+    let worst = 0,
+      car = false
     const where = new THREE.Vector3()
     for (let pass = 0; pass < 2; pass++)
       for (const b of this.balls) {
@@ -331,19 +502,19 @@ export class Car {
       let l = this.loose.find(q => q.car.key === p.key)
       const rel = -this.velAt(at, v2).dot(n)
       if (rel > 0.8 && !l && this.loose.length < 8) {
-        this.fleet.take(p)
-        l = new Loose({ ...p }, this.fleet, this.phys)
-        this.group.parent?.add(l.group)
+        l = new Loose({ ...p }, this.phys)
+        this.fleet.slide(l.car)
         this.loose.push(l)
       }
       const j = this.bounce(n, at, l ? 1 / MASS + 1 / MASS : 1 / MASS, 0.1, l ? l.velAt(at) : undefined)
       if (l && j) l.push(n, -j, at)
       if (j > worst) {
         worst = j
+        car = true
         where.copy(at)
       }
     }
-    if (worst > 400) this.onHit(Math.min(1, worst / 9000), where)
+    if (worst > 400) this.onHit(Math.min(1, worst / 9000), where, car)
   }
   private bounce(n: THREE.Vector3, at: THREE.Vector3, invMass: number, e: number, other?: THREE.Vector3): number {
     const v = this.velAt(at, new THREE.Vector3())
@@ -357,52 +528,102 @@ export class Car {
       t = v.addScaledVector(n, -vn),
       tl = t.length(),
       J = n.clone().multiplyScalar(j)
+    // whoever only leans on something creeps to and fro, and that is no sliding
+    if (tl > 0.5) this.rub += j * tl
     if (tl > 0.05) J.addScaledVector(t, -Math.min(j * 0.28, tl * MASS * 0.3) / tl)
     this.impulse(J, at)
     return j
   }
-  sync() {
+  /** Puts everything one sees where it belongs. `part`: how much of the last step is over. */
+  sync(part = 1) {
     this.origin(this.group.position)
     this.group.quaternion.copy(this.q)
-    for (const w of this.wheels) {
-      w.mesh.position.set(w.at.x, w.at.y - (FREE - Math.max(-0.02, w.c)), w.at.z)
+    this.wheels.forEach((w, i) => {
+      const c = w.was[0] + (w.c - w.was[0]) * part,
+        spin = w.was[1] + (w.spin - w.was[1]) * part
+      w.mesh.position.set(w.at.x, w.at.y - (FREE - Math.max(-0.02, c)), w.at.z)
       w.mesh.rotation.y = w.front ? this.steer : 0
-      w.mesh.children[0].rotation.x = w.spin
+      w.mesh.children[0].rotation.x = spin
+      this.rims.set(i, w.mesh, w.left, spin, w.fast)
+    })
+    this.rim.rotation.z = -this.turn
+    // scales end at 7000 revolutions and 200 km/h
+    ;[this.rpm / 7000, Math.abs(this.speed) / 55.6].forEach((k, i) => (this.hands[i].rotation.z = Math.min(1, k) * this.sweep))
+    this.ground()
+  }
+  /** The shade under the car lies on the plane through the lowest points of its tyres. While it flies, the shade stays below and fades. */
+  private ground() {
+    const { R, base } = this.shape,
+      m = m1.identity()
+    let h = 0,
+      nose = 0,
+      side = 0
+    for (const w of this.wheels) {
+      const y = w.mesh.position.y - R
+      h += y / 4
+      nose += (w.front ? y : -y) / (2 * base)
+      side += (w.left ? y : -y) / (4 * Math.abs(w.at.x))
     }
+    v1.set(1, side, 0).normalize()
+    v2.set(0, nose, 1).normalize()
+    m.makeBasis(v1, v3.crossVectors(v2, v1).normalize(), v2).setPosition(0, h, 0)
+    this.group.updateMatrix()
+    m.premultiply(this.group.matrix).toArray(this.patch.m)
+    let up = 0
+    if (!this.wheels.some(w => w.touch)) {
+      const [e, n] = this.world.map(this.group.position),
+        y = this.world.heightAt(e, n) ?? -1e3
+      up = Math.max(0, this.patch.m[13] - y)
+      this.patch.m[13] -= up
+    }
+    this.patch.press = this.up(v1).y < 0.5 ? 0 : Math.max(0, 1 - up / 0.7)
   }
   dispose() {
     this.group.removeFromParent()
     this.group.traverse(o => {
       const g = (o as THREE.Mesh).geometry
       if (g) g.dispose()
+      if (o instanceof THREE.InstancedMesh) o.dispose()
     })
-    this.loose.forEach(l => {
-      l.dispose()
-      this.fleet.leave(l.car)
-    })
+    if (this.fleet.driven === this.patch) this.fleet.driven = null
+    this.loose.forEach(l => this.fleet.leave(l.car))
   }
 }
 
-const paintGeo = (g: THREE.BufferGeometry, paint: string) => {
+const paintGeo = (g: THREE.BufferGeometry, paint: string, look: number) => {
   const c = new THREE.Color(paint),
     n = g.getAttribute('position').count,
-    a = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3)
-  g.setAttribute('ipaint', new THREE.BufferAttribute(a, 3))
+    a = new Float32Array(n * 4)
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b, look], i * 4)
+  g.setAttribute('ipaint', new THREE.BufferAttribute(a, 4))
 }
-/** Body, glass and plates of a single car, without wheels unless asked. */
-export function buildCar(kind: CarKind, paint: string, plate: number, fleet: Fleet, wheels = false): THREE.Group {
+/** The same share of the daylight kept off everywhere, for parts that turn, and the dust on them: on what is made of lacquer, and on the rest. */
+const dim = (g: THREE.BufferGeometry, by: number, dust: (lacquer: boolean) => number = () => 0) => {
+  const tint = g.getAttribute('tint').array,
+    shade = new Uint8Array(tint.length)
+  for (let i = 0; i < shade.length; i += 4) shade.set([by * 255, 0, 255, dust(tint[i + 3] === LAYER.lacquer) * 255], i)
+  return g.setAttribute('shade', new THREE.BufferAttribute(shade, 4, true))
+}
+/** Body, glass and plates of a single car, without wheels. */
+export function buildCar({ kind, paint, plate, look }: Pick<Parked, 'kind' | 'paint' | 'plate' | 'look'>, fleet: Fleet): THREE.Group {
   const g = new THREE.Group(),
-    m = carModel(kind, 2, wheels),
-    b = surfaceGeometry(m.body.pack())
-  paintGeo(b, paint)
-  const body = new THREE.Mesh(b, fleet.carMat),
-    glass = new THREE.Mesh(surfaceGeometry(m.glass.pack()), (glassMat ??= fleet.carGlass))
-  body.castShadow = body.receiveShadow = true
-  glass.renderOrder = 3
-  g.add(body, glass)
+    { drive: m, plates } = fleet.pack(kind),
+    b = bodyGeometry(m)
+  paintGeo(b, paint, look)
+  const body = new THREE.Mesh(b, fleet.ownMat),
+    glass = new THREE.Mesh(paneGeometry(m.glass), fleet.carGlass)
+  body.receiveShadow = glass.receiveShadow = true
+  glass.renderOrder = 5 // after the panes of all parked cars
+  // For somebody inside, the panes are no surface: ambient occlusion would darken the street along their edges.
+  glass.onBeforeRender = () => {
+    fleet.carGlass.depthWrite = !fleet.inside
+  }
+  glass.onAfterRender = () => {
+    fleet.carGlass.depthWrite = true
+  }
+  g.add(body, glass, fleet.shadowOf(kind))
   const uv = plateUv(plate)
-  platesOf(kind).forEach((p, i) => {
+  plates.forEach((p, i) => {
     const q = new THREE.PlaneGeometry(0.52, 0.114),
       r = new Float32Array(16)
     for (let k = 0; k < 4; k++) r.set(uv, k * 4)
@@ -471,16 +692,13 @@ function overlap(a: Box, b: Box): { nx: number; nz: number; depth: number; x: nu
 /** A parked car that was hit: slides and turns on locked wheels until it stands still. */
 class Loose {
   car: Parked
-  group: THREE.Group
   private vx = 0
   private vz = 0
   private w = 0
   private phys: Physics
-  constructor(p: Parked, fleet: Fleet, phys: Physics) {
+  constructor(p: Parked, phys: Physics) {
     this.car = p
     this.phys = phys
-    this.group = buildCar(p.kind, p.paint, p.plate, fleet, true)
-    this.sync()
   }
   velAt(at: THREE.Vector3) {
     return new THREE.Vector3(this.vx + this.w * (at.z - this.car.z), 0, this.vz - this.w * (at.x - this.car.x))
@@ -489,11 +707,6 @@ class Loose {
     this.vx += (n.x * j) / MASS
     this.vz += (n.z * j) / MASS
     this.w += ((at.z - this.car.z) * n.x * j - (at.x - this.car.x) * n.z * j) / (MASS * 2.1)
-  }
-  private sync() {
-    const c = this.car
-    this.group.position.set(c.x, c.y, c.z)
-    this.group.rotation.set(c.pitch, c.yaw, c.roll, 'YXZ')
   }
   update(dt: number) {
     const v = Math.hypot(this.vx, this.vz),
@@ -521,11 +734,6 @@ class Loose {
     }
     const g = this.phys.down(c.x, c.y + 0.8, c.z, 3)
     if (g) c.y += (g.y - c.y) * Math.min(1, dt * 12)
-    this.sync()
     return v > 0.05 || Math.abs(this.w) > 0.03
-  }
-  dispose() {
-    this.group.removeFromParent()
-    this.group.traverse(o => (o as THREE.Mesh).geometry?.dispose())
   }
 }

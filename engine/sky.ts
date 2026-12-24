@@ -27,6 +27,8 @@ export type SkyUniforms = {
   skyBend: { value: number }
   skyGain: { value: number }
   skyAmbient: { value: THREE.Color }
+  /** Towards the sun, in scene coordinates, and what a surface facing it receives. */ sunDir: { value: THREE.Vector3 }
+  sunLight: { value: THREE.Color }
 }
 /** Finds a direction in the sky picture and turns its bytes back into light. */
 export const SKY_LOOK = /* glsl */ `
@@ -42,9 +44,15 @@ export type SkyInfo = {
   /** The sky without the sun as 24 × 8 squares, from the horizon up; the sun stands between columns 11 and 12. */ dome: number[]
 }
 
-/** Metres around the viewer that the three shadow maps cover, and the depths they hold. */
-const RADII = [22, 85, 300],
-  NEAR = 1,
+/** The three shadow maps: each covers `r` metres in every direction from a point `ahead` metres in front of the viewer. What is on layer
+ *  1, 2 or 3 is drawn into only one of them, and nowhere else. */
+export const CASCADES = [
+  { r: 22, ahead: 10 },
+  { r: 85, ahead: 47 },
+  { r: 300, ahead: 165 },
+]
+/** The depths they hold, in metres. */
+const NEAR = 1,
   FAR = 900
 // Three cascades share one sun. three.js would light the scene once per cascade; this picks the right shadow map instead.
 const chunk = THREE.ShaderChunk as Record<string, string>
@@ -67,13 +75,35 @@ float softShadow( sampler2D map, vec3 p, float bias, float wide, float least ) {
   float open = 1. - n / float( FIND ); // a gap so small that only one or two looks find it would turn into bright dots: fade it, and small shadows in the sun as well
   return mix( s / float( EDGE ), 1., smoothstep( .65, 1., open ) ) * smoothstep( 0., .35, open );
 }`
+/** Sheet metal is smooth: the grain of the other filters shows on it as a weave, and where the sun only grazes it, their looks fall below the metal
+ *  itself. This one is even, a tent four texels wide, and every look compares with the depth the metal has at that place. */
+const EVEN = /* glsl */ `
+vec2 lean; // how much farther from the sun the surface lies, per metre across the map
+void leaning( vec3 n, vec3 sun ) { vec3 x = normalize( cross( viewMatrix[ 1 ].xyz, sun ) ); lean = vec2( dot( n, x ), dot( n, cross( sun, x ) ) ) / ( max( dot( n, sun ), .12 ) * DEEP ); }
+#ifdef SHADOWMAP_TYPE_BASIC
+float evenShadow( sampler2D map, vec3 p, float bias, float size, float wide ) {
+  vec2 at = p.xy * size, first = floor( at + .5 ) - 1.5, tilt = lean * wide / size; float s = 0.; p.z += bias;
+  for ( int i = 0; i < 16; i ++ ) { vec2 c = first + vec2( i % 4, i / 4 ), w = 2. - abs( c - at ); s += w.x * w.y * step( p.z + dot( tilt, c - at ), textureLod( map, c / size, 0. ).r ); }
+  return s / 16.;
+}
+#else
+float evenShadow( sampler2DShadow map, vec3 p, float bias, float size, float wide ) { // the same tent out of four looks that each mix four texels
+  vec2 at = p.xy * size, base = floor( at + .5 ), f = at + .5 - base, wa = 3. - 2. * f, wb = 1. + 2. * f, a = base - 1.5 + ( 2. - f ) / wa, b = base + .5 + f / wb, tilt = lean * wide / size; p.z += bias;
+  #define LOOK( u, v ) texture( map, vec3( vec2( u, v ) / size, p.z + dot( tilt, vec2( u, v ) - at ) ) )
+  return ( wa.y * ( wa.x * LOOK( a.x, a.y ) + wb.x * LOOK( b.x, a.y ) ) + wb.y * ( wa.x * LOOK( a.x, b.y ) + wb.x * LOOK( b.x, b.y ) ) ) / 16.;
+}
+#endif`
+const DEEP = (FAR - NEAR).toFixed(1)
 chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace(
   /#endif\s*$/,
   `
 #if NUM_DIR_LIGHT_SHADOWS > 2
-#ifdef SHADOWMAP_TYPE_BASIC
-${SOFT.replaceAll('DEEP', (FAR - NEAR).toFixed(1))}
-#define CASCADE( i ) softShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ].xyz, directionalLightShadows[ i ].shadowBias, i == 0 ? ${2 * RADII[0]}. : i == 1 ? ${2 * RADII[1]}. : ${2 * RADII[2]}., i == 0 ? .014 : i == 1 ? .05 : .3 )
+#ifdef PAINTABLE
+${EVEN.replaceAll('DEEP', DEEP)}
+#define CASCADE( i ) evenShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ].xyz, directionalLightShadows[ i ].shadowBias, directionalLightShadows[ i ].shadowMapSize.x, i == 0 ? ${2 * CASCADES[0].r}. : i == 1 ? ${2 * CASCADES[1].r}. : ${2 * CASCADES[2].r}. )
+#elif defined( SHADOWMAP_TYPE_BASIC )
+${SOFT.replaceAll('DEEP', DEEP)}
+#define CASCADE( i ) softShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ].xyz, directionalLightShadows[ i ].shadowBias, i == 0 ? ${2 * CASCADES[0].r}. : i == 1 ? ${2 * CASCADES[1].r}. : ${2 * CASCADES[2].r}., i == 0 ? .014 : i == 1 ? .05 : .3 )
 #else
 #define CASCADE( i ) getShadow( directionalShadowMap[ i ], directionalLightShadows[ i ].shadowMapSize, directionalLightShadows[ i ].shadowIntensity, directionalLightShadows[ i ].shadowBias, directionalLightShadows[ i ].shadowRadius, vDirectionalShadowCoord[ i ] )
 #endif
@@ -93,7 +123,12 @@ chunk.lights_fragment_begin = chunk.lights_fragment_begin.replace(
   `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
   getDirectionalLightInfo( directionalLights[ 0 ], directLight );
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 2
-  if ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) directLight.color *= sunShadow();
+  if ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) {
+    #ifdef PAINTABLE
+    leaning( nonPerturbedNormal, directLight.direction );
+    #endif
+    directLight.color *= sunShadow();
+  }
   #endif
   RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 #endif`,
@@ -107,6 +142,11 @@ if (!chunk.opaque_fragment.includes('24.')) console.warn('the three.js output ch
 if (!chunk.lights_fragment_begin.includes('sunShadow'))
   console.warn('sun cascades: the three.js light chunk changed, shadows will be wrong')
 
+/** The two directions across the sunlight, for a sun in direction `z`: the axes of the shadow maps. */
+export const across = (z: THREE.Vector3) => {
+  const x = new THREE.Vector3(0, 1, 0).cross(z).normalize()
+  return [x, z.clone().cross(x)] as const
+}
 /** The power that moves the sun of the picture to the height it has to have. The horizon and the point overhead stay where they are. */
 const bendOf = (info: SkyInfo) => Math.log(1 - info.elevation / 90) / Math.log(1 - MOMENT.elevation / 90)
 /** Sun and sky as kit/light.ts wants them. */
@@ -142,10 +182,12 @@ export class Sky {
     skyBend: { value: 1 },
     skyGain: { value: MOMENT.show },
     skyAmbient: { value: new THREE.Color(1, 1, 1) },
+    sunDir: { value: new THREE.Vector3(0, 1, 0) },
+    sunLight: { value: new THREE.Color(1, 1, 1) },
   }
   dome: THREE.Mesh
   lights: THREE.DirectionalLight[] = []
-  dir = new THREE.Vector3()
+  dir = this.uniforms.sunDir.value
   env: THREE.Texture | null = null
   light!: Start
   private last = [new THREE.Vector3(1e9), new THREE.Vector3(1e9), new THREE.Vector3(1e9)]
@@ -178,7 +220,8 @@ void main() { vec3 d = normalize( vD ); vec2 uv = skyUv( d ); vec3 v = skyShown(
       l.shadow.radius = [1.6, 1.3, 1][i]
       l.shadow.autoUpdate = false
       const c = l.shadow.camera,
-        r = RADII[i]
+        { r } = CASCADES[i]
+      c.layers.enable(1 + i)
       c.left = c.bottom = -r
       c.right = c.top = r
       c.near = NEAR
@@ -207,8 +250,9 @@ void main() { vec3 d = normalize( vD ); vec2 uv = skyUv( d ); vec3 v = skyShown(
     u.skyTurn.value = 0.5 - MOMENT.bearing / 360
     u.skyAmbient.value.setRGB(sky.up[0], sky.up[1], sky.up[2])
     this.dir.set(east, up, -north)
+    u.sunLight.value.setRGB(sun.light[0], sun.light[1], sun.light[2])
     for (const l of this.lights) {
-      l.color.setRGB(sun.light[0], sun.light[1], sun.light[2])
+      l.color.copy(u.sunLight.value)
       l.intensity = 1
     }
     // light from the sky: a small panorama without the sun, ground colour below the horizon
@@ -237,14 +281,13 @@ void main() { vec3 d = normalize( vD ), v = min( skyLight( textureLod( skyMap, s
   update(focus: THREE.Vector3, forward: THREE.Vector3) {
     this.frame++
     this.lights.forEach((l, i) => {
-      const r = RADII[i],
-        c = focus.clone().addScaledVector(forward, r * (i ? 0.55 : 0.45)),
+      const { r, ahead } = CASCADES[i],
+        c = focus.clone().addScaledVector(forward, ahead),
         moved = c.distanceTo(this.last[i])
       if ((i === 1 && this.frame % 2 && moved < 8) || (i === 2 && this.frame % 12 !== 5 && moved < 40)) return
       const texel = (2 * r) / l.shadow.mapSize.x,
         z = this.dir,
-        x = new THREE.Vector3(0, 1, 0).cross(z).normalize(),
-        y = z.clone().cross(x),
+        [x, y] = across(z),
         a = Math.round(c.dot(x) / texel) * texel,
         b = Math.round(c.dot(y) / texel) * texel
       l.target.position.copy(x).multiplyScalar(a).addScaledVector(y, b).addScaledVector(z, c.dot(z))

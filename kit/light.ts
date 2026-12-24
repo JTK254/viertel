@@ -114,7 +114,7 @@ export type Points = {
 }
 
 /** Puts houses that lean over a border into the block they lean into. */
-function joined(columns: Around['columns']): Around['columns'] {
+export function joined(columns: Around['columns']): Around['columns'] {
   const out = columns.slice()
   columns.forEach((from, n) => {
     if (!from) return

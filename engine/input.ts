@@ -1,42 +1,60 @@
 // Keyboard, mouse, touch and gamepad, folded into one small set of wishes.
-export type Action = 'use' | 'jump' | 'view' | 'horn' | 'map' | 'help' | 'pause' | 'reset'
+import { Hurry, stickPace, type Pace } from './pace.ts'
+export type Action = 'use' | 'jump' | 'view' | 'horn' | 'map' | 'pause' | 'reset'
 const KEYS: Record<string, Action> = {
   KeyE: 'use',
   KeyF: 'use',
-  Enter: 'use',
   Space: 'jump',
   KeyC: 'view',
   KeyH: 'horn',
   KeyM: 'map',
   Tab: 'map',
   KeyR: 'reset',
-  F1: 'help',
   KeyP: 'pause',
+  // the menu has the list of all keys
+  F1: 'pause',
   Escape: 'pause',
 }
+const ENTER = new Set(['Enter', 'NumpadEnter']),
+  /** Keys that would scroll the page, move the focus or open the browser's own menu. */
+  PAGE = /^(Tab|Space|F1|Arrow.*|Alt.*)$/
 export class Input {
   /** Held keys by code. */ held = new Set<string>()
+  /** Enter, for running faster. */ hurry = new Hurry()
   private hits = new Set<Action>()
   lookX = 0
   lookY = 0
   zoom = 0
   /** Sticks, −1…1: x right, y forward. */ stick = { x: 0, y: 0 }
   touch = false
-  private pad = { jump: false, run: false }
+  private pad = { jump: false, horn: false, run: false }
+  /** What thumbs rest on, by the number the browser gives each. */ private thumbs = new Map<number, Action>()
   enabled = false
   lastLook = 0
+  /** Enter outside the game, when it is not meant for a button or a field; the same from a gamepad. */ onEnter: () => void = () => {}
   private el: HTMLElement
   constructor(el: HTMLElement) {
     this.el = el
     window.addEventListener('keydown', e => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT') return
-      if (e.code === 'Tab' || e.code === 'Space' || e.code === 'F1' || e.code.startsWith('Arrow')) e.preventDefault()
       if (e.metaKey || e.ctrlKey) return
+      const at = (e.target as HTMLElement)?.closest?.('button, a, select, textarea, input') as HTMLInputElement | null | undefined
+      if (at?.matches('textarea, [type=search], [type=text]')) {
+        // somebody is typing. Escape leaves the field, and then does what it always does
+        if (e.code !== 'Escape') return
+        at.blur()
+      } else if (at && (PAGE.test(e.code) || ENTER.has(e.code))) return // buttons and sliders work as on every page
+      if (PAGE.test(e.code)) e.preventDefault()
       if (!e.repeat && KEYS[e.code]) this.hits.add(KEYS[e.code])
       this.held.add(e.code)
+      if (ENTER.has(e.code) && !e.repeat) this.enabled ? this.hurry.down(e.code, e.timeStamp / 1000) : this.onEnter()
     })
-    window.addEventListener('keyup', e => this.held.delete(e.code))
-    window.addEventListener('blur', () => this.held.clear())
+    window.addEventListener('keyup', e => {
+      this.held.delete(e.code)
+      this.hurry.up(e.code, e.timeStamp / 1000)
+      // a Mac tells nobody about keys that come up while Command is down
+      if (/^(Meta|OS)/.test(e.code)) this.release()
+    })
+    window.addEventListener('blur', () => this.release())
     el.addEventListener('click', () => {
       if (this.enabled && !this.touch && !document.pointerLockElement)
         void (el.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {})
@@ -70,7 +88,15 @@ export class Input {
     this.hits.delete(a)
     return h
   }
+  /** As if every key and stick had been let go. A key that is still down reports again by itself. */
+  release() {
+    this.held.clear()
+    this.hurry.clear()
+    this.thumbs.clear()
+    this.stick.x = this.stick.y = 0
+  }
   clear() {
+    this.release()
     this.hits.clear()
     this.lookX = this.lookY = this.zoom = 0
   }
@@ -83,20 +109,34 @@ export class Input {
   get y() {
     return Math.max(-1, Math.min(1, this.stick.y + (this.down('KeyW', 'ArrowUp') ? 1 : 0) - (this.down('KeyS', 'ArrowDown') ? 1 : 0)))
   }
-  get run() {
-    return this.down('ShiftLeft', 'ShiftRight') || this.pad.run || Math.hypot(this.stick.x, this.stick.y) > 0.97
+  /** Metres a second somebody on foot should move at. */
+  pace(p: Pace) {
+    const push = Math.min(1, Math.hypot(this.stick.x, this.stick.y)),
+      fast = this.hurry.fast || this.pad.run || this.down('ShiftLeft', 'ShiftRight')
+    if (this.down('AltLeft', 'AltRight', 'CapsLock')) return p.walk
+    return push ? (fast ? p.fast * push : stickPace(p, push)) : fast ? p.fast : p.run
   }
-  get slow() {
-    return this.down('AltLeft', 'AltRight', 'CapsLock')
-  }
-  get jump() {
-    return this.down('Space') || this.pad.jump
+  /** Whether somebody keeps it pressed, with a key, a thumb or on a gamepad. A tap counts too, even one that is over before the next frame. */
+  holds(a: 'jump' | 'horn') {
+    return this.hits.has(a) || this.pad[a] || [...this.thumbs.values()].includes(a) || [...this.held].some(k => KEYS[k] === a)
   }
   releaseMouse() {
     if (document.pointerLockElement) document.exitPointerLock()
   }
   lockMouse() {
     if (!this.touch && this.enabled) void (this.el.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {})
+  }
+  /** Buttons for thumbs, each with an action in `data-do`. */
+  enablePads(el: HTMLElement) {
+    el.addEventListener('pointerdown', e => {
+      const a = (e.target as HTMLElement).dataset?.do as Action | undefined
+      if (!a) return
+      this.press(a)
+      this.thumbs.set(e.pointerId, a)
+      e.preventDefault()
+    })
+    // a thumb may slide off the button before it lets go
+    for (const end of ['pointerup', 'pointercancel'] as const) window.addEventListener(end, e => this.thumbs.delete(e.pointerId))
   }
   /** Left half of the screen is a stick, right half turns the view, buttons sit on top. */
   enableTouch(ring: HTMLElement, knob: HTMLElement) {
@@ -161,7 +201,15 @@ export class Input {
   private padStick = false
   pollPad(dt: number) {
     const g = navigator.getGamepads?.().find(p => p?.connected && p.mapping === 'standard')
-    if (!g) return
+    if (!g) {
+      // it went away, perhaps with its stick pushed
+      if (this.old.length) {
+        this.release()
+        this.pad.jump = this.pad.horn = this.pad.run = this.padStick = false
+        this.old = []
+      }
+      return
+    }
     const dz = (v: number) => (Math.abs(v) < 0.14 ? 0 : v),
       b = g.buttons.map(x => x.pressed),
       edge = (i: number, a: Action) => {
@@ -178,6 +226,11 @@ export class Input {
     const lx = dz(g.axes[2]),
       ly = dz(g.axes[3])
     if (lx || ly) this.look(lx * dt * 1100, ly * dt * 800)
+    if (!this.enabled && [0, 9].some(k => b[k] && !this.old[k])) {
+      this.old = b
+      this.onEnter()
+      return
+    }
     edge(3, 'use')
     edge(0, 'jump')
     edge(9, 'pause')
@@ -185,6 +238,7 @@ export class Input {
     edge(11, 'horn')
     edge(4, 'view')
     this.pad.jump = b[0]
+    this.pad.horn = b[11]
     this.pad.run = b[1] || b[10]
     this.old = b
   }

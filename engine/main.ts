@@ -32,8 +32,9 @@ try {
     trees = new Trees(s.world),
     fleet = new Fleet(s.world),
     grass = new Grass(s.world, s.layers, s.q.grass, s.q.lawn, s.time)
-  const start = nums('at')
-  if (start && s.world.blocks.has(blockIdAt(start[0], start[1]))) s.index.spawn = { at: [start[0], start[1]], bearing: start[2] || 0 } // links from the map page begin where they point
+  const at = nums('at'),
+    start = at && s.world.blocks.has(blockIdAt(at[0], at[1])) ? at : undefined
+  if (start) s.index.spawn = { at: [start[0], start[1]], bearing: start[2] || 0 } // links from the map page begin where they point
   say('Growing trees')
   await trees.load(s.renderer, s.layers, s.sky.dir, s.time, base, s.q.trees)
   fleet.load(s.layers, s.sky.uniforms, s.q.trees)
@@ -57,7 +58,7 @@ try {
     fwd.y = 0
     fwd.normalize()
     trees.update(s.camera.position)
-    fleet.update(s.camera.position)
+    fleet.update(s.camera.position, s.camera)
     grass.update(s.camera.position)
     s.sky.update(s.camera.position, fwd)
     s.renderer.info.reset()
@@ -83,7 +84,13 @@ try {
         a = await new Avatar().load(base, (w || 'man') as Who)
       a.root.position.copy(s.world.pos(+e, +n, +h))
       a.root.rotation.y = Math.PI - THREE.MathUtils.degToRad(+b)
-      for (let i = 0; i < 60; i++) a.update(1 / 30, +sp)
+      // the last two seconds of a run that ends here
+      const to = a.root.position.clone(),
+        yaw = a.root.rotation.y
+      for (let i = 119; i >= 0; i--) {
+        a.root.position.set(to.x - (Math.sin(yaw) * +sp * i) / 60, to.y, to.z - (Math.cos(yaw) * +sp * i) / 60)
+        a.update(1 / 60, +sp)
+      }
       s.scene.add(a.root)
     }
     let n = 0
@@ -92,13 +99,13 @@ try {
       s.world.stream(cam[0], cam[1])
       s.light.update(cam[0], cam[1], 0.1)
       render()
-      const done = full && loaded(cam[0], cam[1]) && s.light.settled
+      const done = full && fleet.whole && loaded(cam[0], cam[1]) && s.light.settled
       if (done && ++n === 3) s.sky.refresh()
       if (done && n > 20) api.ready = true
     })
   }
   async function game() {
-    const g = (api.game = new Game(s, fleet, trees, base)),
+    const g = (api.game = new Game(s, fleet, trees, base, start)),
       go = $<HTMLButtonElement>('#go'),
       grid = $('#load ol')
     await g.load(who)
@@ -114,20 +121,21 @@ try {
         }),
       )
     ;(grid as HTMLElement).style.gridTemplate = `repeat(${ys.length}, 8px) / repeat(${xs.length}, 8px)`
+    const spot = () => (g.started ? s.world.map(g.position) : s.world.map(s.world.pos(...s.index.spawn.at)))
     const paint = () => {
+      const [e, m] = spot()
       let n = 0,
         all = 0
       for (const b of s.world.blocks.values()) {
         const c = cells.get(b.id)!
         c.className = b.near ? 'near' : b.far ? 'far' : ''
-        if (s.world.distance(b, ...s.index.spawn.at) < s.world.far) {
+        if (s.world.distance(b, e, m) < s.world.far) {
           all++
           if (b.near || b.far) n++
         }
       }
-      if (!g.started) say(n < all ? `Building ${n} of ${all} blocks` : `${all} blocks around you, ${s.world.blocks.size} in Münster so far`)
+      say(n < all ? `Building ${n} of ${all} blocks` : `${all} blocks around you, ${s.world.blocks.size} in Münster so far`)
     }
-    s.world.onChange.add(paint)
     paint()
     const levels = document.querySelectorAll<HTMLButtonElement>('#quality button'),
       whoEl = $<HTMLSelectElement>('#who'),
@@ -148,6 +156,7 @@ try {
         store('quality', b.value)
         if (b.value === quality) return
         q.delete('q') // the address would win over the menu
+        if (g.started) q.set('at', g.here()) // nobody wants to walk all the way again for sharper pictures
         history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash)
         location.reload()
       }
@@ -168,10 +177,11 @@ try {
     s.renderer.setAnimationLoop(now => {
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
       last = now
-      const [e, m] = s.world.map(g.started ? g.position : s.world.pos(...s.index.spawn.at))
+      const [e, m] = spot()
       if ((st -= dt) < 0) {
         st = 0.2
         s.world.stream(e, m)
+        if (!$('#menu').hidden) paint()
       }
       s.light.update(e, m, dt)
       if (!settled && g.settle()) {
@@ -182,7 +192,7 @@ try {
       }
       g.frame(dt)
       if (!g.atlas.open) render(dt)
-      if (full && settled && loaded(e, m) && s.light.settled) {
+      if (full && fleet.whole && settled && loaded(e, m) && s.light.settled) {
         if (++n === 3) s.sky.refresh()
         if (n > 5) api.ready = true
       }

@@ -119,26 +119,33 @@ else if (what === 'sky') {
     j = (await (await fetch(`https://api.polyhaven.com/files/${s}`, { headers })).json()) as any
   await get([j.hdri['4k'].hdr.url], 'sky/sky_4k.hdr')
 } else if (what === 'people') {
-  const repo = 'microsoft/Microsoft-Rocketbox',
-    B = `https://raw.githubusercontent.com/${repo}/master/Assets`
-  for (const n of ['Male_Adult_08', 'Female_Adult_14']) {
-    const l = (await (
-      await fetch(`https://api.github.com/repos/${repo}/contents/Assets/Avatars/Adults/${n}/Textures`, { headers })
-    ).json()) as { name: string }[]
-    await Promise.all([
-      get([`${B}/Avatars/Adults/${n}/Export/${n}.fbx`], `avatars/${n}/${n}.fbx`),
-      ...l.filter(f => !/specular/i.test(f.name)).map(f => get([`${B}/Avatars/Adults/${n}/Textures/${f.name}`], `avatars/${n}/${f.name}`)),
-    ])
-  }
-  await Promise.all(
-    [
-      ...['m_walk_neutral', 'm_run_neutral', 'm_run_fast_01', 'f_walk_neutral', 'f_run_neutral'].map(f => [
-        f,
-        'all_animations_max_motextr_xy',
-      ]),
-      ...['m_idle_breathe_01', 'f_idle_breathe_01', 'm_sit_chair_idle_neutral_01'].map(f => [f, 'all_animations_max_motextr_static']),
-    ].map(([f, d]) => get([`${B}/Animations/${d}/${f}.max.fbx`], `motion/fbx/${f}.fbx`)),
-  )
+  const B = 'https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets',
+    from = (dir: string, files: string[], to: string) =>
+      files.map(f => get([`${B}/${dir}/${f}`], `${to}/${path.basename(f).replace('.max', '')}`))
+  await Promise.all([
+    // Jan's pictures in public/people are finished, his hair is drawn by code; Lena's are painted anew from hers
+    ...from('Avatars/Adults/Male_Adult_08', ['Export/Male_Adult_08.fbx'], 'avatars/Male_Adult_08'),
+    ...from(
+      'Avatars/Professions/Sports_Female_02',
+      [
+        'Export/Sports_Female_02.fbx',
+        ...['body_color', 'body_normal', 'head_color', 'head_normal', 'opacity_color'].map(n => `Textures/f013_${n}.tga`),
+      ],
+      'avatars/Sports_Female_02',
+    ),
+    ...['m', 'f'].flatMap(w => [
+      ...from(
+        'Animations/all_animations_max_motextr_xy',
+        ['walk_neutral', 'run_neutral', 'run_fast_01'].map(n => `${w}_${n}.max.fbx`),
+        'motion/fbx',
+      ),
+      ...from(
+        'Animations/all_animations_max_motextr_static',
+        ['idle_breathe_01', 'sit_chair_idle_neutral_01'].map(n => `${w}_${n}.max.fbx`),
+        'motion/fbx',
+      ),
+    ]),
+  ])
 } else {
   console.log(
     fs

@@ -1,8 +1,11 @@
 // Windows: frame, sashes and bars drawn per pixel, a furnished room behind the pane, sky and skyline on it.
 import * as THREE from 'three'
 import type { PackedPanes } from '../kit/glass.ts'
+import type { Packed } from '../kit/mesh.ts'
+import { MIRROR, town } from './mirror.ts'
 import type { SkyUniforms } from './sky.ts'
-import { NOISE, REFLECT } from './surface.ts'
+import { LOBE } from './paint.ts'
+import { NOISE, REFLECT, surfaceGeometry } from './surface.ts'
 
 export function windowMaterial(sky: SkyUniforms): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
@@ -102,8 +105,8 @@ export function windowGeometry(p: PackedPanes): THREE.BufferGeometry {
   g.setIndex(new THREE.BufferAttribute(p.idx, 1))
   return g
 }
-/** See-through panes: glasshouses, bus shelters, and (`tint` > 0: darker) cars. */
-export function clearGlass(sky: SkyUniforms, tint = 0): THREE.MeshStandardMaterial {
+/** See-through panes of glasshouses and bus shelters. */
+export function clearGlass(sky: SkyUniforms): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     color: '#9fb5ad',
     roughness: 0.1,
@@ -127,10 +130,77 @@ vWp = ( modelMatrix * gp ).xyz; vWn = mat3( modelMatrix ) * gn;`,
       '#include <opaque_fragment>',
       `
   vec3 V = normalize( vWp - cameraPosition ), N = normalize( vWn ); if ( dot( N, V ) > 0. ) N = - N; float c = clamp( - dot( N, V ), 0., 1. ), fr = .08 + .92 * pow( 1. - c, 5. ), dirt = .05 + .07 * vnoise( vWp.xz * 1.7 + vWp.y );
-  vec3 R = reflect( V, N ); outgoingLight = mix( airOn( air, R ), around( R ), smoothstep( .3, .8, airShare( air, R ) ) ) * fr + PI * airOn( air, N ) * vec3( .30, .34, .31 ) * dirt; diffuseColor.a = clamp( fr + dirt + ${tint.toFixed(2)}, 0., 1. ); outgoingLight /= max( diffuseColor.a, .01 );
+  vec3 R = reflect( V, N ); outgoingLight = mix( airOn( air, R ), around( R ), smoothstep( .3, .8, airShare( air, R ) ) ) * fr + PI * airOn( air, N ) * vec3( .30, .34, .31 ) * dirt; diffuseColor.a = clamp( fr + dirt, 0., 1. ); outgoingLight /= max( diffuseColor.a, .01 );
   #include <opaque_fragment>`,
     )
   }
-  m.customProgramCacheKey = () => 'clear' + tint
+  m.customProgramCacheKey = () => 'clear'
   return m
+}
+/** Panes of cars: they mirror street, town and sky, and let through as much of what is behind them as their tint says (PANE in kit/cars.ts).
+ *  What they show is added to the picture and the rest of it dimmed, so nothing looks milky. Draw them from far to near.
+ *  `reach`: metres from which on cars have no panes any more, only black gloss. Up to there they close slowly, all but the clear covers of
+ *  lamps, so that nobody sees them go. */
+export function carGlass(sky: SkyUniforms, reach: number): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({
+    roughness: 0.1,
+    transparent: true,
+    fog: false,
+    // the pane counts as a surface, or the picture's ambient occlusion would draw the seats behind it on top of the sky it mirrors
+    depthWrite: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
+  })
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, sky, town, { reach: { value: reach } })
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 tint; varying vec3 vWp, vWn, vLocal, vShare;')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+vec4 gp = vec4( transformed, 1. ); vec3 gn = normal;
+#ifdef USE_INSTANCING
+gp = instanceMatrix * gp; gn = mat3( instanceMatrix ) * gn;
+#endif
+vWp = ( modelMatrix * gp ).xyz; vWn = mat3( modelMatrix ) * gn; vLocal = position; vShare = tint.rgb;`,
+      )
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn, vLocal, vShare; uniform float reach;')
+      .replace('#include <envmap_physical_pars_fragment>', `#include <envmap_physical_pars_fragment>\n${MIRROR}${LOBE}`)
+      .replace(
+        '#include <opaque_fragment>',
+        `
+  vec3 V = cameraPosition - vWp, N = normalize( vWn ), share = vShare; float away = length( V ); V /= away; float nv = dot( N, V );
+  if ( nv < 0. ) { // the far pane, seen through the near one; or the driver looking out, whose view stays clear
+    outgoingLight = vec3( 0. ); share = mix( vec3( .985 ), share, smoothstep( 1.4, 2.2, away ) ); diffuseColor.a = 1. - share.g;
+  } else {
+    // both faces of the pane mirror, and at a shallow angle light has a longer way through the tinted glass
+    bool lamp = share.g > .9; nv = max( nv, .02 ); float shut = lamp ? 0. : smoothstep( .66, 1., away / reach ), one = .04 + .96 * pow( 1. - nv, 5. ), both = mix( 2. * one / ( 1. + one ), one, shut );
+    vec3 R = reflect( - V, N ), H = normalize( V + sunDir ), x = cross( N, H ), pass = pow( share, vec3( 1. / sqrt( 1. - ( 1. - nv * nv ) / 2.31 ) ) ) * ( 1. - both ) * ( 1. - shut );
+    float wide = max( length( dFdx( R ) ), length( dFdy( R ) ) ), vh = max( dot( V, H ), .1 );
+    vec3 seen = mirrored( air, vWp, N, R, lamp ? max( wide, .4 ) : wide, vLocal.y );
+    if ( lamp ) seen = .75 * mix( seen, vec3( dot( seen, vec3( .3, .5, .2 ) ) ), .6 ); // ribbed and bent much more than its shape here says, a cover mirrors a bit of everything
+    outgoingLight = seen * both + directLight.color * .08 * spot( dot( x, x ), max( dot( N, H ), 0. ), sqrt( 6e-6 + .06 * wide * wide ) ) * max( dot( N, sunDir ), 0. ) / ( 4. * vh * vh );
+    outgoingLight += airOn( air, N ) * vec3( .002, .012, .008 ) * ( 1. - nv ) * ( 1. - shut ); // glass is a little green where one looks along it
+    outgoingLight += shut * vec3( .0065, .009, .011 ) * ( airOn( air, N ) + directLight.color * max( dot( N, sunDir ), 0. ) / PI );
+    diffuseColor.a = 1. - dot( pass, vec3( .3, .5, .2 ) );
+  }
+  #include <opaque_fragment>`,
+      )
+  }
+  m.customProgramCacheKey = () => 'car glass'
+  return m
+}
+/** Panes seen from outside and from inside. The inner sides come first, so that the far pane of a car is drawn before the near one. */
+export function paneGeometry(p: Packed): THREE.BufferGeometry {
+  const g = surfaceGeometry(p),
+    n = p.idx.length,
+    i = new Uint32Array(n * 2)
+  for (let k = 0; k < n; k += 3) i.set([p.idx[k], p.idx[k + 2], p.idx[k + 1]], k)
+  i.set(p.idx, n)
+  g.setIndex(new THREE.BufferAttribute(i, 1))
+  return g
 }

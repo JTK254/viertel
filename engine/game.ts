@@ -5,10 +5,13 @@ import { Avatar, type Who } from './avatar.ts'
 import { Car } from './drive.ts'
 import { sizeOf, type Fleet, type Parked } from './fleet.ts'
 import { Input } from './input.ts'
+import { PACE } from './pace.ts'
 import { Physics } from './physics.ts'
 import { Sound } from './sound.ts'
 import { menuView, View, type Target } from './view.ts'
-import { PACE, Walker } from './walker.ts'
+import { Walker } from './walker.ts'
+import { leverOf } from '../kit/carparts.ts'
+import { cockpitOf } from '../kit/cars.ts'
 import { SURFACE_CODE } from '../kit/ground.ts'
 import type { Stage } from './stage.ts'
 import { sharpness } from './post.ts'
@@ -44,6 +47,7 @@ export class Game {
   walker!: Walker
   car: Car | null = null
   avatar!: Avatar
+  private wish: Who = 'man'
   playing = false
   private menu = true
   private t = 0
@@ -58,10 +62,12 @@ export class Game {
   private leafy = 0
   started = false
   private base: string
-  private last: Car | null = null
+  /** East, north, bearing and height of a place somebody chose: then the menu shows it, and not the flight to the Schloss. */
+  private chosen?: number[]
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  constructor(s: Stage, fleet: Fleet, trees: Trees, base: string) {
+  constructor(s: Stage, fleet: Fleet, trees: Trees, base: string, chosen?: number[]) {
     this.s = s
+    this.chosen = chosen
     this.fleet = fleet
     this.trees = trees
     this.base = base
@@ -78,13 +84,10 @@ export class Game {
     this.atlas.onClose = () => {
       this.pauseFor('map', false)
     }
-    $('#pads').addEventListener('pointerdown', e => {
-      const a = (e.target as HTMLElement).dataset?.do
-      if (a) {
-        this.input.press(a as any)
-        e.preventDefault()
-      }
-    })
+    this.input.enablePads($('#pads'))
+    this.input.onEnter = () => {
+      if (this.menu && !$<HTMLButtonElement>('#go').disabled) this.play()
+    }
     if (matchMedia('(pointer: coarse)').matches) this.input.enableTouch($('#stick'), $('#stick i'))
     document.addEventListener('pointerlockchange', () => {
       if (!document.pointerLockElement && this.playing && !this.atlas.open && !this.input.touch) this.openMenu()
@@ -95,6 +98,7 @@ export class Game {
     const sp = this.s.index.spawn
     this.walker.place(this.s.world.pos(sp.at[0], sp.at[1], 70), Math.PI - THREE.MathUtils.degToRad(sp.bearing))
     this.view.reset(this.walker.yaw)
+    if (this.chosen) return
     $('#menu').classList.add('intro')
     this.frameMenu()
     addEventListener('resize', this.frameMenu)
@@ -116,12 +120,17 @@ export class Game {
     )
   }
   async setPerson(who: Who) {
+    this.wish = who
     const a = await new Avatar().load(this.base, who)
+    // the last choice counts, not the one that takes longest to load
+    if (this.wish !== who) return
     this.s.scene.add(a.root)
     if (this.walker) {
       a.root.position.copy(this.avatar.root.position)
       a.root.rotation.copy(this.avatar.root.rotation)
       this.avatar.root.removeFromParent()
+      // each person brings pictures of their joints; everything else is shared
+      this.avatar.root.traverse(o => (o as THREE.SkinnedMesh).skeleton?.dispose())
       this.walker.avatar = a
       if (this.car) this.seat(a)
     } else this.walker = new Walker(a, this.phys, this.s.world, this.fleet)
@@ -130,15 +139,28 @@ export class Game {
   get position() {
     return this.car ? this.car.pos : this.walker.pos
   }
+  /** This place and the way the player looks, as the address of the page takes them: `?at=E,N,bearing,height`. */
+  here() {
+    if (this.car) this.getOut(true) // the page starts on foot, beside the car
+    const p = this.walker.pos,
+      [e, n] = this.s.world.map(p),
+      b = 180 - THREE.MathUtils.radToDeg(this.view.yaw)
+    return [e.toFixed(1), n.toFixed(1), Math.round(((b % 360) + 360) % 360), p.y.toFixed(1)].join()
+  }
   /** Puts the player on solid ground once the block below has loaded. */
   settle() {
     const p = this.walker.pos,
       [e, n] = this.s.world.map(p),
       h = this.s.world.heightAt(e, n)
     if (h === null) return false
-    const d = this.phys.down(p.x, h + 30, p.z, 40)
-    p.y = (d && d.y < h + 1.2 ? d.y : h) + 0.02
+    // on a bridge or on steps one comes back to where one stood, and not to the ground below
+    const was = this.chosen?.[3],
+      d = was ? this.phys.down(p.x, was + 0.6, p.z, 1.6) : this.phys.down(p.x, h + 30, p.z, 40)
+    p.y = (d && (was || d.y < h + 1.2) ? d.y : h) + 0.02
     this.walker.place(p, this.walker.yaw)
+    if (this.chosen) this.view.reset(this.walker.yaw)
+    // a link to the middle of a block may point into a house
+    if (this.chosen && !was) this.pending = { m: { e, n, t: '' }, tries: 0 }
     return true
   }
   play() {
@@ -159,6 +181,10 @@ export class Game {
       this.s.camera.clearViewOffset()
       this.started = true
       this.view.reset(this.walker.yaw)
+      if (!saved('ran', '')) {
+        save('ran', '1')
+        this.note(this.input.touch ? 'The further the left thumb, the faster you run' : 'Enter runs faster, E gets into a car')
+      }
     }
     $('#view').focus()
   }
@@ -170,17 +196,20 @@ export class Game {
     $('#hud').hidden = true
     $('#pads').hidden = true
     $('#go').textContent = 'Continue'
-    this.sound.horn(false)
-    this.sound.frame(0, null, 0, 0)
+    this.sound.hush(true)
+    this.input.clear()
     this.input.releaseMouse()
   }
   private pauseFor(_: 'map', on: boolean) {
     this.playing = !on
+    this.sound.hush(on)
     this.input.enabled = !on
+    this.input.clear()
     if (on) this.input.releaseMouse()
     else {
-      this.input.clear()
       this.input.lockMouse()
+      // away from a button of the map that nobody can see any more
+      $('#view').focus()
     }
   }
   note(t: string) {
@@ -232,29 +261,38 @@ export class Game {
     this.pending = null
   }
   // ---- cars
+  /** What the person at the wheel notices of the car. */
+  private ride() {
+    const c = this.car!
+    return { seat: cockpitOf(c.kind), turn: c.turn, v: c.speed, gear: c.gear, yaw: c.w.y, lever: leverOf(c.kind) }
+  }
   private seat(a: Avatar) {
-    const c = this.car!,
-      S = sizeOf(c.kind)
-    a.root.position.set(0.37, S.seat + S.clear - 0.3, (c.kind === 'van' ? 0.55 : -0.12) - 0.02)
+    a.root.position.set(0, 0, 0)
     a.root.rotation.set(0, 0, 0)
-    c.group.add(a.root)
+    this.car!.group.add(a.root)
+    a.update(0, 0, false, this.ride())
   }
   private getIn(p: Parked) {
     this.fleet.take(p)
+    this.input.hurry.clear()
     const c = (this.car = new Car(p, this.s.world, this.phys, this.fleet))
     this.s.scene.add(c.group)
     this.seat(this.avatar)
-    c.onHit = (k, at) => {
-      this.sound.crash(k * Math.min(1, 6 / at.distanceTo(this.s.camera.position)))
+    c.onHit = (k, at, car) => {
+      this.sound.hit(k, at, this.s.camera, car)
       this.view.bump(k)
     }
-    this.sound.door(true)
+    this.sound.getIn(c)
+    // The engine runs after 1.35 s. For somebody with the foot down it is 0.45 s, just after the slam of the door: the motor hurries for the gas,
+    // and after a moment for going backwards.
+    const { y } = this.input
+    c.motor.start(y > 0 ? 0.45 : y < 0 ? 0.11 : 0.7)
     $('#speed').hidden = false
     this.view.reset(c.yaw)
     this.view.pitch = -0.13
     if (!saved('drove', '')) {
       save('drove', '1')
-      this.note('Space is the handbrake, C changes the view')
+      this.note(this.input.touch ? 'Thumb up is gas, thumb down brakes' : 'Space is the handbrake, C changes the view, E gets out')
     }
   }
   private getOut(force = false) {
@@ -263,49 +301,24 @@ export class Game {
       this.note('Too fast to get out')
       return
     }
-    const S = sizeOf(c.kind),
-      side = new THREE.Vector3(1, 0, 0).applyQuaternion(c.q),
-      o = c.origin(new THREE.Vector3())
-    let spot: THREE.Vector3 | null = null
-    for (const [x, z] of [
-      [1, 0.1],
-      [-1, 0.1],
-      [1, -1.2],
-      [-1, -1.2],
-      [0, -(S.L / S.W) - 0.1],
-      [0, S.L / S.W + 0.1],
-    ]) {
-      const f = c.forward(new THREE.Vector3()),
-        p = o
-          .clone()
-          .addScaledVector(side, x * (S.W / 2 + 0.45))
-          .addScaledVector(f, x ? z : z * S.W * 0.62),
-        d = this.phys.down(p.x, p.y + 1, p.z, 2.4)
-      if (!d) continue
-      p.y = d.y + 0.02
-      const q = p.clone(),
-        push = this.phys.capsule(q, 1.76, 0.29)
-      if (Math.hypot(push.x, push.z) < 0.12) {
-        spot = q
-        break
-      }
-    }
+    let spot = c.exit()
     if (!spot) {
       if (!force) {
         this.note('No room to get out here')
         return
       }
-      spot = o.clone().setY(o.y + S.H + 0.1)
+      spot = c.origin().setY(c.pos.y + sizeOf(c.kind).H)
     }
     c.v.set(0, 0, 0)
     this.fleet.leave(c.parked())
+    // first the person, or their body would be thrown away with the car and sent to the graphics card again
+    this.s.scene.add(this.avatar.root)
     c.dispose()
     this.car = null
-    this.s.scene.add(this.avatar.root)
     this.walker.place(spot, c.yaw)
+    this.avatar.update(0, 0)
     this.view.reset(c.yaw)
-    this.sound.door(false)
-    this.sound.horn(false)
+    this.sound.getOut()
     $('#speed').hidden = true
   }
   private where() {
@@ -320,7 +333,7 @@ export class Game {
     const i = this.input,
       w = this.s.world
     i.pollPad(dt)
-    if (this.menu && !this.started) {
+    if (this.menu && !this.started && !this.chosen) {
       const [e, n] = this.s.index.spawn.at
       menuView(this.s.camera, this.s.world.pos(e, n, 70), this.reducedMotion.matches ? Infinity : this.t)
       this.avatar.update(dt, 0)
@@ -337,8 +350,10 @@ export class Game {
     if (run && !this.pending) {
       if (this.car) {
         const c = this.car
-        c.update(run, { gas: i.y, steer: -i.x, hand: i.jump })
-        this.avatar.update(run, 0, false, true)
+        // Enter means nothing at the wheel, and must not mean anything after getting out
+        i.hurry.clear()
+        c.update(run, { gas: i.y, steer: -i.x, hand: i.holds('jump') })
+        this.avatar.update(run, 0, false, this.ride())
         if (i.hit('reset')) c.upright()
         if (i.hit('use')) this.getOut()
       } else {
@@ -348,8 +363,9 @@ export class Game {
             .multiplyScalar(i.y)
             .add(new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(i.x)),
           l = d.length()
-        if (l > 1) d.divideScalar(l)
-        this.walker.update(run, d, i.run ? PACE.sprint : i.slow ? PACE.walk : PACE.jog, i.hit('jump'))
+        if (l > 0) d.divideScalar(l)
+        i.hurry.update(run, l > 0)
+        this.walker.update(run, d, l > 0 ? i.pace(PACE[this.avatar.who]) : 0, i.hit('jump'))
         this.near = this.closest()
         if (i.hit('use') && this.near) this.getIn(this.near)
         i.hit('reset')
@@ -357,9 +373,8 @@ export class Game {
       if (i.hit('view')) {
         this.view.next()
       }
-      this.sound.horn(i.down('KeyH') && !!this.car)
+      this.sound.horn(i.holds('horn') && !!this.car)
       i.hit('horn')
-      i.hit('help')
       i.hit('jump')
     }
     const c = this.car,
@@ -367,26 +382,24 @@ export class Game {
       at = new THREE.Vector3()
     let tg: Target
     if (c) {
-      const S = sizeOf(c.kind)
-      eye.set(0.37, S.H - 0.34, (c.kind === 'van' ? 0.55 : -0.12) + 0.16)
-      eye.applyQuaternion(c.q).add(c.origin(new THREE.Vector3()))
+      const S = sizeOf(c.kind),
+        [x, y, z] = cockpitOf(c.kind).eye
+      eye.set(x, z, -y).applyQuaternion(c.q).add(c.origin(new THREE.Vector3()))
       at.copy(c.pos).setY(c.pos.y + 0.95)
       tg = { at, eye, yaw: c.yaw, q: c.q, speed: c.speed, car: true, size: S.L }
     } else {
-      const p = this.walker.pos
+      // the picture of the body glides over kerbs and steps, and so do the eyes
+      const p = this.avatar.root.position
       at.set(p.x, p.y + 1.56, p.z)
-      eye.set(p.x, p.y + 1.68, p.z).addScaledVector(this.view.forward(new THREE.Vector3()), 0.14)
+      eye.set(p.x, p.y + this.avatar.eye + this.avatar.nod, p.z).addScaledVector(this.view.forward(new THREE.Vector3()), 0.14)
       tg = { at, eye, yaw: this.walker.yaw, speed: this.walker.speed, car: false, size: 0 }
     }
-    this.avatar.root.visible = !this.view.inside
+    // at the wheel one sees one's own arms and legs
+    this.avatar.root.visible = !!c || !(this.view.inside || this.view.tight)
+    this.avatar.faceless = !!c && this.view.inside
     this.view.update(dt, tg, i)
     if (this.playing) {
-      this.sound.frame(
-        dt,
-        c ? { rpm: c.rpm, gas: i.y, speed: c.speed, skid: c.skid } : null,
-        c ? Math.abs(c.speed) : this.walker.speed * 0.4,
-        this.leafy,
-      )
+      this.sound.frame(dt, this.view, this.s.camera, this.phys, c ? 0 : this.walker.speed * 0.4, this.leafy)
       this.hud(dt)
     }
     this.adapt(dt)
@@ -421,7 +434,14 @@ export class Game {
       pr.hidden = !show
       pr.innerHTML = '<kbd>E</kbd>Get in'
     }
-    if (this.input.touch) $('#pads button').textContent = this.car ? 'Get out' : 'Get in'
+    if (this.input.touch)
+      for (const [does, says] of [
+        ['use', this.car ? 'Get out' : 'Get in'],
+        ['jump', this.car ? 'Brake' : 'Jump'],
+      ]) {
+        const b = $(`#pads [data-do=${does}]`)
+        if (b.textContent !== says) b.textContent = says
+      }
     if ((this.hudT -= dt) < 0) {
       this.hudT = 0.06
       this.atlas.drawMini(sp)

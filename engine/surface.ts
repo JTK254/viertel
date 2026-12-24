@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import type { Packed } from '../kit/mesh.ts'
 import { LAYER, MAT_NAMES, matDef, type MatName } from '../kit/materials.ts'
 import type { Layers } from './textures.ts'
+import { town } from './mirror.ts'
+import { DUST, PAINT_LIGHT, PAINT_PARS, PAINT_PARS_VERTEX, PAINT_VERTEX, pixel, SEAM_VERTEX } from './paint.ts'
 import { settLook, SETT_PARS, stoneMap } from './setts.ts'
 import { SKY_LOOK, type SkyUniforms } from './sky.ts'
 import { LAWN_PATCH, WEAR_APPLY, WEAR_LOOK, wearMap, wearOf } from './wear.ts'
@@ -49,7 +51,9 @@ const FRINGE = /* glsl */ `if ( vLayer == ${LAYER.grass} || vLayer == ${LAYER.fo
 
 export type SurfaceOpts = {
   decal?: boolean
-  /** Instanced colour for white lacquer, and mirror-like paint. */ paintable?: boolean
+  /** Cars and bicycles: instanced colour for white lacquer, paint and chrome that mirror the town. */ paintable?: boolean
+  /** The same, but one can see through it as far as the attribute `veil` says. */ veil?: boolean
+  /** 1 while the viewer sits inside the car that is painted with it. */ within?: { value: number }
   /** Cobbles close to the eye stand out: steps with which their relief is felt out, 0 for a flat picture. */ relief?: number
   /** So many pixels are drawn for one of the screen: far cobbles must stay different from each other after they are melted together. */ dense?: number
 }
@@ -60,22 +64,34 @@ export function surfaceMaterial(layers: Layers, o: SurfaceOpts = {}, sky?: SkyUn
     m.polygonOffsetFactor = -2
     m.polygonOffsetUnits = -4
   }
-  m.defines = { ...m.defines, ...(o.decal ? { DECAL: 1 } : {}), ...(o.paintable ? { PAINTABLE: 1 } : {}) }
+  if (o.veil) m.transparent = true
+  m.defines = { ...m.defines, ...(o.decal && { DECAL: 1 }), ...(o.paintable && { PAINTABLE: 1 }), ...(o.veil && { VEIL: 1 }) }
   m.onBeforeCompile = s => {
     s.uniforms.texA = layers.a
     s.uniforms.texN = layers.n
     s.uniforms.info = { value: INFO }
     s.uniforms.wearMap = { value: wearMap() }
     s.uniforms.wearOf = { value: wearOf }
-    if (!o.paintable) s.uniforms.stoneMap = { value: stoneMap() }
-    if (sky) Object.assign(s.uniforms, sky)
+    if (sky) Object.assign(s.uniforms, sky, town)
+    if (o.paintable) Object.assign(s.uniforms, { within: o.within ?? { value: 0 }, pixel })
+    else s.uniforms.stoneMap = { value: stoneMap() }
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
 attribute vec2 auv; attribute vec4 tint; attribute float wear; varying vec2 vAuv; varying vec3 vTint; flat varying int vLayer; varying vec3 vWp; varying float vWear;
 #ifdef PAINTABLE
-attribute vec3 ipaint;
+${PAINT_PARS_VERTEX}
+#endif`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+#ifdef PAINTABLE
+${SEAM_VERTEX}
+transformed += grow;
+int only = int( floor( wear * 127. + .5 ) ), look = int( ipaint.a ); // what another trim or other wheels have shrinks to a point here
+if ( only > 0 && ( only < 3 ? look % 2 != only - 1 : look / 2 % 2 != only - 3 ) ) transformed = vec3( 0., .4, 0. );
 #endif`,
       )
       .replace(
@@ -83,7 +99,7 @@ attribute vec3 ipaint;
         `#include <project_vertex>
 vAuv = auv; vLayer = int( tint.a * 255. + .5 ); vTint = pow( tint.rgb, vec3( 2.2 ) ); vWear = 1. + wear;
 #ifdef PAINTABLE
-if ( vLayer == ${LAYER.lacquer} && tint.r > .99 && tint.g > .99 && tint.b > .99 ) vTint = ipaint;
+${PAINT_VERTEX}
 #endif
 vec4 wpos = vec4( transformed, 1. );
 #ifdef USE_INSTANCING
@@ -100,11 +116,16 @@ uniform sampler2DArray texA, texN; uniform sampler2D wearMap; uniform vec4 info[
 varying vec2 vAuv; varying vec3 vTint; flat varying int vLayer; varying vec3 vWp; varying float vWear;
 ${NOISE}
 vec4 surfN;
-#ifdef PAINTABLE
-${REFLECT}
-#else
+#ifndef PAINTABLE
 ${LAWN_PATCH}
 ${SETT_PARS}
+#endif`,
+      )
+      .replace(
+        '#include <envmap_physical_pars_fragment>',
+        `#include <envmap_physical_pars_fragment>
+#ifdef PAINTABLE
+${PAINT_PARS}
 #endif`,
       )
       .replace(
@@ -126,20 +147,35 @@ if ( inf.z > .5 ) { // second look at another scale and angle, swapped in by lar
 }
 #endif
 vec3 alb = surfA.rgb * 2.5 * vTint;
-#ifndef PAINTABLE
+#ifdef PAINTABLE
+float film = dusted(); if ( vLayer != ${LAYER.lacquer} ) alb = mix( alb, ${DUST}, film );
+#else
 ${WEAR_APPLY}
 #endif
 #ifdef DECAL
 ${FRINGE}
 if ( vLayer == ${LAYER.plain} ) alb = mix( alb, vec3( .12 ), smoothstep( .5, .85, fine.a * .6 + big.a * .4 ) * .6 ); // paint of road markings, worn off in flakes
 #endif
-diffuseColor.rgb = alb;`,
+diffuseColor.rgb = alb;
+#ifdef VEIL
+diffuseColor.a = vVeil;
+#endif`,
       )
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( surfN.b, .05, 1. );')
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `float roughnessFactor = clamp( surfN.b, .05, 1. );
+#ifdef PAINTABLE
+if ( vLayer == ${LAYER.plain} ) roughnessFactor = .9; // rubber and grained plastic
+#endif`,
+      )
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = inf.x;')
       .replace(
         '#include <normal_fragment_maps>',
-        `{
+        `
+#ifdef PAINTABLE
+if ( vLayer != ${LAYER.lacquer} )
+#endif
+{
   vec3 q0 = dFdx( - vViewPosition ), q1 = dFdy( - vViewPosition ), q1p = cross( q1, normal ), q0p = cross( normal, q0 );
   vec3 T = q1p * dU.x + q0p * dV.x, B = q1p * dU.y + q0p * dV.y; float det = max( dot( T, T ), dot( B, B ) ), sc = det == 0. ? 0. : inversesqrt( det );
   vec2 nn = surfN.rg * 2. - 1.; float nz = sqrt( max( .05, 1. - dot( nn, nn ) ) );
@@ -168,14 +204,11 @@ if ( inf.w > .5 ) { // leaves and grass scatter light, they do not shine
 else if ( lies && wr.w > 0. ) { reflectedLight.directSpecular *= .22; reflectedLight.indirectSpecular *= .45; } // the grain of a street shades its own shine
 #endif
 #ifdef PAINTABLE
-if ( vLayer == ${LAYER.lacquer} ) { // clear coat: sky and skyline mirrored in the paint
-  vec3 wn = normalize( ( vec4( normal, 0. ) * viewMatrix ).xyz ), wv = normalize( vWp - cameraPosition ), wr = reflect( wv, wn ); float fr = .045 + .955 * pow( 1. - clamp( - dot( wv, wn ), 0., 1. ), 5. );
-  vec3 mir = mix( airOn( air, wr ), wr.y > -.02 ? around( normalize( vec3( wr.x, max( wr.y, .01 ), wr.z ) ) ) : skyAmbient * .12, smoothstep( .3, .8, airShare( air, wr ) ) ); reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * .35 + min( mir, vec3( 5. ) ) * fr * smoothstep( -.5, .1, wr.y );
-}
+${PAINT_LIGHT}
 #endif`,
       )
   }
-  m.customProgramCacheKey = () => 'surface' + JSON.stringify(o)
+  m.customProgramCacheKey = () => 'surface' + JSON.stringify({ ...o, within: undefined }) // a uniform does not make another program
   return m
 }
 export function surfaceGeometry(p: Packed): THREE.BufferGeometry {

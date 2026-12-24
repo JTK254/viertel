@@ -486,7 +486,8 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
       stood.push([x, y, b])
       inst.cars.push(x, y, g.z(x, y), b, seed)
     }
-  for (const [x, y, b] of r?.cars ?? []) park(x, y, b, Math.floor(rnd() * 65536))
+  // the look comes from the place: the shared row of random numbers is at another point in the far form, which leaves out small things
+  for (const [x, y, b] of r?.cars ?? []) park(x, y, b, Math.floor(random(Math.round(x * 100) * 7919 + Math.round(y * 100))() * 65536))
   for (const [x, y, b, seed] of s.cars) if (away(r?.noCars, x / 100, y / 100)) park(x / 100, y / 100, b, seed)
   return inst
 }

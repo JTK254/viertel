@@ -57,8 +57,9 @@ export class Physics {
       d = this.cast(a.set(x, y, z).clone(), new THREE.Vector3(0, -1, 0), far, nm)
     return d === null ? null : { y: y - d, normal: nm, dist: d }
   }
-  /** Pushes a capsule out of everything solid. Moves `p` (its foot) and returns the total push; `touch` receives every contact normal. */
-  capsule(p: THREE.Vector3, height: number, r: number, touch?: (n: THREE.Vector3, depth: number) => void): THREE.Vector3 {
+  /** Pushes a capsule out of everything solid. Moves `p` (its foot) and returns the total push; `touch` receives every contact normal.
+   *  `flat`: only sideways, never up or down. */
+  capsule(p: THREE.Vector3, height: number, r: number, touch?: (n: THREE.Vector3, depth: number) => void, flat = false): THREE.Vector3 {
     const total = new THREE.Vector3()
     for (const k of this.near(p.x, p.z, r + 0.2)) {
       const o = this.world.pos(k.e, k.n)
@@ -76,9 +77,15 @@ export class Physics {
         intersectsTriangle: (t: any) => {
           const d = t.closestPointToSegment(seg, a, b)
           if (d < r) {
-            const dep = r - d
+            let dep = r - d
             if (d > 1e-5) n.subVectors(b, a).multiplyScalar(1 / d)
             else t.getNormal(n)
+            if (flat) {
+              const side = Math.hypot(n.x, n.z)
+              if (side < 0.05) return false
+              dep = Math.sqrt(r * r - (d * n.y) ** 2) - d * side
+              n.set(n.x / side, 0, n.z / side)
+            }
             touch?.(n, dep)
             seg.start.addScaledVector(n, dep)
             seg.end.addScaledVector(n, dep)
