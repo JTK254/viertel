@@ -137,7 +137,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
             'div',
             { className: 'acts' },
             !busy.length && task && k.level < 5 && take(place, buildLabel(k.level)),
-            link(`${base}play/?at=${e + BLOCK / 2},${m + BLOCK / 2}`, 'Jump there'),
+            link(`${base}play/?at=${e + BLOCK / 2},${m + BLOCK / 2}`, 'Teleport there'),
           ),
           el(
             'details',
@@ -269,6 +269,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
 
   let ready = false
   const map = livingMap(b, de, spots, base, {
+    district: districtOf,
     stop(i) {
       $('#board').classList.toggle('far', i > 0)
       if (ready && !general && !card.hidden) close()

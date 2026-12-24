@@ -91,7 +91,7 @@ export function taskSearch(
           'div',
           { className: 'links' },
           el('a', { href: '#tasks/' + id, textContent: `${district(id)} · ${id}` }),
-          el('a', { href: `${base}play/?at=${e + BLOCK / 2},${m + BLOCK / 2}`, textContent: 'Jump there' }),
+          el('a', { href: `${base}play/?at=${e + BLOCK / 2},${m + BLOCK / 2}`, textContent: 'Teleport there' }),
           el('a', { href: `https://github.com/${b.repo}/tree/main/world/${b.city}/${id}`, textContent: 'Files' }),
         ),
       )

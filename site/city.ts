@@ -1,7 +1,7 @@
 // The map of the start page: one camera from the streets around the Schloss out to all of Germany, on the survey grid (EPSG:25832).
 import type { Board } from '../tools/board.ts'
 import type { Area } from '../pipeline/germany.ts'
-import { BLOCK, blockIdAt, blockOrigin, tileOf } from '../pipeline/geo.ts'
+import { BLOCK, blockIdAt, blockOrigin, blocksOfTile, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, type Taken } from './claims.ts'
 import { $, el, n } from './common.ts'
 import { COLOUR, gainOf, LEVELS, progressOf, type MapLevel } from './levels.ts'
@@ -16,6 +16,7 @@ export const inNrw = (a: Area) => a.k.startsWith(NRW)
 export type Spot = { id: string; x: number; y: number; kind: string; text: string }
 export type Stop = { name: string; blocks: number; label: string; e: number; n: number; w: number }
 type On = {
+  district: (id: string) => string
   stop: (i: number) => void
   block: (id: string, problem?: number) => void
   kreis: (k: Area) => void
@@ -174,13 +175,15 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
         g.closePath()
       }
   }
+  const overlaps = (used: number[][], x: number, y: number, half: number, height: number) =>
+    used.some(u => Math.abs(u[0] - x) < u[2] + half && Math.abs(u[1] - y) < (u[3] + height) / 2 + 3)
   /** Writes a name unless it would leave the map or cover another one. */
   function label(g: CanvasRenderingContext2D, t: string, x: number, y: number, size: number, used: number[][], bold = 600) {
     const z = W < 500 ? Math.min(size, 11.5) : size
     g.font = `${bold} ${z}px Archivo, sans-serif`
     const half = g.measureText(t).width / 2 + 3
     if (x - half < 2 || x + half > W - 2 || y < z || y > H - z) return
-    if (used.some(u => Math.abs(u[0] - x) < u[2] + half && Math.abs(u[1] - y) < (u[3] + z) / 2 + 3)) return
+    if (overlaps(used, x, y, half, z)) return
     used.push([x, y, half, z])
     g.lineWidth = 4
     g.strokeStyle = 'rgb(255 255 255 / .92)'
@@ -188,18 +191,68 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     g.fillStyle = bold > 600 ? COLOUR.ultra : COLOUR.ink
     g.fillText(t, x, y)
   }
+  // Keep contiguous rows of unbuilt ground so a district can be labelled even
+  // when its centre is offscreen or underneath the playable map.
+  const rows = new Map<string, { left: number; right: number; north: number }[]>()
+  for (const tile of Object.keys(b.tiles).sort()) {
+    blocksOfTile(tile).forEach((id, i) => {
+      const key = b.tiles[tile][i]
+      if (key === '.' || b.blocks[id]) return
+      const [e, north] = blockOrigin(id)
+      const runs = rows.get(key) ?? []
+      const prev = runs.findLast(r => r.north === north && r.right === e)
+      if (prev) prev.right += BLOCK
+      else runs.push({ left: e, right: e + BLOCK, north })
+      rows.set(key, runs)
+    })
+  }
   const names = b.districts
     .map(d => {
       const r = d.rings.reduce((a, q) => (q.length > a.length ? q : a)),
         x = r.map(p => p[0])
       return {
         t: d.name,
+        rows: rows.get(d.key) ?? [],
         e: x.reduce((a, v) => a + v, 0) / r.length,
         n: r.reduce((a, p) => a + p[1], 0) / r.length,
         w: Math.max(...x) - Math.min(...x),
       }
     })
     .sort((a, z) => z.w - a.w)
+  const controls = document.querySelectorAll<HTMLElement>('#board .caption, #board .actions, #ladder, #board .steps-zoom')
+  function nearbyNames(g: CanvasRenderingContext2D, used: number[][]) {
+    const size = W < 500 ? 11.5 : 13
+    g.save()
+    g.globalAlpha = 0.78
+    g.font = `600 ${size}px Archivo, sans-serif`
+    for (const d of names) {
+      const width = g.measureText(d.t).width + 12,
+        middle = clamp(Y(d.n), H * 0.3, H * 0.7)
+      let best = -Infinity,
+        x = 0,
+        y = 0
+      for (const r of d.rows) {
+        const left = Math.max(0, X(r.left)),
+          right = Math.min(W, X(r.right))
+        if (right - left < width) continue
+        const top = Math.max(0, Y(r.north + BLOCK)),
+          bottom = Math.min(H, Y(r.north))
+        if (bottom - top < size + 4) continue
+        const cy = (top + bottom) / 2,
+          cx = (left + right) / 2
+        if (overlaps(used, cx, cy, width / 2, size)) continue
+        // Prefer a broad stretch near the district centre, away from the screen edges.
+        const score = Math.min(right - left, width * 2) + Math.min(cy, H - cy, 90) - 0.3 * Math.abs(cy - middle)
+        if (score > best) {
+          best = score
+          x = cx
+          y = cy
+        }
+      }
+      if (best > -Infinity) label(g, d.t, x, y, size, used)
+    }
+    g.restore()
+  }
   function city(g: CanvasRenderingContext2D, px: number) {
     const B = BLOCK * px,
       gap = B > 5 ? 0.8 : 0.35
@@ -220,7 +273,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
           detail = k?.level ?? 0
         g.fillStyle = level !== null && detail !== level ? '#fafafa' : COLOUR[LEVELS[detail].key]
         g.fillRect(x + gap / 2, y + gap / 2, B - gap, B - gap)
-        if (B > 84 && !k && (level === 0 || cam.w < stops[0].w * 0.9) && x >= 0 && x + 84 <= W) {
+        if (B > (level === 0 ? 84 : 150) && !k && x >= 0 && x + 84 <= W) {
           g.fillStyle = '#5f6361'
           g.font = `500 11px ${MONO}`
           g.textAlign = 'left'
@@ -276,7 +329,14 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     if (near > 0) {
       g.globalAlpha = near
       city(g, px)
-      if (cam.w > 5000 && cam.w < 60000)
+      if (cam.w < 60000) {
+        for (const c of controls) {
+          const { offsetLeft: left, offsetTop: top, offsetWidth: w, offsetHeight: h } = c
+          if (w && h) used.push([left + w / 2, top + h / 2, w / 2 + 4, h + 8])
+        }
+      }
+      if (cam.w <= 8000 && BLOCK * px >= 17) nearbyNames(g, used)
+      else if (cam.w < 60000)
         for (const d of names) {
           const size = clamp(d.w * px * 0.075, 11.5, 17)
           g.font = `600 ${size}px Archivo, sans-serif`
@@ -528,7 +588,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       if (e.target !== geo || e.pointerType !== 'mouse') return
       const h = hit(x, y),
         o = h.kreis?.k ?? null
-      geo.title = h.kreis?.n ?? (h.tile ? 'Select this 1 km² square' : '')
+      geo.title = h.kreis?.n ?? (h.id ? on.district(h.id) + (h.tile ? ' · Select this 1 km² square' : '') : '')
       geo.style.cursor = h.tile ? 'pointer' : ''
       if (o !== over) {
         over = o
