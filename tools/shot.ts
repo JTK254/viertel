@@ -14,6 +14,7 @@ import { gameServer } from './serve.ts'
 import { cities, help, ROOT, surveyOf } from './world.ts'
 
 export type Shot = { out: string; view: string }
+export type ShotResult = { out: string; note: string; ok: boolean; calls?: number; triangles?: number }
 export type ShotOptions = {
   size?: string
   q?: string
@@ -82,10 +83,7 @@ function insideOf(v: number[]): string | undefined {
   return c && surveyOf(c.path, id).buildings.find(b => b.foot.filter(within).length % 2 === 1 && v[2] * 100 < b.z + b.h)?.id
 }
 /** Takes all pictures, three at a time. Starts the dev server if none is running, and stops it again. */
-export async function shoot(
-  shots: Shot[],
-  o: ShotOptions = {},
-): Promise<{ out: string; note: string; ok: boolean; calls?: number; triangles?: number }[]> {
+export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<ShotResult[]> {
   const [W, H] = (o.size ?? '1280x720').split('x').map(Number),
     views = shots.map(s => ({ out: s.out, v: viewOf(s.view) })),
     { url, stop } = o.url ? { url: o.url, stop: () => {} } : await gameServer()
@@ -93,7 +91,7 @@ export async function shoot(
       stop()
       throw e
     }),
-    results: { out: string; note: string; ok: boolean; calls?: number; triangles?: number }[] = []
+    results: ShotResult[] = []
   const one = async ({ out, v }: { out: string; v: number[] }) => {
     const page = await browser.newPage({ viewport: { width: W, height: H } }),
       t0 = Date.now(),
@@ -120,7 +118,9 @@ export async function shoot(
     page.on('pageerror', e => log.push(String(e.stack ?? e).slice(0, 900)))
     await page.goto(`${url}/play/?shot=${v.join(',')}&q=${o.q ?? 'high'}${o.query ? '&' + o.query : ''}`)
     try {
-      await page.waitForFunction('window.viertel && window.viertel.ready', null, { timeout: o.software ? 240000 : 60000 })
+      await page.waitForFunction('window.viertel && window.viertel.ready', null, {
+        timeout: o.software ? (o.strict ? 480000 : 240000) : 60000,
+      })
     } catch {
       log.push('timed out before everything was loaded')
       ok = false

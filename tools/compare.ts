@@ -7,7 +7,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import sharp from 'sharp'
 import { viewFor } from './postcard.ts'
-import { shoot, viewOf } from './shot.ts'
+import { shoot, viewOf, type ShotResult } from './shot.ts'
 import { help, ROOT } from './world.ts'
 
 export const cameras = [
@@ -128,7 +128,14 @@ export async function compare(base: string, software: boolean, head = ROOT) {
     const server = await gameServer()
     try {
       const shots = views.map(v => ({ view: v.view, out: path.join(dir, v.id + '-' + side + '.png') }))
-      const results = await shoot(shots, { url: server.url, strict: true, serial: true, software, size: width + 'x' + height, q: quality })
+      const results: ShotResult[] = await shoot(shots, {
+        url: server.url,
+        strict: true,
+        serial: true,
+        software,
+        size: width + 'x' + height,
+        q: quality,
+      })
       for (const r of results) {
         console.log(r.note)
         if (!r.ok) throw Error('Incomplete capture. No report published.')
