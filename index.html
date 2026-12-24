@@ -51,11 +51,46 @@
       </section>
 
       <section class="now" id="board">
-        <h2 id="city">Münster, block by block</h2>
-        <div id="lead" role="status">Loading the map</div>
-        <div class="ladder" id="ladder" role="group" aria-label="Filter the map by level of detail"></div>
         <div class="board">
-          <div id="tasks" role="search" aria-label="Open tasks">
+          <div class="caption float">
+            <div>
+              <h2 id="city">Münster, block by block</h2>
+              <div id="lead" role="status">Loading the map</div>
+            </div>
+            <button type="button" class="symbol" id="replay" title="Replay the zoom from Germany" aria-label="Replay the zoom from Germany">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+                <path d="m11 9 4 3-4 3z" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+          <div class="ladder float" id="ladder" role="group" aria-label="Filter by detail level"></div>
+          <div class="actions">
+            <button
+              class="float symbol"
+              id="find"
+              title="Search open tasks"
+              aria-label="Search open tasks"
+              aria-controls="tasks"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24">
+                <circle cx="10.5" cy="10.5" r="6.8" />
+                <path d="m16 16 5 5" /></svg
+              ><span>Open tasks</span>
+            </button>
+            <button
+              class="float symbol"
+              id="layers"
+              title="Map layers"
+              aria-label="Map layers"
+              aria-controls="layer-options"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5" /></svg>
+            </button>
+          </div>
+          <div id="tasks" class="float" hidden role="search" aria-label="Open tasks">
             <input
               id="query"
               type="search"
@@ -65,7 +100,7 @@
             />
             <button type="button" id="browse" aria-controls="results" aria-expanded="false">Browse</button>
           </div>
-          <div id="results" hidden>
+          <div id="results" class="float" hidden>
             <div class="drawer">
               <div id="filters">
                 <select id="task-kind" aria-label="Kind of task">
@@ -85,35 +120,47 @@
               <article id="detail" hidden></article>
             </div>
           </div>
-          <div class="left">
-            <div class="rail" id="rail" role="group" aria-label="How far to zoom out"></div>
-            <div class="tools">
-              <p id="say"></p>
+          <div class="tools float" id="layer-options" hidden>
+            <div>
               <button type="button" data-lens="level" aria-pressed="true">Detail</button>
               <button type="button" data-lens="points" aria-pressed="false">Points to win</button>
-              <span></span>
-              <button type="button" data-hide="no-crew" aria-pressed="true">Building now</button>
-              <button type="button" data-hide="no-pins" aria-pressed="true">Problems</button>
-              <button type="button" data-hide="no-marks" aria-pressed="false">Landmarks to build</button>
-              <div class="steps-zoom">
-                <button type="button" id="zin" aria-label="Zoom in">+</button
-                ><button type="button" id="zout" aria-label="Zoom out">−</button>
-              </div>
             </div>
-            <div id="map" class="no-marks">
-              <canvas id="geo" role="img" aria-label="Map that zooms from the old town of Münster out to all of Germany"></canvas>
-              <div id="world">
-                <canvas
-                  role="img"
-                  aria-label="Model of central Münster. Low detail blocks are white. More detailed blocks appear in colour"
-                ></canvas>
-              </div>
-              <div id="crew"></div>
-              <canvas id="ruler" aria-hidden="true"></canvas>
-              <div id="hint" aria-hidden="true">Pinch, or hold ⌘ or Ctrl, to zoom</div>
-            </div>
+            <button type="button" data-hide="no-crew" aria-pressed="true">Building now</button>
+            <button type="button" data-hide="no-pins" aria-pressed="false">Problems</button>
+            <button type="button" data-hide="no-marks" aria-pressed="false">Landmarks to build</button>
           </div>
-          <div id="panel"><div></div></div>
+          <div class="steps-zoom float">
+            <button type="button" class="symbol" id="center" title="Return to Münster" aria-label="Return to Münster">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="7" />
+                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+              </svg>
+            </button>
+            <button type="button" class="symbol" id="zin" aria-label="Zoom in">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></svg>
+            </button>
+            <button type="button" class="symbol" id="zout" aria-label="Zoom out">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+            </button>
+          </div>
+          <div
+            id="map"
+            class="no-marks no-pins"
+            role="group"
+            aria-label="Select a block for details. Pinch or hold Control or Command while scrolling to zoom."
+          >
+            <canvas id="geo" role="img" aria-label="Map that zooms from the old town of Münster out to all of Germany"></canvas>
+            <div id="world">
+              <canvas
+                role="img"
+                aria-label="Model of central Münster. Low detail blocks are white. More detailed blocks appear in colour"
+              ></canvas>
+            </div>
+            <div id="crew"></div>
+            <canvas id="ruler" aria-hidden="true"></canvas>
+          </div>
+          <div id="panel" class="float" role="region" aria-label="Selected place" hidden><div></div></div>
         </div>
       </section>
 
@@ -237,7 +284,7 @@
             <tr>
               <td>One square kilometre</td>
               <td class="num">16</td>
-              <td class="wide">Ten seconds of computing. Then you can walk there, before anyone has built anything</td>
+              <td class="wide">Ten seconds of computing. Then you can jump there, before anyone has built anything</td>
             </tr>
             <tr>
               <td>Münster</td>

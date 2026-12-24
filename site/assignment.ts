@@ -113,6 +113,7 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
   return {
     select(key: string) {
       mode = key.startsWith('survey:') ? 'survey' : 'block'
+      target = undefined
       populate(key)
       location.hash = 'build'
       $('#build').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })

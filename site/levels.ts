@@ -74,6 +74,7 @@ export function progressOf(tiles: Record<string, string>, blocks: Record<string,
 }
 
 export const goalOf = (l: MapLevel) => Math.min(5, l + 1) as Level
+export const buildLabel = (level: MapLevel) => (level === 0 ? 'Build' : 'Upgrade')
 /** One point is one square metre at Ultra detail. Houses count whole, open ground a quarter: it is less work, but parks are worth something too. */
 export const pointsArea = (footprint: number, block = 250 * 250) => {
   const built = Math.min(block, footprint)

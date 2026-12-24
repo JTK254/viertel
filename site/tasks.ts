@@ -5,7 +5,7 @@ import { BLOCK, blockOrigin, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, placeOf, type Taken } from './claims.ts'
 import type { livingMap } from './city.ts'
 import { $, base, el, rich } from './common.ts'
-import { goalOf, LEVELS } from './levels.ts'
+import { buildLabel, goalOf, LEVELS } from './levels.ts'
 import { avatar } from './people.ts'
 
 type Task = Board['tasks'][number]
@@ -91,7 +91,7 @@ export function taskSearch(
           'div',
           { className: 'links' },
           el('a', { href: '#tasks/' + id, textContent: `${district(id)} · ${id}` }),
-          el('a', { href: `${base}play/?at=${e + BLOCK / 2},${m + BLOCK / 2}`, textContent: 'Walk there' }),
+          el('a', { href: `${base}play/?at=${e + BLOCK / 2},${m + BLOCK / 2}`, textContent: 'Jump there' }),
           el('a', { href: `https://github.com/${b.repo}/tree/main/world/${b.city}/${id}`, textContent: 'Files' }),
         ),
       )
@@ -120,7 +120,7 @@ export function taskSearch(
           el('button', {
             type: 'button',
             className: 'choose-target',
-            textContent: level === 0 ? 'Expand the map' : 'Choose target level',
+            textContent: buildLabel(level),
             onclick: () => {
               close()
               assign(t.key)
@@ -140,7 +140,17 @@ export function taskSearch(
       )
     }
   }
+  const findButton = $('#find'),
+    bar = $('#tasks')
+  findButton.onclick = () => {
+    if (results.hidden) {
+      open()
+      search.focus({ preventScroll: true })
+    } else close()
+  }
   function show(t?: Task) {
+    bar.hidden = false
+    findButton.setAttribute('aria-expanded', 'true')
     current = t
     results.hidden = false
     panel.hidden = true
@@ -160,7 +170,8 @@ export function taskSearch(
     if (!results.hidden) {
       current = undefined
       results.hidden = true
-      panel.hidden = false
+      bar.hidden = true
+      findButton.setAttribute('aria-expanded', 'false')
       browse.textContent = 'Browse'
       browse.setAttribute('aria-expanded', 'false')
       map.filter(null)

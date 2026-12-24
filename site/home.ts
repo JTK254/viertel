@@ -1,7 +1,7 @@
 import type { Board } from '../tools/board.ts'
 import { assignment } from './assignment.ts'
 import { taken } from './claims.ts'
-import { pips, type Germany } from './city.ts'
+import { type Germany } from './city.ts'
 import { $, base, copyButtons, el, loadBoard, n } from './common.ts'
 import { detailSlider } from './detail.ts'
 import { ALL, COLOUR, gainOf, LEVELS, MAP_LEVELS, pointsOf, scores, type MapLevel } from './levels.ts'
@@ -75,17 +75,28 @@ function start(b: Board, de: Germany) {
     p = panel(b, de, base, district, work.select),
     { counts, total, playable, detailed } = p.progress
 
-  $('#lead').replaceChildren(
-    el('span', {}, el('b', { textContent: 'Coverage' }), ` ${n(playable)} of ${n(total)} blocks playable`),
-    el('span', {}, el('b', { textContent: 'Detail' }), ` ${n(detailed)} of ${n(playable)} playable blocks at Medium or above`),
-  )
-
+  $('#lead').textContent = `${n(playable)} of ${n(total)} blocks playable`
+  $('#lead').title = `${n(detailed)} at Medium or above`
+  const menu = $('#layer-options'),
+    toggle = $('#layers')
+  const layers = (open: boolean) => {
+    menu.hidden = !open
+    toggle.setAttribute('aria-expanded', String(open))
+  }
+  toggle.onclick = () => layers(!!menu.hidden)
+  document.addEventListener('pointerdown', e => {
+    if (e.target instanceof Node && !toggle.contains(e.target) && !menu.contains(e.target)) layers(false)
+  })
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') layers(false)
+  })
   let only: MapLevel | null = null
   const steps = MAP_LEVELS.map(l =>
     el(
       'button',
       {
         type: 'button',
+        title: `${LEVELS[l].name} · ${n(counts[l])} blocks. ${LEVELS[l].means}`,
         style: `--shade:${COLOUR[LEVELS[l].key]}` as never,
         onclick: () => {
           only = only === l ? null : l
@@ -93,13 +104,13 @@ function start(b: Board, de: Germany) {
           p.filterLevel(only)
         },
       },
-      pips(l),
-      el('strong', {}, el('span', { textContent: LEVELS[l].name }), el('span', { textContent: n(counts[l]) })),
-      el('span', { textContent: LEVELS[l].means }),
+      el('i'),
+      el('span', { textContent: LEVELS[l].name }),
+      el('small', { textContent: n(counts[l]) }),
     ),
   )
   steps.forEach(s => s.setAttribute('aria-pressed', 'false'))
-  $('#ladder').append(...steps)
+  $('#ladder').append(el('b', { textContent: 'Detail' }), ...steps)
 
   // ---- what the map shows
   const map = $('#map'),
@@ -107,6 +118,7 @@ function start(b: Board, de: Germany) {
   for (const q of lens)
     q.onclick = () => {
       map.classList.toggle('points', q.dataset.lens === 'points')
+      p.redraw()
       lens.forEach(o => o.setAttribute('aria-pressed', String(o === q)))
     }
   for (const q of document.querySelectorAll<HTMLButtonElement>('[data-hide]'))

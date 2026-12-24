@@ -22,8 +22,7 @@ type On = {
   survey: (tile: string) => void
   bare: (id: string) => void
 }
-const RULER = 20,
-  WIDEST = 905000,
+const WIDEST = 1000000,
   MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export const pips = (l: number) => {
@@ -44,7 +43,6 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     geo = $<HTMLCanvasElement>('#geo'),
     ruler = $<HTMLCanvasElement>('#ruler'),
     crew = $('#crew'),
-    hint = $('#hint'),
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
     survey = new Set(b.tasks.filter(t => t.kind === 'survey').map(t => t.key.slice(7))),
     // the surveyed square, and the whole city
@@ -65,10 +63,12 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     { name: 'NRW', blocks: nrw, label: n(nrw), e: 409500, n: 5689500, w: 270000 },
     { name: 'Germany', blocks: whole, label: `${(whole / 1e6).toFixed(1)} million`, e: 600000, n: 5668000, w: WIDEST },
   ]
-  /** Centre and width in metres. */
+  /** Centre and span of the shorter viewport edge in metres. */
   let cam = { e: stops[3].e, n: stops[3].n, w: WIDEST },
     stop = -1,
     W = 600,
+    H = 600,
+    D = 600,
     flight = 0,
     runs = 0,
     dragged = false,
@@ -79,8 +79,8 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     matches: Set<string> | null = null,
     level: MapLevel | null = null,
     target: { e: number; m: number; size: number } | undefined
-  const X = (e: number) => ((e - cam.e) / cam.w) * W + W / 2,
-    Y = (m: number) => W / 2 - ((m - cam.n) / cam.w) * W,
+  const X = (e: number) => ((e - cam.e) / cam.w) * D + W / 2,
+    Y = (m: number) => H / 2 - ((m - cam.n) / cam.w) * D,
     /** 0 below a metres of width, 1 above b. */
     fade = (a: number, z: number) => clamp((Math.log(cam.w) - Math.log(a)) / (Math.log(z) - Math.log(a)), 0, 1)
 
@@ -96,7 +96,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       c = put(
         el(
           'button',
-          { type: 'button', className: 'cell', title: `${k.title ?? id}: ${LEVELS[k.level].name}`, onclick: () => on.block(id) },
+          { type: 'button', className: 'cell', data: { level: String(k.level) }, onclick: () => on.block(id) },
           el('span', { className: 'id' }, el('span', { textContent: id.slice(0, -2) }), id.slice(-2)),
           el('em', { textContent: k.level < 5 ? `+${short(gainOf(k))}` : 'Done' }),
           k.level > 1 && pips(k.level),
@@ -148,11 +148,13 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   // ---- drawing
   const ink = (c: HTMLCanvasElement) => {
     const q = Math.min(2, devicePixelRatio || 1),
-      px = Math.round(W * q)
-    if (c.width !== px) c.width = c.height = px
+      px = Math.round(W * q),
+      py = Math.round(H * q)
+    if (c.width !== px) c.width = px
+    if (c.height !== py) c.height = py
     const g = c.getContext('2d')!
     g.setTransform(q, 0, 0, q, 0, 0)
-    g.clearRect(0, 0, W, W)
+    g.clearRect(0, 0, W, H)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.lineJoin = 'round'
@@ -177,7 +179,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     const z = W < 500 ? Math.min(size, 11.5) : size
     g.font = `${bold} ${z}px Archivo, sans-serif`
     const half = g.measureText(t).width / 2 + 3
-    if (x - half < 2 || x + half > W - 2 || y < z || y > W - z) return
+    if (x - half < 2 || x + half > W - 2 || y < z || y > H - z) return
     if (used.some(u => Math.abs(u[0] - x) < u[2] + half && Math.abs(u[1] - y) < (u[3] + z) / 2 + 3)) return
     used.push([x, y, half, z])
     g.lineWidth = 4
@@ -208,7 +210,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       const [te, tn] = t.split('_').map(Number),
         x0 = X(te * 1000),
         y0 = Y(tn * 1000)
-      if (x0 > W || y0 < 0 || x0 + 4 * B < 0 || y0 - 4 * B > W) continue
+      if (x0 > W || y0 < 0 || x0 + 4 * B < 0 || y0 - 4 * B > H) continue
       for (let i = 0; i < 16; i++) {
         if (b.tiles[t][i] === '.') continue
         const id = `${t}_${'abcd'[i >> 2]}${(i & 3) + 1}`,
@@ -218,7 +220,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
           detail = k?.level ?? 0
         g.fillStyle = level !== null && detail !== level ? '#fafafa' : COLOUR[LEVELS[detail].key]
         g.fillRect(x + gap / 2, y + gap / 2, B - gap, B - gap)
-        if (B > 84 && !k) {
+        if (B > 84 && !k && (level === 0 || cam.w < stops[0].w * 0.9) && x >= 0 && x + 84 <= W) {
           g.fillStyle = '#5f6361'
           g.font = `500 11px ${MONO}`
           g.textAlign = 'left'
@@ -227,6 +229,9 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
         }
       }
     }
+    // Let the playable blocks stand out while keeping nearby survey areas visible.
+    g.save()
+    if (level !== 0 && !matches) g.globalAlpha *= 0.24 + 0.76 * fade(2500, 6500)
     borders(g)
     g.lineWidth = 0.9
     g.strokeStyle = COLOUR.ink
@@ -239,32 +244,32 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       if ((level !== null && level !== 0) || (matches && !matches.has(t))) continue
       g.strokeRect(X(e * 1000) + 1, Y(m * 1000 + 1000) + 1, 1000 * px - 2, 1000 * px - 2)
     }
-    g.setLineDash([])
+    g.restore()
   }
   function paint() {
     const g = ink(geo),
-      px = W / cam.w,
+      px = D / cam.w,
       used: number[][] = [],
       near = 1 - fade(70000, 150000)
     if (near === 1) {
-      g.fillStyle = '#fff'
-      g.fillRect(0, 0, W, W)
+      g.fillStyle = '#f2f2ef'
+      g.fillRect(0, 0, W, H)
     } else
       for (const k of de.kreis) {
         const here = inNrw(k)
         g.beginPath()
         trace(g, k.r)
-        g.fillStyle = k.k === FIRST ? (near > 0.5 ? '#fff' : COLOUR.medium) : over === k.k ? '#c9d3b4' : here ? '#ffffff' : '#eceee6'
+        g.fillStyle = k.k === FIRST ? (near > 0.5 ? '#fff' : COLOUR.medium) : over === k.k ? '#c9d3b4' : here ? '#fbfaf7' : '#e5e6de'
         g.fill('evenodd')
         g.lineWidth = here ? 0.8 : 0.5
-        g.strokeStyle = here ? 'rgb(29 31 32 / .42)' : 'rgb(29 31 32 / .2)'
+        g.strokeStyle = here ? 'rgb(29 31 32 / .26)' : 'rgb(29 31 32 / .13)'
         g.stroke()
       }
     if (near < 1)
       for (const l of de.land) {
         g.beginPath()
         trace(g, l.r)
-        g.lineWidth = inNrw(l) ? 2.6 : 1.1
+        g.lineWidth = inNrw(l) ? 1.6 : 0.8
         g.strokeStyle = COLOUR.ink
         g.stroke()
       }
@@ -283,10 +288,12 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       const [x, y, r] = [X(mid[0]), Y(mid[1]), Math.max(7, 10500 * px)]
       g.beginPath()
       g.arc(x, y, r, 0, 7)
+      g.fillStyle = COLOUR.ultra
+      g.fill()
       g.lineWidth = 5
       g.strokeStyle = '#fff'
       g.stroke()
-      g.lineWidth = 2.5
+      g.lineWidth = 1
       g.strokeStyle = COLOUR.ultra
       g.stroke()
       label(g, b.name, x, y - r - 12, 17, used, 800)
@@ -306,52 +313,56 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       opacity: `${level === null ? 1 - fade(9000, 20000) : 1 - fade(4500, 8000)}`,
       display: size < 60 ? 'none' : 'block',
     })
-    world.classList.toggle('mini', size < W * 0.55)
+    world.classList.toggle('mini', size < D * 0.55)
     people()
     edge()
     if (target) {
       const { e, m, size } = target,
-        outline = ruler.getContext('2d')!
+        outline = ruler.getContext('2d')!,
+        x = X(e),
+        y = Y(m + size),
+        width = size * px
+      if (size === 1000) {
+        outline.fillStyle = COLOUR.survey + '24'
+        outline.fillRect(x, y, width, width)
+        outline.lineWidth = 6
+        outline.strokeStyle = '#fff'
+        outline.strokeRect(x, y, width, width)
+      }
       outline.lineWidth = 3
       outline.strokeStyle = COLOUR.survey
-      outline.strokeRect(X(e), Y(m + size), size * px, size * px)
+      outline.strokeRect(x, y, width, width)
     }
   }
-  /** Kilometre numbers along the edge. They are the same numbers block names are made of. */
+  // Label only a handful of places. Keep them legible as the map moves underneath.
   function edge() {
     const g = ink(ruler)
-    if (cam.w > 60000) return
-    const step = [1000, 2000, 5000].find(q => (q / cam.w) * W > 46) ?? 10000
-    g.fillStyle = 'rgb(255 255 255 / .93)'
-    g.fillRect(0, W - RULER, W, RULER)
-    g.fillRect(0, 0, RULER, W)
-    g.fillStyle = '#5f6361'
-    g.strokeStyle = COLOUR.ink
-    g.lineWidth = 1
-    g.font = `500 11px ${MONO}`
-    g.beginPath()
-    g.moveTo(RULER, 0)
-    g.lineTo(RULER, W - RULER)
-    g.lineTo(W, W - RULER)
-    for (let e = Math.ceil((cam.e - cam.w / 2) / step) * step; e < cam.e + cam.w / 2; e += step) {
-      const x = X(e)
-      if (x < RULER - 1 || x > W - 16) continue
-      g.moveTo(x, W - RULER)
-      g.lineTo(x, W - RULER + 5)
-      g.fillText(`${e / 1000}`, x, W - 7)
+    if (cam.w >= 2500 || map.classList.contains('points') || level !== null) return
+    const used: number[][] = []
+    g.globalAlpha = 1 - fade(1900, 2500)
+    for (const [text, e, m] of [
+      ['Schloss', 404687, 5757890],
+      ['St.-Paulus-Dom', 405583, 5757826],
+      ['Botanischer Garten', 404423, 5757928],
+      ['Überwasserkirche', 405385, 5757945],
+      ['Rathaus', 405745, 5757655],
+      ['St. Ludgeri', 405653, 5757269],
+    ] as const) {
+      const x = X(e),
+        y = Y(m)
+      if (x < 12 || x > W - 12 || y < 28 || y > H - 25) continue
+      const count = used.length
+      label(g, text, x, y - 16, 13, used)
+      if (used.length === count) continue
+      g.beginPath()
+      g.arc(x, y, 4.2, 0, Math.PI * 2)
+      g.strokeStyle = '#fff'
+      g.lineWidth = 3
+      g.stroke()
+      g.fillStyle = COLOUR.ultra
+      g.fill()
     }
-    for (let m = Math.ceil((cam.n - cam.w / 2) / step) * step; m < cam.n + cam.w / 2; m += step) {
-      const y = Y(m)
-      if (y < 14 || y > W - RULER + 1) continue
-      g.moveTo(RULER - 5, y)
-      g.lineTo(RULER, y)
-      g.save()
-      g.translate(8, y)
-      g.rotate(-Math.PI / 2)
-      g.fillText(`${m / 1000}`, 0, 0)
-      g.restore()
-    }
-    g.stroke()
+    g.globalAlpha = 1
   }
   const draw = () => {
     if (queued) return
@@ -414,7 +425,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       far = cam.w > 480000,
       some = cam.w > 70000
     pill.style.left = `${far ? Math.max(6, x - w - 14) : clamp(some ? x - w / 2 : X(E0 + side), 6, W - w - 6)}px`
-    pill.style.top = `${far ? y : some ? y + Math.max(7, (10500 / cam.w) * W) + 20 : Y(N0 + side)}px`
+    pill.style.top = `${far ? y : some ? y + Math.max(7, (10500 / cam.w) * D) + 20 : Y(N0 + side)}px`
   }
 
   // ---- moving
@@ -450,6 +461,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   }
   /** Whoever touches the map takes over from a running flight. */
   const halt = () => {
+    clearTimeout(timer)
     if (flight) runs++
     flight = 0
   }
@@ -457,12 +469,12 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       const r = map.getBoundingClientRect()
       return [e.clientX - r.left - map.clientLeft, e.clientY - r.top - map.clientTop] as [number, number]
     },
-    from = (x: number, y: number) => [cam.e + ((x - W / 2) / W) * cam.w, cam.n - ((y - W / 2) / W) * cam.w]
+    from = (x: number, y: number) => [cam.e + ((x - W / 2) / D) * cam.w, cam.n - ((y - H / 2) / D) * cam.w]
   function zoom(x: number, y: number, f: number) {
     halt()
-    const w = clamp(cam.w * f, 600, WIDEST),
+    const w = clamp(cam.w * f, Math.min(500, stops[0].w * 0.7), WIDEST),
       [e, m] = from(x, y)
-    cam = { e: e - ((x - W / 2) / W) * w, n: m + ((y - W / 2) / W) * w, w }
+    cam = { e: e - ((x - W / 2) / D) * w, n: m + ((y - H / 2) / D) * w, w }
     sync()
     draw()
   }
@@ -488,7 +500,8 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   const pts = new Map<number, [number, number]>()
   let grab = { x: 0, y: 0, e: 0, n: 0 },
     spread = 0,
-    hintTimer = 0
+    pinchX = 0,
+    pinchY = 0
   map.addEventListener(
     'wheel',
     e => {
@@ -497,15 +510,12 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
         zoom(...at(e), Math.exp(clamp(e.deltaY, -60, 60) * 0.012))
         return
       }
-      // a plain wheel scrolls the page: nobody should get stuck in the map
-      hint.classList.add('on')
-      clearTimeout(hintTimer)
-      hintTimer = window.setTimeout(() => hint.classList.remove('on'), 900)
+      // Unmodified wheel and trackpad gestures keep scrolling the page.
     },
     { passive: false },
   )
   map.addEventListener('pointerdown', e => {
-    halt()
+    if (e.pointerType === 'mouse') halt()
     dragged = false
     const [x, y] = at(e)
     pts.set(e.pointerId, [x, y])
@@ -518,7 +528,8 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       if (e.target !== geo || e.pointerType !== 'mouse') return
       const h = hit(x, y),
         o = h.kreis?.k ?? null
-      map.title = h.kreis ? `${h.kreis.n}: ${n(h.kreis.b)} blocks` : (h.id ?? '')
+      geo.title = h.kreis?.n ?? (h.tile ? 'Select this 1 km² square' : '')
+      geo.style.cursor = h.tile ? 'pointer' : ''
       if (o !== over) {
         over = o
         draw()
@@ -529,14 +540,22 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     if (pts.size === 2) {
       const [p, q] = [...pts.values()],
         d = Math.hypot(p[0] - q[0], p[1] - q[1])
-      if (spread) zoom((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, spread / d)
+      const x0 = (p[0] + q[0]) / 2,
+        y0 = (p[1] + q[1]) / 2
+      if (spread && d > 0) {
+        zoom(pinchX, pinchY, spread / d)
+        cam.e -= ((x0 - pinchX) * cam.w) / D
+        cam.n += ((y0 - pinchY) * cam.w) / D
+      }
+      pinchX = x0
+      pinchY = y0
       spread = d
       dragged = true
     } else if (e.pointerType === 'mouse' && (dragged || Math.hypot(x - grab.x, y - grab.y) > 5)) {
       dragged = true
       map.classList.add('drag')
-      cam.e = grab.e - ((x - grab.x) / W) * cam.w
-      cam.n = grab.n + ((y - grab.y) / W) * cam.w
+      cam.e = grab.e - ((x - grab.x) / D) * cam.w
+      cam.n = grab.n + ((y - grab.y) / D) * cam.w
       draw()
     }
   })
@@ -554,12 +573,14 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     'click',
     e => {
       if (dragged) e.stopPropagation()
+      else halt()
     },
     true,
   )
   geo.addEventListener('click', e => {
+    halt()
     const h = hit(...at(e))
-    if (h.kreis) h.kreis.k === FIRST ? fly(1) : on.kreis(h.kreis)
+    if (h.kreis) h.kreis.k === FIRST ? fly(0) : on.kreis(h.kreis)
     else if (h.id && b.blocks[h.id]) fly(0)
     else if (h.tile) on.survey(h.tile)
     else if (h.id) on.bare(h.id)
@@ -567,21 +588,39 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   world.addEventListener('click', e => {
     if (world.classList.contains('mini') && e.target === world.firstElementChild) fly(0)
   })
-  $('#zin').onclick = () => zoom(W / 2, W / 2, 0.55)
-  $('#zout').onclick = () => zoom(W / 2, W / 2, 1.8)
+  $('#zin').onclick = () => zoom(W / 2, H / 2, 0.55)
+  $('#zout').onclick = () => zoom(W / 2, H / 2, 1.8)
 
-  new ResizeObserver(() => {
+  function resize() {
     W = map.clientWidth || W
-    // the ruler covers a strip on the left and at the bottom, so the first stop moves aside for it
-    const o = stops[0],
-      home = Math.abs(cam.w - o.w) < 1
-    o.w = (side * W) / (W - RULER)
-    o.e = E0 + side / 2 - (o.w * RULER) / 2 / W
-    o.n = N0 + side / 2 - (o.w * RULER) / 2 / W
-    if (home) cam = { e: o.e, n: o.n, w: o.w }
+    H = map.clientHeight || H
+    D = Math.min(W, H)
+    const home = stops[0],
+      atHome = Math.abs(cam.w - home.w) < 1
+    // Frame the centre with the surrounding survey grid. Keep blocks tappable on phones.
+    home.w = side / (W < 700 && H > W ? 0.78 : 0.66)
+    home.n = N0 + side * 0.46
+    if (atHome) cam = { e: home.e, n: home.n, w: home.w }
     draw()
-  }).observe(map)
-  // With reduced motion, lay out the final panel before the browser jumps to a section below it.
+  }
+  resize()
+  new ResizeObserver(resize).observe(map)
+  let timer = 0
+  function begin() {
+    clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      if (cam.w === WIDEST && !flight) fly(0, 4900)
+    }, 620)
+  }
+  function replay() {
+    halt()
+    const { e, n, w } = stops[3]
+    cam = { e, n, w }
+    sync()
+    draw()
+    begin()
+  }
+  // Skip the introductory flight when the visitor prefers reduced motion.
   if (calm.matches) cam = { e: stops[0].e, n: stops[0].n, w: stops[0].w }
   sync(true)
   void document.fonts?.ready.then(draw)
@@ -590,13 +629,11 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     // Begins with all of Germany and flies down to the first streets, once the map can be seen: so the aim needs no words.
     const io = new IntersectionObserver(
       l => {
-        if (!l.some(q => q.isIntersecting)) return
+        if (!l.some(q => q.intersectionRatio >= 0.5)) return
         io.disconnect()
-        setTimeout(() => {
-          if (cam.w === WIDEST && !flight) fly(0, 5200)
-        }, 700)
+        begin()
       },
-      { threshold: 0.35 },
+      { threshold: 0.5 },
     )
     io.observe(map)
   }
@@ -612,8 +649,10 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   return {
     stops,
     progress,
-    // Move immediately so the introductory flight cannot pull a search result out of view.
-    locate(id?: string) {
+    replay,
+    redraw: draw,
+    // Search results zoom in. For a direct selection, only pan enough to reveal a clipped square.
+    locate(id?: string, recenter = true) {
       target = undefined
       if (id) {
         halt()
@@ -621,10 +660,26 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
           [e, m] = blockOrigin(tile ? id + '_a1' : id),
           half = tile ? 500 : BLOCK / 2
         target = { e, m, size: half * 2 }
-        cam = { e: e + half, n: m + half, w: tile ? 1900 : 950 }
-        sync()
+        if (recenter) {
+          cam = { e: e + half, n: m + half, w: tile ? 1900 : 950 }
+          sync()
+        } else {
+          const metresPerPixel = cam.w / D,
+            size = target.size / metresPerPixel,
+            x = X(e),
+            y = Y(m + target.size),
+            top = W <= 700 ? 80 : 12,
+            bottom = W <= 700 ? 12 : 94
+          if (size + 24 <= W) cam.e += (x - clamp(x, 12, W - size - 12)) * metresPerPixel
+          if (size + top + bottom <= H) cam.n += (clamp(y, top, H - size - bottom) - y) * metresPerPixel
+        }
       }
       draw()
+    },
+    targetCenter() {
+      if (!target) return
+      const { e, m, size } = target
+      return { x: X(e + size / 2) / W, y: Y(m + size / 2) / H }
     },
     filter(ids: Set<string> | null) {
       matches = ids
