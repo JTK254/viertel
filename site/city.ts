@@ -4,10 +4,9 @@ import type { Area } from '../pipeline/germany.ts'
 import { BLOCK, blockIdAt, blockOrigin, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, type Taken } from './claims.ts'
 import { $, el, n } from './common.ts'
-import { gainOf, LEVELS } from './levels.ts'
+import { COLOUR, gainOf, LEVELS } from './levels.ts'
 import { drawModel } from './model.ts'
 import { avatar } from './people.ts'
-import { COLOUR } from './plan.ts'
 
 export type Germany = { source: string; land: Area[]; kreis: Area[] }
 /** Official keys: the Land that has begun, and its first city. */
@@ -76,7 +75,9 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     over: string | null = null,
     claims: Taken[] = [],
     stale = true,
-    queued = false
+    queued = false,
+    matches: Set<string> | null = null,
+    target: { e: number; m: number; size: number } | undefined
   const X = (e: number) => ((e - cam.e) / cam.w) * W + W / 2,
     Y = (m: number) => W / 2 - ((m - cam.n) / cam.w) * W,
     /** 0 below a metres of width, 1 above b. */
@@ -227,6 +228,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     g.setLineDash([5, 3])
     for (const t of survey) {
       const [e, m] = t.split('_').map(Number)
+      if (matches && !matches.has(t)) continue
       g.strokeRect(X(e * 1000) + 1, Y(m * 1000 + 1000) + 1, 1000 * px - 2, 1000 * px - 2)
     }
     g.setLineDash([])
@@ -299,6 +301,13 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     world.classList.toggle('mini', size < W * 0.55)
     people()
     edge()
+    if (target) {
+      const { e, m, size } = target,
+        outline = ruler.getContext('2d')!
+      outline.lineWidth = 3
+      outline.strokeStyle = COLOUR.survey
+      outline.strokeRect(X(e), Y(m + size), size * px, size * px)
+    }
   }
   /** Kilometre numbers along the edge. They are the same numbers block names are made of. */
   function edge() {
@@ -583,8 +592,31 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     )
     io.observe(map)
   }
+  let level: number | null = null
+  function shade() {
+    for (const [k, c] of cells) c.classList.toggle('dim', !!((level && b.blocks[k].level !== level) || (matches && !matches.has(k))))
+    draw()
+  }
   return {
     stops,
+    // Move immediately so the introductory flight cannot pull a search result out of view.
+    locate(id?: string) {
+      target = undefined
+      if (id) {
+        halt()
+        const tile = /^\d+_\d+$/.test(id),
+          [e, m] = blockOrigin(tile ? id + '_a1' : id),
+          half = tile ? 500 : BLOCK / 2
+        target = { e, m, size: half * 2 }
+        cam = { e: e + half, n: m + half, w: tile ? 1900 : 950 }
+        sync()
+      }
+      draw()
+    },
+    filter(ids: Set<string> | null) {
+      matches = ids
+      shade()
+    },
     fly,
     setClaims,
     /** Outlines a block and one of its pins; nothing when called without. */
@@ -596,8 +628,9 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       over = k
       draw()
     },
-    only(level: number | null) {
-      for (const [k, c] of cells) c.classList.toggle('dim', level !== null && b.blocks[k].level !== level)
+    only(value: number | null) {
+      level = value
+      shade()
     },
   }
 }

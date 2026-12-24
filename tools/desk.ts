@@ -442,7 +442,7 @@ async function claim(key: string | undefined) {
       )
     say(`${t.key} is yours: ${url}`)
   } else say(`${t.key} is already yours: ${other.url}`)
-  if (t.block) say(`Your block on the map: ${SITE}map/#${t.block}`)
+  if (t.block) say(`Your block on the map: ${SITE}#tasks/${t.block}`)
   say(`Branch ${branch}, ${here || there ? `with what you did before and everything new from ${main}` : `fresh from ${main}`}.`)
   if (left && from)
     say(`${left} of your commits stay on ${from}. If they belong to this task, bring them here: git cherry-pick ${main}..${from}`)

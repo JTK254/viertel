@@ -13,7 +13,7 @@
 
 ## Pick a change
 
-These are suggestions. [Issue #12](https://github.com/schwarzfischer1776/viertel/issues/12) collects the ideas behind it. Check the [live board](https://schwarzfischer1776.github.io/viertel/map/) and [task briefs](../../tasks/) for current scope and availability. Follow [AGENTS.md](../../AGENTS.md) to claim one task before building. The locations below are comparison points.
+These are suggestions. [Issue #12](https://github.com/schwarzfischer1776/viertel/issues/12) collects the ideas behind it. Check the [live board](https://schwarzfischer1776.github.io/viertel/#tasks) and [task briefs](../../tasks/) for current scope and availability. Follow [AGENTS.md](../../AGENTS.md) to claim one task before building. The locations below are comparison points.
 
 | Start with | Try | How to tell it helped |
 | --- | --- | --- |
@@ -25,9 +25,9 @@ These are suggestions. [Issue #12](https://github.com/schwarzfischer1776/viertel
 
 ## Three experiments worth trying
 
-- **A Münster material library** ([`kit:regional-materials`](https://schwarzfischer1776.github.io/viertel/map/#kit:regional-materials)). Compare Westphalian clinker and its mortar, Baumberger sandstone, lime plaster, fired roof tiles and granite setts. Start with one pair that the [current materials](../../kit/materials.ts) struggle to distinguish. Test a shared CC0 scan from [Poly Haven](https://polyhaven.com/textures) or [ambientCG](https://ambientcg.com/) at its real scale. Use the [texture pipeline](../../pipeline/textures.ts) for colour, normals, roughness and occlusion. Inspect the joints from two metres and check for visible repeats from twenty. Keep textures in the kit.
-- **Roof colour from open aerials** ([`kit:roof-colours`](https://schwarzfischer1776.github.io/viertel/map/#kit:roof-colours)). Sample inside each roof outline on the Geobasis NRW orthophoto. Exclude trees, solar panels, deep shadow and roof edges. Compare the median colour with neighbouring roofs. Offer a suggestion with its source and uncertainty for human review. Keep hand-tuned colours and skip poor samples.
-- **Depth across the skyline** ([`engine:skyline-depth`](https://schwarzfischer1776.github.io/viertel/map/#engine:skyline-depth)). Compare the same distant tower from the street and above the roofs. Try a gentle loss of contrast with distance. Keep the near brickwork crisp and check that the tower still separates from the sky.
+- **A Münster material library** ([`kit:regional-materials`](https://schwarzfischer1776.github.io/viertel/#tasks/kit:regional-materials)). Compare Westphalian clinker and its mortar, Baumberger sandstone, lime plaster, fired roof tiles and granite setts. Start with one pair that the [current materials](../../kit/materials.ts) struggle to distinguish. Test a shared CC0 scan from [Poly Haven](https://polyhaven.com/textures) or [ambientCG](https://ambientcg.com/) at its real scale. Use the [texture pipeline](../../pipeline/textures.ts) for colour, normals, roughness and occlusion. Inspect the joints from two metres and check for visible repeats from twenty. Keep textures in the kit.
+- **Roof colour from open aerials** ([`kit:roof-colours`](https://schwarzfischer1776.github.io/viertel/#tasks/kit:roof-colours)). Sample inside each roof outline on the Geobasis NRW orthophoto. Exclude trees, solar panels, deep shadow and roof edges. Compare the median colour with neighbouring roofs. Offer a suggestion with its source and uncertainty for human review. Keep hand-tuned colours and skip poor samples.
+- **Depth across the skyline** ([`engine:skyline-depth`](https://schwarzfischer1776.github.io/viertel/#tasks/engine:skyline-depth)). Compare the same distant tower from the street and above the roofs. Try a gentle loss of contrast with distance. Keep the near brickwork crisp and check that the tower still separates from the sky.
 
 ## Visual history
 

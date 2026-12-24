@@ -2,10 +2,9 @@ import type { Board } from '../tools/board.ts'
 import { taken } from './claims.ts'
 import { pips, type Germany } from './city.ts'
 import { $, base, copyButtons, el, loadBoard, n } from './common.ts'
-import { ALL, gainOf, LEVELS, pointsOf, scores, type Level } from './levels.ts'
+import { ALL, COLOUR, gainOf, LEVELS, pointsOf, scores, type Level } from './levels.ts'
 import { panel } from './panel.ts'
 import { avatar } from './people.ts'
-import { COLOUR } from './plan.ts'
 
 copyButtons()
 const cmp = $('#compare'),
@@ -149,13 +148,20 @@ function start(b: Board, de: Germany) {
   )
 
   // ---- who is building: asked again every two minutes, but only while somebody is looking
-  let timer = 0
+  let timer = 0,
+    checking = false,
+    next = 0
   const ask = async () => {
     clearTimeout(timer)
-    if (document.hidden) return
-    const { places, stale, next } = await taken(b.repo)
-    p.setClaims(places, stale)
-    timer = window.setTimeout(ask, Math.max(5000, next - Date.now()))
+    if (document.hidden || checking) return
+    if (Date.now() >= next) {
+      checking = true
+      const [claims, fresh] = await Promise.all([taken(b.repo), next ? loadBoard(b.city, 'no-cache').catch(() => null) : null])
+      checking = false
+      next = claims.next
+      p.setClaims(claims.places, claims.stale, fresh)
+    }
+    if (!document.hidden) timer = window.setTimeout(ask, Math.max(5000, next - Date.now()))
   }
   document.addEventListener('visibilitychange', ask)
   void ask()

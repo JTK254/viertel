@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { taken } from '../site/claims.ts'
+import { taskIndex } from '../site/task-index.ts'
 
 const block = 'block:404_5757_c3',
   claim = {
@@ -66,4 +67,21 @@ test('without an earlier answer the map reports unknown claims and waits before 
   assert.equal(fetch.mock.callCount(), 1)
   now = offline.next
   assert.equal((await taken(repo)).places?.get(block)?.user, 'ada')
+})
+
+test('task search combines street, district, kind, size and claims shared by a whole block', () => {
+  const id = '404_5757_c3',
+    house = { key: block, kind: 'block', block: id, title: 'Build the block', size: 'M', text: 'Garden' } as const,
+    tower = { key: claim.title.slice(7), kind: 'landmark', block: id, title: 'Tuckesburg', size: 'S', text: 'Castle' } as const,
+    kit = { key: 'kit:bike-parking', kind: 'kit', title: 'Bike racks', size: 'S', text: 'Frauenstraße' } as const,
+    find = taskIndex(
+      { tasks: [house, tower, kit], blocks: { [id]: { title: 'Frauenstraße', stage: 'raw', level: 1, area: 100 } } },
+      () => 'Überwasser',
+    ),
+    held = new Map([[block, { key: tower.key, user: 'ada', since: claim.created_at, last: claim.updated_at, url: claim.html_url }]])
+  assert.deepEqual(find('  FRAUENSTRASSE uberwasser  ', '', '', false, null), [house, tower])
+  assert.deepEqual(find('Castle', 'landmark', 'S', false, held), [tower])
+  assert.deepEqual(find(id, 'block', 'S', false, held), [])
+  assert.deepEqual(find('Frauenstraße', '', '', true, held), [kit])
+  assert.deepEqual(find('bike-parking', 'kit', 'S', true, held), [kit])
 })

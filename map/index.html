@@ -1,46 +1,15 @@
 <!doctype html>
-<html lang="en" data-base="../">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Map and open tasks · Viertel</title>
-    <meta
-      name="description"
-      content="Every 250 m block of Münster: what is built, who is working on it, and which tasks are open for you and your agent."
-    />
-    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="../site/site.css" />
+    <title>Open tasks · Viertel</title>
+    <script>
+      // Preserve links from old task issues and bookmarks without adding a Back-button loop.
+      const key = location.hash.slice(1)
+      location.replace('../' + location.search + '#tasks' + (key ? '/' + key : ''))
+    </script>
   </head>
-  <body class="map">
-    <header class="top">
-      <a class="brand" href="../"><img src="../icon.svg" alt="" />Viertel</a>
-      <nav aria-label="Pages">
-        <a href="../play/">Play</a>
-        <a href="../#board">Map</a>
-        <a href="../#score">Builders</a>
-        <a href="../#build">Take part</a>
-        <a href="https://github.com/schwarzfischer1776/viertel">GitHub</a>
-      </nav>
-    </header>
-    <aside aria-label="Open tasks">
-      <div id="find">
-        <input type="search" placeholder="Street, building or district" aria-label="Search the open tasks" />
-        <div class="chips" id="kinds" role="group" aria-label="Kind of task"></div>
-        <div class="chips" id="sizes" role="group" aria-label="Size and state"></div>
-      </div>
-      <p id="activity" role="status">Checking GitHub for claims…</p>
-      <ul id="list"></ul>
-      <p id="none" hidden></p>
-      <button class="back" hidden>All open tasks</button>
-      <section id="card" hidden aria-live="polite"></section>
-    </aside>
-    <main>
-      <canvas id="plan" tabindex="0" role="application" aria-label="Plan of Münster. Arrow keys move, plus and minus zoom."></canvas>
-      <div id="people"></div>
-      <p id="tip" hidden></p>
-      <div class="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button></div>
-      <div class="key" id="key"></div>
-    </main>
-    <script type="module" src="../site/map.ts"></script>
+  <body>
+    <a href="../#tasks">Search open tasks on the Viertel map</a>
   </body>
 </html>

@@ -149,7 +149,7 @@ test('work waits for GitHub to show the claim, and a retry finds the same issue'
   const retry = cy.desk('claim', task)
   assert.ok(retry.ok, retry.said)
   assert.ok(retry.said.includes(issues()[n].html_url))
-  assert.ok(retry.said.includes(`map/#${block}`))
+  assert.ok(retry.said.includes(`#tasks/${block}`))
   assert.equal(issues().length, n + 1)
 })
 

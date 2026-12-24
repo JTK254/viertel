@@ -7,6 +7,7 @@ import { FIRST, inNrw, livingMap, pips, type Germany, type Spot } from './city.t
 import { $, el, n } from './common.ts'
 import { gainOf, goalOf, LEVELS } from './levels.ts'
 import { avatar } from './people.ts'
+import { taskSearch } from './tasks.ts'
 
 const KINDS: Record<string, string> = {
   light: 'Light',
@@ -51,7 +52,16 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
         o.right && el('span', { className: 'win', textContent: o.right }),
         o.small && el('small', {}, ...o.small),
       ),
-    back = () => el('button', { type: 'button', className: 'back', textContent: 'Back to all', onclick: overview }),
+    back = () =>
+      el('button', {
+        type: 'button',
+        className: 'back',
+        textContent: 'Back to all',
+        onclick: () => {
+          search.close()
+          overview()
+        },
+      }),
     bar = (part: number) => el('div', { className: 'track' }, el('i', { style: `width:${part * 100}%` as never })),
     link = (href: string, textContent: string) => el('a', { href, textContent })
   const take = (key: string, text: string) =>
@@ -224,6 +234,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
     box.scrollTop = 0
   }
   function block(id: string, problemAt?: number) {
+    search.close(id)
     const k = b.blocks[id],
       [e, m] = blockOrigin(id),
       goal = goalOf(k.level),
@@ -279,12 +290,24 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
             link(`${hub}/issues/new?template=wrong.yml&title=${encodeURIComponent(`wrong: ${id}`)}&where=${id}`, 'Report a problem'),
           ),
         ),
+        ...b.tasks
+          .filter(t => t.block === id)
+          .map(t =>
+            el(
+              'a',
+              { className: 'item task-link', href: '#tasks/' + t.key },
+              el('b', { textContent: t.title }),
+              el('span', { textContent: '→' }),
+              el('small', { textContent: b.kinds[t.kind] }),
+            ),
+          ),
         here.length > 0 && h('Problems here'),
         ...here.map(problem),
       )
     })
   }
   function kreis(k: Area) {
+    search.close()
     const land = de.land.find(l => l.k === k.k.slice(0, 2))!
     single(() => {
       map.mark(k.k)
@@ -311,6 +334,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
     })
   }
   function survey(tile: string) {
+    search.close()
     const t = grounds.find(q => q.key === `survey:${tile}`)
     if (!t) return
     single(() => {
@@ -329,7 +353,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
             el('b', {}, el('span', { textContent: 'Next ground' }), el('span', { className: 'win', textContent: '16 blocks' })),
             el('p', { textContent: 'Turn one square kilometre of open data into 16 raw blocks. Then everyone can walk there and build.' }),
           ),
-          !busy.length && el('div', { className: 'acts' }, take(t.key, 'Take this ground')),
+          el('div', { className: 'acts' }, !busy.length && take(t.key, 'Take this ground'), link('#tasks/' + t.key, 'Task details')),
         ),
       )
     })
@@ -371,7 +395,10 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
     block,
     kreis,
     survey,
-    bare,
+    bare: id => {
+      search.close()
+      bare(id)
+    },
   })
   $('#rail').append(
     ...map.stops.map((s, i) =>
@@ -386,10 +413,12 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
   ready = true
   overview()
   document.querySelectorAll('#rail button').forEach((q, k) => q.setAttribute('aria-pressed', String(k === stop)))
+  const search = taskSearch(b, map, districtOf, id => (b.blocks[id] ? block(id) : bare(id)))
   return {
     map,
     spots,
-    setClaims(places: Map<string, Taken> | null, old: boolean) {
+    setClaims(places: Map<string, Taken> | null, old: boolean, fresh?: Board | null) {
+      search.update(places, old, fresh)
       asked = true
       claims = places && [...places.values()]
       stale = old

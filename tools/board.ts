@@ -1,4 +1,4 @@
-// What the website and the map page know about a city: its districts, the state of every block, and all open tasks.
+// What the website knows about a city: its districts, the state of every block, and all open tasks.
 import fs from 'node:fs'
 import { uncompared } from '../kit/compared.ts'
 import type { Problem, Recipe, Survey } from '../kit/types.ts'

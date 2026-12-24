@@ -55,6 +55,36 @@
         <p class="lead" id="lead">Loading the map</p>
         <div class="ladder" id="ladder" role="group" aria-label="Five levels of realism. Choose one to see only its blocks"></div>
         <div class="board" id="board">
+          <div id="tasks" role="search" aria-label="Open tasks">
+            <input
+              id="query"
+              type="search"
+              placeholder="Search open tasks"
+              aria-label="Search open tasks by street, building or district"
+              aria-controls="results"
+            />
+            <button type="button" id="browse" aria-controls="results" aria-expanded="false">Browse</button>
+          </div>
+          <div id="results" hidden>
+            <div class="drawer">
+              <div id="filters">
+                <select id="task-kind" aria-label="Kind of task">
+                  <option value="">All tasks</option>
+                </select>
+                <select id="task-size" aria-label="Size of task">
+                  <option value="">All sizes</option>
+                  <option value="S">Small</option>
+                  <option value="M">Medium</option>
+                  <option value="L">Large</option>
+                </select>
+                <label><input id="free" type="checkbox" disabled /> Unclaimed only</label>
+                <button type="button" id="reset">Reset</button>
+              </div>
+              <p id="activity" role="status"></p>
+              <ul id="list" aria-label="Matching tasks"></ul>
+              <article id="detail" hidden></article>
+            </div>
+          </div>
           <div class="left">
             <div class="rail" id="rail" role="group" aria-label="How far to zoom out"></div>
             <div class="tools">
@@ -119,7 +149,7 @@
             <p><b>It asks first</b>how many tokens it may use, and whether it may publish in your name.</p>
             <p>
               <b>It takes one open task</b>that fits, or the one you picked on the <a href="#board">map</a>.
-              <a href="./map/">Search all open tasks</a> by street, size or kind of work.
+              <a href="#tasks">Search all open tasks</a> by street, size or kind of work.
             </p>
             <p><b>You hand it in</b>as a pull request from your GitHub account. Your name stays on the block.</p>
           </div>
@@ -317,7 +347,7 @@
           <div>
             <h3>Can I build my own street?</h3>
             <p>
-              Yes. <a href="./map/">Search open tasks by street</a> and copy the line for that block. If its square kilometre has not been
+              Yes. <a href="#tasks">Search open tasks by street</a> and copy the line for that block. If its square kilometre has not been
               surveyed yet, that is a small task of its own.
             </p>
           </div>

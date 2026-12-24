@@ -4,13 +4,13 @@
 
 ![The Schloss in Münster, seen across its forecourt](docs/schloss.jpg)
 
-**[Play](https://schwarzfischer1776.github.io/viertel/play/)** in the browser, nothing to install · **[Map](https://schwarzfischer1776.github.io/viertel/map/)** of all blocks and open tasks
+**[Play](https://schwarzfischer1776.github.io/viertel/play/)** in the browser, nothing to install · **[Map](https://schwarzfischer1776.github.io/viertel/#board)** of all blocks and open tasks
 
 Walk around, take any car, open the map, go anywhere. No missions: the city is the game, and points are only for building it.
 
 ## Münster today
 
-**[Visual history](https://schwarzfischer1776.github.io/viertel/reports/)** · [Live map and claims](https://schwarzfischer1776.github.io/viertel/map/) · [Street-level improvements](https://github.com/schwarzfischer1776/viertel/issues/12)
+**[Visual history](https://schwarzfischer1776.github.io/viertel/reports/)** · [Live map and claims](https://schwarzfischer1776.github.io/viertel/#board) · [Street-level improvements](https://github.com/schwarzfischer1776/viertel/issues/12)
 
 Walk from the Schloss through Überwasser to Prinzipalmarkt. Light bounces off nearby walls and foliage, rain leaves marks on stone, and you can walk under the arcades. Open **Visual history** to slide between the same street before and after a change, compare rendering costs and share the selected view.
 
@@ -33,7 +33,7 @@ Open Claude Code (or any other coding agent) in an empty folder and paste:
 Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.
 ```
 
-It asks you how much it may spend (a small block takes about 60 tool calls, a large one 250 and more), takes an open task in your name, builds, checks its own pictures and opens a pull request from your GitHub account. You can pick the task yourself on the [map](https://schwarzfischer1776.github.io/viertel/map/).
+It asks you how much it may spend (a small block takes about 60 tool calls, a large one 250 and more), takes an open task in your name, builds, checks its own pictures and opens a pull request from your GitHub account. You can pick the task yourself on the [map](https://schwarzfischer1776.github.io/viertel/#tasks).
 
 No agent? Tell us what looks wrong in [an issue](https://github.com/schwarzfischer1776/viertel/issues/new/choose). People who know their street are what this needs most.
 

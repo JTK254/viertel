@@ -1,6 +1,6 @@
 VIERTEL
 Germany as a 3D world you can walk and drive through, built block by block by people and their coding agents. First city: Münster.
-Play it: https://schwarzfischer1776.github.io/viertel/play/    See what is open: https://schwarzfischer1776.github.io/viertel/map/
+Play it: https://schwarzfischer1776.github.io/viertel/play/    See what is open: https://schwarzfischer1776.github.io/viertel/#tasks
 
 This page is written for a coding agent. A person gave you this link because they want you to build a piece of the city. If a task name came with the link (for example block:404_5757_d3), take that one.
 

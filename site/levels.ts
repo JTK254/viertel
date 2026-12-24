@@ -1,4 +1,15 @@
 // How real a block is, in five steps, and what that is worth. The board (tools/board.ts), the start page and the map all count with this.
+export const COLOUR = {
+  none: '#e6e9dc',
+  raw: '#f1ded4',
+  draft: '#e2a48f',
+  hd: '#c4604a',
+  fullhd: '#9c3f2b',
+  ultrahd: '#5a1f14',
+  survey: '#1a6d9c',
+  ink: '#1d1f20',
+}
+
 export type Level = 1 | 2 | 3 | 4 | 5
 /** The first two say plainly that work is missing; from HD on they are named like picture qualities, because everybody knows that order. They say how real a block is, not how the game draws it. */
 export const LEVELS: Record<

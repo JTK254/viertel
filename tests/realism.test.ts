@@ -159,7 +159,7 @@ test('only what the city is made of counts as a change to its look', () => {
     'tools/desk.ts',
     'tests/kit.test.ts',
     'spec/ENGINE.md',
-    'site/map.ts',
+    'site/tasks.ts',
   ])
     assert.ok(!looks(f), f)
 })
