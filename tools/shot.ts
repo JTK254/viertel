@@ -14,7 +14,17 @@ import { gameServer } from './serve.ts'
 import { cities, help, ROOT, surveyOf } from './world.ts'
 
 export type Shot = { out: string; view: string }
-export type ShotOptions = { size?: string; q?: string; url?: string; query?: string; software?: boolean; quality?: number }
+export type ShotResult = { out: string; note: string; ok: boolean; calls?: number; triangles?: number }
+export type ShotOptions = {
+  size?: string
+  q?: string
+  url?: string
+  query?: string
+  software?: boolean
+  quality?: number
+  serial?: boolean
+  strict?: boolean
+}
 /** Turns a view as a person writes it into E, N, height, bearing, pitch, fov. */
 export function viewOf(view: string): number[] {
   const m = /^(\d+_\d+_[a-d][1-4]):(.+)$/.exec(view)
@@ -73,7 +83,7 @@ function insideOf(v: number[]): string | undefined {
   return c && surveyOf(c.path, id).buildings.find(b => b.foot.filter(within).length % 2 === 1 && v[2] * 100 < b.z + b.h)?.id
 }
 /** Takes all pictures, three at a time. Starts the dev server if none is running, and stops it again. */
-export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: string; note: string; ok: boolean }[]> {
+export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<ShotResult[]> {
   const [W, H] = (o.size ?? '1280x720').split('x').map(Number),
     views = shots.map(s => ({ out: s.out, v: viewOf(s.view) })),
     { url, stop } = o.url ? { url: o.url, stop: () => {} } : await gameServer()
@@ -81,12 +91,26 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: 
       stop()
       throw e
     }),
-    results: { out: string; note: string; ok: boolean }[] = []
+    results: ShotResult[] = []
   const one = async ({ out, v }: { out: string; v: number[] }) => {
     const page = await browser.newPage({ viewport: { width: W, height: H } }),
       t0 = Date.now(),
       log: string[] = []
     let ok = true
+    if (o.strict) {
+      page.on('pageerror', () => {
+        ok = false
+      })
+      page.on('console', m => {
+        if (m.type() === 'error') ok = false
+      })
+      page.on('response', r => {
+        if (r.status() >= 400) {
+          ok = false
+          log.push(r.status() + ' ' + r.url())
+        }
+      })
+    }
     page.on('console', m => {
       if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|ReadPixels|swiftshader/i.test(m.text())))
         log.push(m.text().slice(0, 900))
@@ -94,7 +118,30 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: 
     page.on('pageerror', e => log.push(String(e.stack ?? e).slice(0, 900)))
     await page.goto(`${url}/play/?shot=${v.join(',')}&q=${o.q ?? 'high'}${o.query ? '&' + o.query : ''}`)
     try {
-      await page.waitForFunction('window.viertel && window.viertel.ready', null, { timeout: o.software ? 240000 : 60000 })
+      // On CPU-only runners the game can wait seconds for every half-built frame. Keep the
+      // normal streaming, exposure, light workers and ready signal. Defer just the final draw
+      // until the scene is complete, then refresh all cascades and allow three full frames.
+      if (o.software && o.strict) {
+        await page.waitForFunction('window.viertel?.composer', null, { timeout: 120000 })
+        await page.evaluate(() => {
+          const v = (window as any).viertel
+          const draw = v.composer.render.bind(v.composer)
+          let frames = 0
+          v.composer.render = (...args: unknown[]) => {
+            if (!v.ready) return
+            if (!frames) v.sky.refresh()
+            draw(...args)
+            if (++frames === 3) {
+              v.composer.render = draw
+              v.comparisonDrawn = true
+            }
+          }
+        })
+      }
+      const ready = o.software && o.strict ? 'window.viertel?.ready && window.viertel.comparisonDrawn' : 'window.viertel?.ready'
+      await page.waitForFunction(ready, null, {
+        timeout: o.software ? (o.strict ? 480000 : 240000) : 60000,
+      })
     } catch {
       log.push('timed out before everything was loaded')
       ok = false
@@ -103,20 +150,26 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<{ out: 
     await page.screenshot({ path: out, type: jpg ? 'jpeg' : 'png', ...(jpg ? { quality: o.quality ?? 88 } : {}), timeout: 120000 })
     const st: any = await page
       .evaluate(
-        '(() => { const v = window.viertel; if (!v) return null; return { calls: v.renderer.info.render.calls, mtris: +(v.renderer.info.render.triangles / 1e6).toFixed(2), errors: v.world.errors } })()',
+        '(() => { const v = window.viertel; if (!v) return null; return { calls: v.renderer.info.render.calls, triangles: v.renderer.info.render.triangles, errors: v.world.errors } })()',
       )
       .catch(() => null)
+    if (o.strict && (!st || st.errors?.length || !st.triangles)) {
+      ok = false
+      log.push('Missing scene or block errors: ' + JSON.stringify(st?.errors))
+    }
     const inside = insideOf(v)
     results.push({
       out,
       ok,
-      note: `${out}  ${((Date.now() - t0) / 1000).toFixed(1)}s  ${st ? `${st.calls} calls, ${st.mtris} M triangles (with shadows)` : ''}${inside ? `\n  The camera stands inside building ${inside}, where walls are invisible and frames seem to float. Step outside: node tools/plan.ts <block>` : ''}${log.length ? '\n  ' + [...new Set(log)].slice(0, 8).join('\n  ') : ''}`,
+      calls: st?.calls,
+      triangles: st?.triangles,
+      note: `${out}  ${((Date.now() - t0) / 1000).toFixed(1)}s  ${st ? `${st.calls} calls, ${(st.triangles / 1e6).toFixed(2)} M triangles (with shadows)` : ''}${inside ? `\n  The camera stands inside building ${inside}, where walls are invisible and frames seem to float. Step outside: node tools/plan.ts <block>` : ''}${log.length ? '\n  ' + [...new Set(log)].slice(0, 8).join('\n  ') : ''}`,
     })
     await page.close()
   }
   try {
     const q = [...views],
-      n = o.software ? 1 : 3
+      n = o.software || o.serial ? 1 : 3
     await Promise.all(
       Array.from({ length: Math.min(n, q.length) }, async () => {
         for (let s = q.shift(); s; s = q.shift()) await one(s)

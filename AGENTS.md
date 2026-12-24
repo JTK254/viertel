@@ -43,6 +43,7 @@ Read only what your task needs:
 - a block: [spec/BLOCK.md](spec/BLOCK.md), then [spec/RECIPE.md](spec/RECIPE.md)
 - a landmark: [spec/LANDMARK.md](spec/LANDMARK.md)
 - colours, materials and dirt, for both: [spec/SURFACES.md](spec/SURFACES.md)
+- [visual history](https://schwarzfischer1776.github.io/viertel/reports/) for merged changes. See the [comparison guide](docs/visual-realism/README.md#visual-history) for PR previews and local checks.
 - [visual realism guide](docs/visual-realism/README.md) for design ideas, fixed camera views and ways to compare changes
 - a new square kilometre or a new city: [spec/SURVEY.md](spec/SURVEY.md)
 - kit or engine: [spec/ENGINE.md](spec/ENGINE.md)

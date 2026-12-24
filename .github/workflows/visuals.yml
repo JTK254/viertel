@@ -1,0 +1,126 @@
+name: Visual comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'engine/**'
+      - 'kit/**'
+      - 'play/**'
+      - 'pipeline/**'
+      - 'public/**'
+      - '!public/reports/**'
+      - '!public/home/**'
+      - '!public/join.txt'
+      - 'world/**/recipe.json'
+      - 'world/**/survey.json'
+      - 'world/**/landmarks/**/*.ts'
+      - 'tools/landmark.ts'
+      - 'vite.config.ts'
+      - 'package-lock.json'
+  pull_request:
+    paths:
+      - 'engine/**'
+      - 'kit/**'
+      - 'play/**'
+      - 'pipeline/**'
+      - 'public/**'
+      - '!public/reports/**'
+      - '!public/home/**'
+      - '!public/join.txt'
+      - 'world/**/recipe.json'
+      - 'world/**/survey.json'
+      - 'world/**/landmarks/**/*.ts'
+      - 'tools/landmark.ts'
+      - 'vite.config.ts'
+      - 'package-lock.json'
+      - 'tools/compare.ts'
+      - '.github/workflows/visuals.yml'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: after
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Choose the actual parent of the tested merge or the previous tip of main
+        id: base
+        working-directory: after
+        env:
+          # A PR synchronize event's before is the old topic head, not the base of the merge.
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          echo "sha=$(git rev-parse --verify "${BEFORE:-HEAD^1}^{commit}")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.base.outputs.sha }}
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - run: npm ci --ignore-scripts
+        working-directory: before
+      - run: npm ci --ignore-scripts
+        working-directory: after
+      - name: Render both sides in Chrome
+        working-directory: after
+        run: |
+          node tools/compare.ts ../before --software
+          mkdir ../result
+          cp .shots/comparison/{report.json,index.html} ../result/
+          echo 'Download **comparison** and open index.html to inspect the two revisions.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: comparison
+          path: result
+          retention-days: 14
+          if-no-files-found: error
+
+  # Only this fresh runner can write. No game code or artifact is executed here.
+  archive:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: compare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: visual-history
+          path: archive
+      - uses: actions/download-artifact@v8
+        with:
+          name: comparison
+          path: result
+      - name: Add one immutable report and keep concurrent merges
+        working-directory: archive
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          report=../result/report.json
+          jq -e --arg sha "$GITHUB_SHA" '.after.sha == $sha and (.after.dirty == false) and (.before.dirty == false) and (.scenes | length > 0)' "$report" >/dev/null
+          for attempt in 1 2 3 4 5; do
+            git fetch --depth=1 origin visual-history
+            git switch --detach FETCH_HEAD
+            if test -f "$GITHUB_SHA.json"; then exit 0; fi
+            cp "$report" "$GITHUB_SHA.json"
+            jq -s '.[0] + [.[1].after] | sort_by(.date) | reverse' index.json "$report" > next.json
+            mv next.json index.json
+            git add index.json "$GITHUB_SHA.json"
+            git commit -m "Visual comparison for $GITHUB_SHA"
+            if git push origin HEAD:visual-history; then
+              echo "[Open report](https://schwarzfischer1776.github.io/viertel/reports/#$GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+          exit 1
