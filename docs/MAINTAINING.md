@@ -41,15 +41,17 @@ The queue will be the bottleneck one day. Ways out, in this order: ask regular c
 
 ## Pictures of the front page
 
-They show the game as it looks today, so take them again when the light changes. All four are 1600 × 900, picture level HD, saved as WebP in `public/home/`:
+Use Ultra HD for the four pictures in `public/home/`. Capture both sides of the comparison from exactly the same camera.
 
 ```
-node tools/shot.ts --size 1600x900 .shots/walk.png 404819.992,5757888.903,61.637,275.001,-6.871,61.411 --query person=404816.25,5757889,59.62,275,6.2,man
-node tools/shot.ts --size 1600x900 .shots/built.png 404808.894,5757960.54,61.249,14.915,13.433,62.957
-node tools/shot.ts --size 1600x900 .shots/bare.png 404808.894,5757960.54,61.249,14.915,13.433,62.957 --query bare
+node tools/shot.ts --q ultra --size 1920x1080 .shots/walk.png 404809.72,5757889.81,61.63,275,-2,59 --query person=404805.45,5757889.04,59.88,275,6.2,man
+node tools/shot.ts --q ultra --size 1920x1080 .shots/built.png 404811.894,5757960.54,61.249,32,16,59
+node tools/shot.ts --q ultra --size 1920x1080 .shots/bare.png 404811.894,5757960.54,61.249,32,16,59 --query bare
 ```
 
-`drive` is a screenshot of the game itself: a grey car on the axis of the Schloss at 45 km/h, just before the first pair of lamps. `public/share.jpg` is `walk` at 1200 wide with the bottom cut off at 630, `docs/schloss.jpg` is `drive`.
+For `drive`, capture a blue estate car at 45 km/h facing the Schloss near 404825,5757888.48. Swing the camera a little to show the right side of the car. Keep the map and speed visible.
+
+Save all four as 1600 × 900 WebP files. Export `walk` as a 1600 × 900 JPEG for `docs/schloss.jpg` and centre-crop it to 1200 × 630 for `public/share.jpg`. For the GitHub link, upload a separate 1280 × 640 crop under Settings → Social preview.
 
 ## If someone complains
 
