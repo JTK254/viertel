@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { defineConfig, type Plugin } from 'vite'
-import { boardOf, buildersOf } from './tools/board.ts'
+import { boardOf, buildersOf, modelOf } from './tools/board.ts'
 import { landmarkFile, slugOf } from './tools/landmark.ts'
 import { mapLabels, mapTile } from './tools/maps.ts'
 import { BLOCK_ID, bundleOf, cities, indexOf, recipeOf, ROOT } from './tools/world.ts'
@@ -18,6 +18,7 @@ async function file(name: string): Promise<Buffer | null> {
     [block, inner] = p.split('/')
   if (p === 'index.json') return json(indexOf(city))
   if (p === 'board.json') return json(boardOf(city))
+  if (p === 'model.json') return json(modelOf(city))
   if (p === 'map/labels.json') return json(mapLabels(city.path))
   if (/^map\/\d+_\d+\.webp$/.test(p)) return mapTile(city.path, p.slice(4, -5))
   if (!BLOCK_ID.test(block.replace(/\.bin$/, ''))) return null
@@ -30,7 +31,7 @@ const names = () => [
   'builders.json',
   ...cities().flatMap(c =>
     [
-      ...['index.json', 'board.json', 'map/labels.json'],
+      ...['index.json', 'board.json', 'model.json', 'map/labels.json'],
       ...c.tiles.map(t => `map/${t}.webp`),
       ...Object.keys(indexOf(c).blocks).flatMap(b => [
         `${b}.bin`,

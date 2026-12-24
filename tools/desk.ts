@@ -517,6 +517,8 @@ async function submit() {
       if (!r) continue
       r.by ??= []
       if (!r.by.includes(me)) r.by.push(me)
+      if (r.stage !== 'raw' && !r.agents?.length)
+        say(`Block ${b} does not say which model built it. Write it into "agents" in recipe.json, for example ["Claude Opus 5.6"].`)
       const s = formatRecipe(r)
       if (s !== fs.readFileSync(f, 'utf8')) fs.writeFileSync(f, s)
       if (r.stage !== 'raw' && !(await upToDate(city, b))) {

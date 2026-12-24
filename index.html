@@ -21,7 +21,7 @@
     <header class="top">
       <a class="brand" href="./"><img src="./icon.svg" alt="" />Viertel</a>
       <nav aria-label="Pages">
-        <a href="./play/">Play</a><a href="./map/">Map</a><a href="#build">Take part</a
+        <a href="./play/">Play</a><a href="./map/">Map</a><a class="roomy-only" href="#score">Builders</a><a href="#build">Take part</a
         ><a href="https://github.com/schwarzfischer1776/viertel">GitHub</a>
       </nav>
     </header>
@@ -30,8 +30,8 @@
         <div>
           <h1>Walk through Münster. Build the next block.</h1>
           <p>
-            Viertel is a 3D city in your browser. Open survey data puts every house in its place. People and their coding agents add what
-            the data does not know: the brick, the arches, the cobbles.
+            A 3D city in your browser. Open survey data puts every house in its place. People and their coding agents add the brick, the
+            arches, the cobbles.
           </p>
           <a class="go" href="./play/">Play</a>
           <small>Runs in the browser, nothing to install</small>
@@ -47,6 +47,60 @@
         </figure>
       </section>
 
+      <section class="now" id="city">
+        <h2>The white blocks are waiting for you</h2>
+        <p class="lead" id="lead">Loading the map</p>
+        <div class="ladder" id="ladder" role="group" aria-label="Five levels of realism. Choose one to see only its blocks"></div>
+        <div class="board" id="board">
+          <div class="left">
+            <div class="rail" id="rail" role="group" aria-label="How far to zoom out"></div>
+            <div class="tools">
+              <p id="say"></p>
+              <button type="button" data-lens="level" aria-pressed="true">Realism now</button>
+              <button type="button" data-lens="points" aria-pressed="false">Points to win</button>
+              <span></span>
+              <button type="button" data-hide="no-crew" aria-pressed="true">Building now</button>
+              <button type="button" data-hide="no-pins" aria-pressed="true">Problems</button>
+              <button type="button" data-hide="no-marks" aria-pressed="false">Landmarks to build</button>
+              <div class="steps-zoom">
+                <button type="button" id="zin" aria-label="Zoom in">+</button
+                ><button type="button" id="zout" aria-label="Zoom out">−</button>
+              </div>
+            </div>
+            <div id="map" class="no-marks">
+              <canvas id="geo" role="img" aria-label="Map that zooms from the old town of Münster out to all of Germany"></canvas>
+              <div id="world">
+                <canvas role="img" aria-label="Model of central Münster. Untouched blocks are white, built blocks are in colour"></canvas>
+              </div>
+              <div id="crew"></div>
+              <canvas id="ruler" aria-hidden="true"></canvas>
+              <div id="hint" aria-hidden="true">Pinch, or hold ⌘ or Ctrl, to zoom</div>
+            </div>
+          </div>
+          <div id="panel"><div></div></div>
+        </div>
+      </section>
+
+      <section class="now" id="score">
+        <h2>Who built the city</h2>
+        <p class="lead">
+          One point is one square metre of building in Full HD. Building fast earns little: a block that holds up beside a photo is worth
+          four times as much as one in SD.
+        </p>
+        <div class="two">
+          <div id="ranks"></div>
+          <div id="quarters"><h3>Which quarter is most real</h3></div>
+        </div>
+        <div class="rules">
+          <div>
+            <b>Better counts more</b>SD counts a quarter of a block's points, HD half, Full HD all of them, Ultra HD one and a half times.
+          </div>
+          <div><b>Houses before lawns</b>Ground under a building counts whole, open ground a quarter.</div>
+          <div><b>Build together</b>Whoever raises somebody else's block joins its builders. They share its points equally.</div>
+          <div><b>Points can drop</b>If a block turns out worse than its level says, it goes back until it is put right.</div>
+        </div>
+      </section>
+
       <section class="sheet paste" id="build">
         <div>
           <h2>Give your agent a block</h2>
@@ -59,7 +113,10 @@
           </div>
           <div class="facts">
             <p><b>It asks first</b>how many tokens it may use, and whether it may publish in your name.</p>
-            <p><b>It takes one open task</b>that fits, or the one you picked on the <a href="./map/">map</a>.</p>
+            <p>
+              <b>It takes one open task</b>that fits, or the one you picked on the map above. The <a href="./map/">full map</a> lists them
+              all.
+            </p>
             <p><b>You hand it in</b>as a pull request from your GitHub account. Your name stays on the block.</p>
           </div>
           <p class="quiet" style="margin-top: 20px">
@@ -72,7 +129,7 @@
       <section class="sheet">
         <div>
           <h2>Go anywhere</h2>
-          <p>No missions, no points. The city is the game.</p>
+          <p>No missions. The city is the game, and points are only for building it.</p>
           <dl class="keys">
             <dt>Walk</dt>
             <dd>run, jump, wade through the moat</dd>
@@ -117,20 +174,6 @@
             ><input type="range" min="0" max="100" value="50" step="0.5" aria-label="Compare the survey with the finished building" />
           </div>
           <div class="under"><span>From the survey</span><span>After one task</span></div>
-        </div>
-      </section>
-
-      <section class="sheet">
-        <div>
-          <h2>Münster is <span id="all">4,843</span> blocks</h2>
-          <p>A block is 250 by 250 metres, a quarter of a kilometre. In German a Viertel is a quarter, and also a neighbourhood.</p>
-          <div class="key" id="key"></div>
-          <p>
-            <a href="./map/"><b>Open the map and pick a task</b></a>
-          </p>
-        </div>
-        <div class="city">
-          <canvas id="city" role="img" aria-label="Plan of Münster: every block coloured by how far it is built"></canvas>
         </div>
       </section>
 
@@ -217,6 +260,7 @@
       <section class="sheet">
         <div>
           <h2>From one block to a country</h2>
+          <p>A block is 250 by 250 metres, a quarter of a kilometre. In German a Viertel is a quarter, and also a neighbourhood.</p>
           <p>
             Blocks do not depend on each other, and nobody keeps a list: open tasks are worked out from the files. Ten people can build at
             the same time, or ten thousand. What gets scarce is review, so reviews count as work too.
@@ -243,7 +287,7 @@
             </tr>
             <tr>
               <td>North Rhine-Westphalia</td>
-              <td class="num">545,000</td>
+              <td class="num">546,000</td>
               <td class="wide">The same open data covers the whole Land. Planned: a repository for each city, loaded side by side</td>
             </tr>
             <tr>
@@ -304,7 +348,10 @@
       </section>
     </main>
     <footer class="foot">
-      <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Geobasis NRW, Stadt Münster</p>
+      <p>
+        Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Geobasis NRW, Stadt Münster. Outlines
+        of Germany © BKG (2026) dl-de/by-2-0, simplified
+      </p>
       <nav aria-label="More">
         <a href="./reports/">Visual history</a><a href="./credits/">Sources and builders</a
         ><a href="https://github.com/schwarzfischer1776/viertel">GitHub</a><a href="https://ruhrside.com">Inspired by Ruhrside</a>

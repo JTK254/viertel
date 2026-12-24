@@ -1,21 +1,27 @@
 // Draws the plan of a city: every 250 m block in the colour of its state, on the survey grid. Used by the start page and the map page.
 import type { Board } from '../tools/board.ts'
 import { BLOCK, blockOrigin } from '../pipeline/geo.ts'
+import { ALL, LEVELS } from './levels.ts'
+
+type Quality = (typeof LEVELS)[1]['key']
 
 export const COLOUR = {
-  none: '#e6e9dc',
-  raw: '#b5d39c',
-  draft: '#e2a48f',
-  finished: '#c4604a',
-  claimed: '#1a6d9c',
+  none: '#edf0ec',
+  raw: '#cfe0db',
+  sd: '#9ccbc3',
+  hd: '#57a39b',
+  fullhd: '#1f7a74',
+  ultrahd: '#0f4644',
+  claimed: '#5b4fb3',
+  survey: '#1a6d9c',
   ink: '#1d1f20',
   paper: '#ffffff',
 }
-export const STAGE: Record<string, string> = {
+/** The state of a square on the plan: a level, or "none" for ground that nobody has surveyed. */
+export type State = Quality | 'none'
+export const STATE: Record<State, string> = {
   none: 'Not surveyed yet',
-  raw: 'Surveyed, open to build',
-  draft: 'Draft',
-  finished: 'Finished',
+  ...(Object.fromEntries(ALL.map(l => [LEVELS[l].key, LEVELS[l].name])) as Record<Quality, string>),
 }
 const RULER = 22
 
@@ -95,8 +101,9 @@ export class Plan {
       k = this.board.tiles[`${te}_${tn}`]?.[c * 4 + r]
     return k && k !== '.' ? `${te}_${tn}_${'abcd'[c]}${r + 1}` : null
   }
-  stage(id: string) {
-    return this.board.blocks[id]?.stage ?? 'none'
+  state(id: string): State {
+    const k = this.board.blocks[id]
+    return k ? LEVELS[k.level].key : 'none'
   }
   draw() {
     if (this.queued) return
@@ -152,17 +159,17 @@ export class Plan {
         const id = `${t}_${'abcd'[i >> 2]}${(i & 3) + 1}`,
           x = X + (i >> 2) * B,
           y = Y - ((i & 3) + 1) * B,
-          st = this.stage(id)
+          st = this.state(id)
         g.globalAlpha = this.shown && !this.shown.has(id) ? 0.28 : 1
         if (!real) {
-          g.fillStyle = COLOUR[st as 'raw']
+          g.fillStyle = COLOUR[st]
           g.fillRect(x + gap / 2, y + gap / 2, B - gap, B - gap)
         } else {
           g.strokeStyle = 'rgb(29 31 32 / .3)'
           g.lineWidth = 1
           g.strokeRect(x, y, B, B)
           if (st !== 'raw') {
-            g.fillStyle = COLOUR[st as 'raw']
+            g.fillStyle = COLOUR[st]
             g.globalAlpha *= 0.34
             g.fillRect(x, y, B, B)
           }

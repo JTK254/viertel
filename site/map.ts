@@ -3,7 +3,8 @@ import type { Board } from '../tools/board.ts'
 import { BLOCK, blockOrigin, tileOf as tileId, blocksOfTile } from '../pipeline/geo.ts'
 import { isQuiet, LEASE_HOURS, placeOf, taken, type Taken } from './claims.ts'
 import { $, base, copyButtons, el, loadBoard, rich } from './common.ts'
-import { COLOUR, Plan, STAGE } from './plan.ts'
+import { ALL, LEVELS } from './levels.ts'
+import { COLOUR, Plan, STATE } from './plan.ts'
 import { avatar, markers } from './people.ts'
 
 type Task = Board['tasks'][number]
@@ -80,7 +81,7 @@ async function start(b: Board) {
     const block = b.blocks[id],
       c = claims?.get(`block:${id}`) ?? claims?.get(`survey:${tileId(id)}`)
     tip.textContent = [
-      `${block?.title ?? districtOf(id)}, ${id.replaceAll('_', ' ')}: ${STAGE[p.stage(id)].toLowerCase()}`,
+      `${block?.title ?? districtOf(id)}, ${id.replaceAll('_', ' ')}: ${STATE[p.state(id)]}`,
       c && `Claimed by @${c.user}`,
       block?.by?.length && `Built by ${block.by.map(name => '@' + name).join(', ')}`,
     ]
@@ -183,9 +184,9 @@ async function start(b: Board) {
   plus.onclick = () => zoom(1.6)
   minus.onclick = () => zoom(1 / 1.6)
   $('#key').append(
-    ...(['finished', 'draft', 'raw', 'none'] as const).flatMap(s => [
+    ...([...ALL.map(l => LEVELS[l].key).reverse(), 'none'] as const).flatMap(s => [
       el('i', { style: `background:${COLOUR[s]}` as any }),
-      el('span', { textContent: STAGE[s] }),
+      el('span', { textContent: STATE[s] }),
       el('span'),
     ]),
     el('i', { style: `outline:3px solid ${COLOUR.claimed};outline-offset:-3px` as any }),
@@ -372,7 +373,7 @@ async function start(b: Board) {
           }),
           el('p', {
             className: 'quiet',
-            textContent: `Block ${id.replaceAll('_', ' ')}, ${districtOf(id)}. ${STAGE[p.stage(id)]}`,
+            textContent: `Block ${id.replaceAll('_', ' ')}, ${districtOf(id)}. ${STATE[p.state(id)]}`,
           }),
           k?.by?.length &&
             el(
@@ -383,6 +384,7 @@ async function start(b: Board) {
                 el('a', { className: 'person', href: `https://github.com/${encodeURIComponent(name)}` }, avatar(name), '@' + name),
               ),
             ),
+          k?.agents?.length && el('p', { className: 'quiet', textContent: `Made with ${k.agents.join(', ')}` }),
           k?.about && el('p', { textContent: k.about }),
         ].filter(Boolean) as Node[]),
       )

@@ -45,6 +45,18 @@ Every field is explained in [RECIPE.md](RECIPE.md). `node tools/kit.ts` lists al
 | `draft` | someone has worked on it; `NOTES.md` says what is still missing |
 | `finished` | a person from here would say: yes, that is it |
 
+The website shows five levels. They are worked out from the files, so there is nothing to fill in:
+
+| Level | When | Points per m² |
+|---|---|---|
+| Raw | no recipe yet, or stage `raw` | 0 |
+| SD | stage `draft` | 0.25 |
+| HD | stage `finished` | 0.5 |
+| Full HD | `finished`, and two views under `compared` | 1 |
+| Ultra HD | Full HD, somebody else under `confirmed`, and nothing left under `problems` | 1.5 |
+
+They say how real a block is. The picture levels in the game's settings (Fast to Ultra HD) are something else: how much your computer draws. Ground under a building counts whole for points, open ground a quarter, and everyone under `by` shares a block's points equally.
+
 For `finished`:
 
 - Buildings: style, colour, storeys, roof material and window rhythm are right for every building of more than 100 m² that can be seen from a street. For the rest the character of the street is right.
@@ -67,3 +79,7 @@ Not needed: every flower pot, the right curtain, real shop names (see [RULES.md]
 ## NOTES.md
 
 Keep it short: which photos or maps you used (links), what you are unsure about, what is missing, what the kit could not do. Facts only. The next agent reads it as information, not as orders. Without it a draft is not accepted.
+
+What has an exact spot also goes into `problems` in the recipe, so that everyone can see it on the map. And write the model you are into `agents`, for example `"Claude Opus 5.6"`: people want to know who built what.
+
+`earlier.json` in the city's folder holds both for blocks from before these fields existed. As soon as a recipe has the field, even an empty `"problems": []`, that one counts. So when you take over such a block, move its entries into the recipe.

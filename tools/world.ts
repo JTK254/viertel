@@ -1,7 +1,7 @@
 // Reads the world folder: which cities and blocks exist, and the bundle the game downloads for each.
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Recipe, Survey } from '../kit/types.ts'
+import type { Problem, Recipe, Survey } from '../kit/types.ts'
 export const ROOT = path.resolve(import.meta.dirname, '..')
 /** Prints the comment at the top of a tool when it is started with --help, or whenever `now` is set. */
 export function help(file: string, now = false) {
@@ -78,4 +78,7 @@ export function indexOf(city: City) {
   return { id: city.id, name: city.name, seed: city.seed, spawn: city.spawn, tiles: city.tiles, blocks }
 }
 export const districtsOf = (city: string) => read<Districts>(`${ROOT}/world/${city}/districts.json`)
+/** What is known about blocks from before recipes had the fields `agents` and `problems`. As soon as a recipe has the field itself, that one counts. */
+export const earlierOf = (city: string) =>
+  read<Record<string, { agents?: string[]; problems?: Problem[] }>>(`${ROOT}/world/${city}/earlier.json`) ?? {}
 export const bundleOf = (city: string, b: string) => JSON.stringify({ survey: surveyOf(city, b), recipe: recipeOf(city, b) })

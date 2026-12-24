@@ -1,0 +1,62 @@
+{
+  "404_5757_b4": {
+    "agents": ["Claude Opus 5.6"]
+  },
+  "404_5757_c4": {
+    "agents": ["Claude Opus 5.6"],
+    "problems": [
+      [174, 121, "green", "The great cedar in the palace garden is a thin conifer. The kit has no cedar yet."]
+    ]
+  },
+  "404_5757_d4": {
+    "agents": ["Claude Opus 5.6"],
+    "problems": [
+      [128, 97, "outline", "South gate house: slates lie in straight courses, not in the old German pattern."]
+    ]
+  },
+  "404_5758_d1": {
+    "agents": ["Claude Opus 5.6"],
+    "problems": [
+      [68, 43, "near", "Glass stairwell of the north wing is missing."]
+    ]
+  },
+  "405_5757_a3": {
+    "agents": ["Claude Opus 5.6"]
+  },
+  "405_5757_a4": {
+    "agents": ["Claude Opus 5.6"]
+  },
+  "405_5757_b3": {
+    "agents": ["Claude Opus 5.6"]
+  },
+  "405_5757_b4": {
+    "agents": ["Claude Opus 5.6"]
+  },
+  "405_5757_c3": {
+    "agents": ["Claude Opus 5.6"],
+    "problems": [
+      [117, 45, "outline", "Arcades building: the passage is two storeys high in reality, here it ends in a closed wall."],
+      [97, 19, "near", "Automatic door at Königsstraße 59 is missing."],
+      [225, 112, "outline", "Annex north of Stadthaus 1 is missing."]
+    ]
+  },
+  "405_5757_c4": {
+    "agents": ["Claude Opus 5.6"],
+    "problems": [
+      [243, 201, "ground", "Paving at the corner is a guess, the survey has no surface there."]
+    ]
+  },
+  "405_5757_d3": {
+    "agents": ["Claude Opus 5.6"],
+    "problems": [
+      [147, 125, "outline", "Glass pyramid on the department store is missing."],
+      [33, 75, "life", "Klemensstraße: the exact place of the taxis is not known."]
+    ]
+  },
+  "405_5757_d4": {
+    "agents": ["Claude Opus 5.6"],
+    "problems": [
+      [134, 88, "ground", "Krameramtshaus: the terrace follows the slope, and its stair is missing."]
+    ]
+  }
+}

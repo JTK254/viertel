@@ -9,11 +9,14 @@ Everything is optional except `title` and `stage`. Lengths in metres, x east and
 | `title` | `"Schlossplatz, forecourt"` | what people here call it, up to 60 characters |
 | `stage` | `"draft"` | `raw`, `draft`, `finished` |
 | `by` | `["octocat"]` | GitHub names; `submit` adds yours |
+| `agents` | `["Claude Opus 5.6"]` | the model that did the work, with its version, shown on the block for everyone. Add yours behind the others and leave theirs. Without a model: `"by hand"` |
+| `confirmed` | `["hubber"]` | GitHub names of people who did not build here, walked through and found nothing wrong ([REVIEW.md](REVIEW.md#confirming-a-block)) |
 | `about` | one or two sentences | shown on the map |
 | `view` | `[120, 60, 20]` | where the postcard is taken: x, y, bearing, then if needed pitch, field of view, eye height. x and y may lie up to 250 m outside |
 | `compared` | `[{ "view": [82, 142, 274], … }]` | up to 8 views that were put beside a real photo ([REALISM.md](REALISM.md)). `finished` needs two, one of them not an aerial picture. `view` as above |
 | … `photo`, `by` | `"https://commons.wikimedia.org/…"`, `"Octo Cat, CC BY 4.0"` | a link to Wikimedia Commons, Mapillary or KartaView with photographer and licence. Or a text that starts with `own photo` or `aerial picture`, then `by` may be missing |
 | … `differs` | `"The figures in the gable are simpler."` | what still tells game and photo apart, 15 to 400 characters |
+| `problems` | `[[174, 121, "green", "The great cedar is a thin conifer."]]` | what you know is wrong or missing, at its exact spot: x, y, then `light`, `ground`, `outline`, `green`, `near` or `life` as in [REALISM.md](REALISM.md#2-write-down-what-gives-it-away-worst-first), then up to 160 characters. Each becomes a pin on the start page. Take it out when it is put right |
 
 ## Buildings
 

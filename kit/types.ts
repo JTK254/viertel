@@ -156,10 +156,15 @@ export type Sign = {
 }
 /** A camera in a block: x, y, compass bearing, then if needed pitch, field of view, eye height. */
 export type BlockView = [number, number, number, number?, number?, number?]
+/** The rows of the table in spec/REALISM.md, worst first. */
+export const PROBLEMS = ['light', 'ground', 'outline', 'green', 'near', 'life'] as const
+export type Problem = [x: number, y: number, kind: (typeof PROBLEMS)[number], text: string]
 export type Recipe = {
   title: string
   stage: Stage
   /** GitHub names, first builder first. */ by?: string[]
+  /** The models that did the work, first one first: "Claude Opus 5.6". Whoever worked without one writes "by hand". */ agents?: string[]
+  /** GitHub names of people who did not build here, walked through and found nothing wrong. */ confirmed?: string[]
   about?: string
   /** Where the block's postcard is taken from. */
   view?: BlockView
@@ -170,6 +175,7 @@ export type Recipe = {
     /** Who took it, and its licence. */ by?: string
     /** What still tells the two apart. */ differs: string
   }[]
+  /** What is known to be wrong or missing, at its exact spot. Shown as pins on the start page. */ problems?: Problem[]
   buildings?: Record<string, BuildingEdit>
   hide?: string[]
   /** New surfaces, painted over the survey in this order. */

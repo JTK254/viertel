@@ -5,7 +5,7 @@ import { LAID } from './ground.ts'
 import { MAT_NAMES } from './materials.ts'
 import { PROPS } from './props.ts'
 import { STYLES } from './styles.ts'
-import type { Recipe, Survey } from './types.ts'
+import { PROBLEMS, type Recipe, type Survey } from './types.ts'
 
 type Rule = (v: any, at: string, bad: (at: string, why: string) => void) => void
 const is =
@@ -190,13 +190,15 @@ const compared: Rule = (v, at, bad) => {
   if (typeof v?.photo === 'string' && v.by === undefined && !needsNoName(v.photo))
     bad(at, 'needs "by": who took the photo, and its licence, for example "Octo Cat, CC BY-SA 4.0"')
 }
+const person = is(v => /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(v), 'must be a GitHub name'),
+  problem = row(x, x, one(PROBLEMS), text(160))
 const recipe = obj(
   { title: text(60), stage: one(['raw', 'draft', 'finished']) },
   {
-    by: list(
-      is(v => /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(v), 'must be a GitHub name'),
-      40,
-    ),
+    by: list(person, 40),
+    agents: list(text(40), 12),
+    confirmed: list(person, 12),
+    problems: list(problem, 40),
     about: text(400),
     view,
     compared: list(compared, VIEWS_MOST),
@@ -289,6 +291,8 @@ export function validate(r: Recipe, s: Survey): string[] {
   for (const id in r.buildings ?? {}) known(id, 'buildings')
   for (const id of r.hide ?? []) known(id, 'hide')
   for (const l of r.landmarks ?? []) for (const id of l.replaces ?? []) known(id, `landmarks "${l.src}"`)
+  for (const n of r.confirmed ?? [])
+    if (r.by?.some(b => b.toLowerCase() === n.toLowerCase())) bad('confirmed', `names ${n}, who built here. Somebody else has to look`)
   if (r.stage !== 'raw' && !r.by?.length) bad('by', 'must name at least one GitHub user once the stage is not raw')
   return out
 }

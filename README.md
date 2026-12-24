@@ -6,7 +6,7 @@
 
 **[Play](https://schwarzfischer1776.github.io/viertel/play/)** in the browser, nothing to install · **[Map](https://schwarzfischer1776.github.io/viertel/map/)** of all blocks and open tasks
 
-Walk around, take any car, open the map, go anywhere. No missions, no points: the city is the game.
+Walk around, take any car, open the map, go anywhere. No missions: the city is the game, and points are only for building it.
 
 ## Münster today
 
@@ -16,11 +16,12 @@ Walk from the Schloss through Überwasser to Prinzipalmarkt. Light bounces off n
 
 The [24 December 2026 snapshot](https://github.com/schwarzfischer1776/viertel/tree/55b90d5150692c44e903d97ad3250b4a9b575314/world/nw/muenster) covers **4 km²**. All 64 surveyed blocks are playable, with 8,360 building records, 18,598 surveyed trees and 40 custom landmark models referenced by block recipes.
 
-| Block stage | Count | Where |
+| Level | Count | Where |
 |---|---:|---|
-| Finished | 7 | Botanical Garden, Schloss, Schlossplatz forecourt and the four blocks around Frauenstraße, Juridicum, Petrikirche and Überwasserkirche |
-| Draft | 5 | Schlossplatz / Neutor, Domplatz, Prinzipalmarkt, Rathaus and Lambertikirchplatz |
-| Survey only | 52 | The remaining surveyed streets, including much of the Kreuzviertel |
+| Full HD | 2 | Schloss and Schlossplatz forecourt |
+| HD | 5 | Botanical Garden and the four blocks around Frauenstraße, Juridicum, Petrikirche and Überwasserkirche |
+| SD | 5 | Schlossplatz / Neutor, Domplatz, Prinzipalmarkt, Rathaus and Lambertikirchplatz |
+| Raw | 52 | The remaining surveyed streets, including much of the Kreuzviertel |
 
 The map shows current progress as new blocks land. The [comparison guide](docs/visual-realism/README.md#visual-history) explains which changes trigger a report, how to review a pull request and how to capture a comparison locally.
 

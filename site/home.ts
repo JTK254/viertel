@@ -1,50 +1,152 @@
+import type { Board } from '../tools/board.ts'
+import { taken } from './claims.ts'
+import { pips, type Germany } from './city.ts'
 import { $, base, copyButtons, el, loadBoard, n } from './common.ts'
-import { COLOUR, Plan, STAGE } from './plan.ts'
+import { ALL, gainOf, LEVELS, pointsOf, scores, type Level } from './levels.ts'
+import { panel } from './panel.ts'
+import { avatar } from './people.ts'
+import { COLOUR } from './plan.ts'
+
 copyButtons()
 const cmp = $('#compare'),
   bar = $<HTMLInputElement>('input', cmp)
 bar.oninput = () => cmp.style.setProperty('--at', `${bar.value}%`)
 try {
-  const b = await loadBoard(),
-    all = Object.values(b.tiles).reduce((s, t) => s + [...t].filter(c => c !== '.').length, 0),
-    of = (s: string) => Object.values(b.blocks).filter(q => q.stage === s).length,
-    done = Object.keys(b.blocks).length
-  $('#all').textContent = n(all)
-  $('#key').append(
-    ...(['finished', 'draft', 'raw'] as const).flatMap(s => [
-      el('i', { style: `background:${COLOUR[s]}` as any }),
-      STAGE[s],
-      el('b', { textContent: n(of(s)) }),
-    ]),
-    el('i', { style: `background:${COLOUR.none}` as any }),
-    STAGE.none,
-    el('b', { textContent: n(all - done) }),
-  )
+  const [b, de] = await Promise.all([
+    loadBoard(),
+    fetch(new URL('./germany.json', import.meta.url)).then(r => {
+      if (!r.ok) throw new Error(`${r.status}`)
+      return r.json() as Promise<Germany>
+    }),
+  ])
   for (const r of document.querySelectorAll<HTMLElement>('#kinds tr'))
     r.lastElementChild!.textContent = n(b.tasks.filter(t => t.kind === r.dataset.kind).length)
-  const c = $<HTMLCanvasElement>('#city'),
-    p = new Plan(c, b, null),
-    fit = () => p.fit()
-  fit()
-  addEventListener('resize', fit)
-  void document.fonts?.ready.then(() => p.draw())
-  c.onpointermove = e => {
-    const o = p.at(e.offsetX, e.offsetY)
-    if (o !== p.over) {
-      p.over = o
-      c.title = o ? (b.blocks[o]?.title ?? o) : ''
-      p.draw()
-    }
-  }
-  c.onpointerleave = () => {
-    p.over = null
-    p.draw()
-  }
-  c.onclick = e => {
-    const o = p.at(e.offsetX, e.offsetY)
-    location.href = `${base}map/${o ? `#${o}` : ''}`
-  }
+  start(b, de)
 } catch (e) {
   console.error(e)
-  $('.city').replaceChildren(el('p', { className: 'quiet', textContent: 'The plan did not load. Reload the page to try again.' }))
+  $('#lead').textContent = 'The map did not load. Reload the page to try again.'
+  $('#board').hidden = true
+}
+
+function start(b: Board, de: Germany) {
+  const blocks = Object.values(b.blocks),
+    of = (l: Level) => blocks.filter(k => k.level === l).length,
+    district = (id: string) => {
+      const k = b.tiles[id.slice(0, -3)]?.['abcd'.indexOf(id.at(-2)!) * 4 + +id.at(-1)! - 1]
+      return b.districts.find(d => d.key === k)?.name ?? b.name
+    },
+    p = panel(b, de, base, district)
+
+  $('#lead').textContent =
+    `First ${b.name}, then North Rhine-Westphalia, then Germany. ${blocks.length} of ${b.name}'s ${p.map.stops[1].label} blocks stand so far. ` +
+    `The more real a block is, the more colour it has. ${of(1)} are still raw, ${p.spots.length} spots have a known problem.`
+
+  // ---- the five levels; a click shows only those blocks
+  let only: Level | null = null
+  const steps = ALL.map(l =>
+    el(
+      'button',
+      {
+        type: 'button',
+        onclick: () => {
+          only = only === l ? null : l
+          steps.forEach((s, i) => s.setAttribute('aria-pressed', String(only === i + 1)))
+          p.map.only(only)
+        },
+      },
+      pips(l),
+      el('strong', {}, el('span', { textContent: LEVELS[l].name }), el('span', { textContent: n(of(l)) })),
+      el('span', { textContent: LEVELS[l].means }),
+    ),
+  )
+  steps.forEach(s => s.setAttribute('aria-pressed', 'false'))
+  $('#ladder').append(...steps)
+
+  // ---- what the map shows
+  const map = $('#map'),
+    lens = document.querySelectorAll<HTMLButtonElement>('[data-lens]')
+  for (const q of lens)
+    q.onclick = () => {
+      map.classList.toggle('points', q.dataset.lens === 'points')
+      lens.forEach(o => o.setAttribute('aria-pressed', String(o === q)))
+    }
+  for (const q of document.querySelectorAll<HTMLButtonElement>('[data-hide]'))
+    q.onclick = () => q.setAttribute('aria-pressed', String(!map.classList.toggle(q.dataset.hide!)))
+
+  // ---- points
+  const all = scores(blocks),
+    smallest = Math.min(...blocks.filter(k => k.level === 1).map(gainOf)),
+    row = (place: number, free: boolean, ...kids: Parameters<typeof el>[2][]) =>
+      el('div', { className: free ? 'row free' : 'row' }, el('b', { textContent: `${place}` }), ...kids)
+  $('#ranks').append(
+    ...all.map((s, i) => {
+      const parts = ALL.filter(l => s.levels[l])
+      return row(
+        i + 1,
+        false,
+        el('a', { className: 'person', href: `https://github.com/${encodeURIComponent(s.name)}` }, avatar(s.name), `@${s.name}`),
+        el('strong', { textContent: n(Math.round(s.points)) }),
+        el(
+          'div',
+          { className: 'bar' },
+          ...parts.map(l =>
+            el('i', {
+              style: `width:${(s.levels[l]! / s.points) * 100}%;background:${COLOUR[LEVELS[l].key]}` as never,
+              title: LEVELS[l].name,
+            }),
+          ),
+        ),
+        el('small', {
+          textContent: `${s.blocks} block${s.blocks > 1 ? 's' : ''}: ${parts.map(l => `${LEVELS[l].name} ${n(Math.round(s.levels[l]!))}`).join(', ')}`,
+        }),
+      )
+    }),
+    ...Array.from({ length: Math.max(0, 3 - all.length) }, (_, i) =>
+      row(
+        all.length + 1 + i,
+        true,
+        el('b', { textContent: i ? 'Free' : 'Free. This could be you' }),
+        el('strong', { textContent: '0' }),
+        !i &&
+          Number.isFinite(smallest) &&
+          el('small', { textContent: `Any raw block taken to HD puts you on the list, from ${n(Math.round(smallest))} points.` }),
+      ),
+    ),
+  )
+  const quarters = new Map<string, [number, number]>()
+  for (const [id, k] of Object.entries(b.blocks)) {
+    const q = quarters.get(district(id)) ?? [0, 0]
+    quarters.set(district(id), [q[0] + pointsOf(k), q[1] + k.area * LEVELS[5].worth])
+  }
+  const ranked = [...quarters].map(([name, [is, most]]) => ({ name, part: is / most })).sort((x, y) => y.part - x.part),
+    zero = ranked.filter(q => !q.part).map(q => q.name)
+  $('#quarters').append(
+    ...ranked
+      .filter(q => q.part)
+      .map(q =>
+        el(
+          'div',
+          { className: 'quarter' },
+          el('span', { textContent: q.name }),
+          el('div', { className: 'bar' }, el('i', { style: `width:${q.part * 100}%;background:${COLOUR.fullhd}` as never })),
+          el('b', { textContent: `${Math.round(q.part * 100)}%` }),
+        ),
+      ),
+    el('p', {
+      className: 'quiet',
+      textContent: `${zero.length ? `Still at zero: ${zero.join(', ')}. ` : ''}100% means every surveyed block there is Ultra HD.`,
+    }),
+  )
+
+  // ---- who is building: asked again every two minutes, but only while somebody is looking
+  let timer = 0
+  const ask = async () => {
+    clearTimeout(timer)
+    if (document.hidden) return
+    const { places, stale, next } = await taken(b.repo)
+    p.setClaims(places, stale)
+    timer = window.setTimeout(ask, Math.max(5000, next - Date.now()))
+  }
+  document.addEventListener('visibilitychange', ask)
+  void ask()
 }

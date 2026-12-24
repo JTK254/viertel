@@ -15,6 +15,7 @@
 | [Geobasis NRW](https://www.opengeodata.nrw.de/produkte/geobasis/): LoD2 buildings, DGM1 terrain, DOM1 surface, as of 2024 | shapes and heights of buildings, terrain, treetops | [Datenlizenz Deutschland Zero 2.0](https://www.govdata.de/dl-de/zero-2-0) |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors | streets, surfaces, names, street furniture, building tags | ODbL 1.0 |
 | [Stadt Münster](https://opendata.stadt-muenster.de/): Baumkataster and Statistische Bezirke, changed | kinds of trees, districts | [Datenlizenz Deutschland Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0) |
+| [Bundesamt für Kartographie und Geodäsie](https://gdz.bkg.bund.de/), Verwaltungsgebiete 1:2 500 000, © BKG (2026) dl-de/by-2-0, simplified | outlines of Germany on the start page (`site/germany.json`), not part of the world | [Datenlizenz Deutschland Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0) |
 
 Because OpenStreetMap is part of the mix, the combined data is a derived database under the ODbL: you may use, change and share it, also commercially, if you name the sources and pass on changed data under the same licence.
 
