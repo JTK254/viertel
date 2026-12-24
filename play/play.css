@@ -547,6 +547,12 @@ a {
   font-size: 14px;
 }
 /* Fingers: no keys to explain, and the corners belong to the thumbs, so the small map moves up */
+@media (max-width: 720px) and (orientation: portrait) {
+  #menu.intro {
+    padding-top: min(28svh, 52vw);
+    background: linear-gradient(transparent 20%, rgb(20 26 28 / 0.35) 45%);
+  }
+}
 @media (pointer: coarse) {
   #keys {
     display: none;

@@ -7,7 +7,7 @@ import { sizeOf, type Fleet, type Parked } from './fleet.ts'
 import { Input } from './input.ts'
 import { Physics } from './physics.ts'
 import { Sound } from './sound.ts'
-import { View, type Target } from './view.ts'
+import { menuView, View, type Target } from './view.ts'
 import { PACE, Walker } from './walker.ts'
 import { SURFACE_CODE } from '../kit/ground.ts'
 import type { Stage } from './stage.ts'
@@ -59,6 +59,7 @@ export class Game {
   started = false
   private base: string
   private last: Car | null = null
+  private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   constructor(s: Stage, fleet: Fleet, trees: Trees, base: string) {
     this.s = s
     this.fleet = fleet
@@ -94,6 +95,25 @@ export class Game {
     const sp = this.s.index.spawn
     this.walker.place(this.s.world.pos(sp.at[0], sp.at[1], 70), Math.PI - THREE.MathUtils.degToRad(sp.bearing))
     this.view.reset(this.walker.yaw)
+    $('#menu').classList.add('intro')
+    this.frameMenu()
+    addEventListener('resize', this.frameMenu)
+  }
+  /** Centre the Schloss in the space beside the card, or above it on a phone. */
+  private frameMenu = () => {
+    const card = $('#menu .card'),
+      right = card.offsetLeft + card.offsetWidth,
+      above = matchMedia('(max-width: 720px) and (orientation: portrait)').matches,
+      c = this.s.camera
+    c.zoom = THREE.MathUtils.clamp((above ? innerWidth : innerWidth - right) / (1.06 * innerHeight), 0.4, 1)
+    c.setViewOffset(
+      innerWidth,
+      innerHeight,
+      above ? 0 : -right / 2,
+      above ? (innerHeight - card.offsetTop) / 2 : 0,
+      innerWidth,
+      innerHeight,
+    )
   }
   async setPerson(who: Who) {
     const a = await new Avatar().load(this.base, who)
@@ -133,6 +153,10 @@ export class Game {
     this.input.clear()
     this.input.lockMouse()
     if (!this.started) {
+      removeEventListener('resize', this.frameMenu)
+      $('#menu').classList.remove('intro')
+      this.s.camera.zoom = 1
+      this.s.camera.clearViewOffset()
       this.started = true
       this.view.reset(this.walker.yaw)
     }
@@ -296,7 +320,12 @@ export class Game {
     const i = this.input,
       w = this.s.world
     i.pollPad(dt)
-    if (this.menu && !this.started) return this.orbit(dt)
+    if (this.menu && !this.started) {
+      const [e, n] = this.s.index.spawn.at
+      menuView(this.s.camera, this.s.world.pos(e, n, 70), this.reducedMotion.matches ? Infinity : this.t)
+      this.avatar.update(dt, 0)
+      return
+    }
     if (i.hit('map') && (this.playing || this.atlas.open)) this.toggleMap()
     if (i.hit('pause')) {
       if (this.atlas.open) this.toggleMap()
@@ -362,17 +391,6 @@ export class Game {
     }
     this.adapt(dt)
     void w
-  }
-  /** While the menu is up: a slow turn above the Schloss forecourt. */
-  private orbit(dt: number) {
-    void dt
-    const o = this.s.index.spawn.at,
-      a = this.t * 0.035 + 1.95,
-      c = this.s.camera,
-      p = this.s.world.pos(o[0] + 6, o[1] + 4, 60.4)
-    c.position.set(p.x + Math.sin(a) * 78, 60.4 + 15, p.z + Math.cos(a) * 78)
-    c.lookAt(p.x - 22, 60.4 + 9, p.z)
-    this.avatar.update(dt, 0)
   }
   private closest(): Parked | null {
     const p = this.walker.pos

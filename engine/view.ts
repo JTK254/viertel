@@ -3,6 +3,14 @@ import * as THREE from 'three'
 import type { Input } from './input.ts'
 import type { Physics } from './physics.ts'
 export type Target = { at: THREE.Vector3; eye: THREE.Vector3; yaw: number; q?: THREE.Quaternion; speed: number; car: boolean; size: number }
+
+/** Glide across the open forecourt and come to rest on the axis of the Schloss. */
+export function menuView(camera: THREE.PerspectiveCamera, spawn: THREE.Vector3, seconds: number) {
+  const remaining = Math.max(0, 1 - seconds / 20) ** 2
+  camera.position.set(spawn.x + 49 + 15 * remaining, spawn.y + 8 * remaining, spawn.z + 11 - 29 * remaining)
+  camera.lookAt(spawn.x - 64, spawn.y + 4, spawn.z + 1.5)
+}
+
 export class View {
   yaw = 0
   pitch = -0.12
