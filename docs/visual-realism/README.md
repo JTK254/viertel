@@ -13,12 +13,12 @@
 
 ## Pick a change
 
-These are suggestions. [Issue #12](https://github.com/schwarzfischer1776/viertel/issues/12) connects the daylight work. Check the [live board](https://schwarzfischer1776.github.io/viertel/map/) and [task briefs](../../tasks/) for current scope and availability. Follow [AGENTS.md](../../AGENTS.md) to claim one task before building. The locations below are comparison points.
+These are suggestions. [Issue #12](https://github.com/schwarzfischer1776/viertel/issues/12) collects the ideas behind it. Check the [live board](https://schwarzfischer1776.github.io/viertel/map/) and [task briefs](../../tasks/) for current scope and availability. Follow [AGENTS.md](../../AGENTS.md) to claim one task before building. The locations below are comparison points.
 
 | Start with | Try | How to tell it helped |
 | --- | --- | --- |
 | Glass · `engine:window-glass` | Balance room light and street reflections in [glass.ts](../../engine/glass.ts). Keep panes of one shop consistent. | Face a café and find the counter. Walk past it and watch the reflection take over smoothly. |
-| Daylight · `engine:daylight` | Compare the existing colour grade with a neutral version. Keep sky and sun fixed. | Pale sandstone holds detail in sun. Stepping under an arch reveals the joints without a jump in brightness. |
+| Colour under the light | The light is settled: `MOMENT` in [sky.ts](../../engine/sky.ts) and `Film` in [post.ts](../../engine/post.ts). Correct the colour of a surface in its recipe or material. | Pale sandstone holds detail in sun. Stepping under an arch reveals the joints without a jump in brightness. |
 | The first four metres · `kit:shopfronts` | Use the surveyed trade and building age to choose the entrance, frame, awning and display. Give a pub small panes and a bookshop a deep display window. | Cover the invented names. Can you tell the trades apart? Check the side view for real recesses, sills and handles. |
 | Contact and wear · `engine:contact-shadows`, `kit:wall-weathering` | Anchor small objects in shade. Test a worn threshold between sheltered and exposed stone. | The base meets the ground. Wear follows feet and rain, leaving sheltered surfaces quieter. |
 | Trees · `engine:foliage` | Vary crown gaps and the light on inner leaves using species and size. Preserve the surveyed positions. | Branches show through. A line of trees keeps its individual silhouettes as you approach. |
@@ -49,7 +49,7 @@ npm ci --ignore-scripts --prefix ../viertel-before
 node tools/compare.ts ../viertel-before
 ```
 
-Open `.shots/comparison/index.html` after success. Both checkouts run their own game servers. The local default is Best at 1280 × 720. Add `--software` for the CI setting of Balanced at 960 × 540 with SwiftShader. Commit or stage new files so the camera selection sees them.
+Open `.shots/comparison/index.html` after success. Both checkouts run their own game servers. The local default is HD at 1280 × 720. Add `--software` for the CI setting of High at 960 × 540 with SwiftShader. Commit or stage new files so the camera selection sees them.
 
 ## Five repeatable views
 
@@ -69,7 +69,7 @@ node tools/realism.ts
 
 This takes all five twice, once from the project's main and once from your folder, puts them side by side in `.shots/realism/`, measures them and times a frame. For a single picture: `node tools/shot.ts .shots/a.jpg 405077,5757880.3,59.0855,132,7,66 --q high --size 1280x720`. Discard timed-out shots, which can be missing buildings or shadows. Add `--query clean=1` for a separate [wear comparison](../../spec/SURFACES.md).
 
-Walk through the scene on Fast and Best to spot flicker and abrupt changes. For shared changes also follow the [engine review views](../../spec/ENGINE.md#trying-it-out), including a housing estate. Report frame time on Balanced and any change in download size against the [performance budgets](../../spec/ENGINE.md#budgets).
+Walk through the scene on Fast and HD to spot flicker and abrupt changes. For shared changes also follow the [engine review views](../../spec/ENGINE.md#trying-it-out), including a housing estate. Report frame time on High and any change in download size against the [performance budgets](../../spec/ENGINE.md#budgets).
 
 ## From one street to a city
 

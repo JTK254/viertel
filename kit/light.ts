@@ -74,7 +74,7 @@ export function skyOf(n: number, look: (x: number, y: number, z: number) => read
 }
 
 const LINEAR = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2),
-  /** How strongly leaves thin out the light, per metre, and their colour. */ LEAF = 0.17,
+  /** How strongly leaves thin out the light, per metre: less than their number says, because real crowns have gaps. And their colour. */ LEAF = 0.12,
   LEAF_COLOUR = [0.13, 0.2, 0.055],
   /** The same for things that hang in the air. */ HANGING = 2.2,
   /** Open land beyond everything that is known. */ OPEN_LAND = [0.13, 0.13, 0.1],

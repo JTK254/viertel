@@ -10,4 +10,4 @@ size: M
 - No rain under roofs, arcades and trees: a small height map around the player, taken from above, is enough.
 - Less grip for cars in `engine/drive.ts`, wipers and drops on the windscreen, sound of rain on asphalt, leaves and car roofs.
 
-**Done when** dry weather looks and drives exactly as before, and rain costs less than 2 ms at medium quality.
+**Done when** dry weather looks and drives exactly as before, and rain costs less than 2 ms at the picture level "High".

@@ -381,7 +381,7 @@
         $('#diff').href = 'https://github.com/schwarzfischer1776/viertel/compare/' + before.sha + '...' + after.sha
         $('#diff').textContent = [before, after].map(r => r.sha.slice(0, 7) + (r.dirty ? ' + local edits' : '')).join(' → ') + ' ↗'
         $('#settings').textContent =
-          width + ' × ' + height + ' · ' + ({ medium: 'Balanced', high: 'Best', low: 'Fast' }[quality] || quality)
+          width + ' × ' + height + ' · ' + ({ low: 'Fast', medium: 'High', high: 'HD', ultra: 'Ultra HD' }[quality] || quality)
         $('#omitted').textContent = skipped.length ? 'Unpaired blocks · ' + skipped.join(', ') : ''
         const group = $('#scenes')
         group.replaceChildren()

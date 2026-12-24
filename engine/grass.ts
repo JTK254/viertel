@@ -1,4 +1,4 @@
-// Blades of grass around the camera. The lawn texture carries the distance; these carry the first thirty metres.
+// Blades of grass around the camera. The lawn texture carries the distance; these carry the first metres.
 import * as THREE from 'three'
 import { SURFACE_CODE } from '../kit/ground.ts'
 import { noiseAt } from './surface.ts'
@@ -6,9 +6,8 @@ import { wearMap } from './wear.ts'
 import type { World } from './world.ts'
 
 const CHUNK = 6,
-  FAR = 30,
   BLADES = 9
-type Chunk = { data: Float32Array; n: number }
+type Chunk = { spot: Float32Array; look: Float32Array }
 const dice = (a: number, b: number) => {
   let s = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0
   return () => {
@@ -28,12 +27,16 @@ export class Grass {
   private chunks = new Map<string, Chunk>()
   private key = ''
   private per: number
+  private far: number
   private cap: number
   private dirty = true
-  constructor(world: World, amount: number, time: { value: number }, sun: THREE.Vector3) {
+  /** Squares just out of sight, still to be grown. */ private ahead: [number, number][] = []
+  /** `amount`: 1 is a dense lawn. `far`: metres, thinning out from half way. */
+  constructor(world: World, amount: number, far: number, time: { value: number }, sun: THREE.Vector3) {
     this.world = world
+    this.far = far
     this.per = Math.round(9.5 * amount * CHUNK * CHUNK)
-    this.cap = Math.round((((FAR + CHUNK) * 2) / CHUNK) ** 2 * this.per * 0.82)
+    this.cap = Math.round((((far + CHUNK) * 2) / CHUNK) ** 2 * this.per * 0.82)
     // one clump: a handful of bent blades, each two quads and a tip
     const pos: number[] = [],
       side: number[] = [],
@@ -94,19 +97,19 @@ export class Grass {
           `
   vec2 lawn = vec2( spot.x + airAt.x, spot.z - airAt.y ); vec4 big = textureLod( wearMap, lawn * .032, 1. ); float vast = textureLod( wearMap, lawn * .008, 0. ).r; // the same dry patches as on the ground, see wear.ts
   vDry = vec2( smoothstep( .45, .95, big.r * .45 + vast * .35 + big.a * .2 ) * .7, 1. + .24 * ( big.r - .5 ) + .2 * ( vast - .5 ) );
-  float d = distance( spot.xyz, cameraPosition ), keep = 1. - smoothstep( ${(FAR * 0.45).toFixed(1)}, ${FAR.toFixed(1)}, d + look.y * 9. ), c = cos( spot.w ), sn = sin( spot.w ), wide = .0036 + .00042 * d; vec3 p = position; p.xz += blade.xy * wide; p.xz = mat2( c, sn, - sn, c ) * p.xz; p.y *= look.x * keep;
+  float d = distance( spot.xyz, cameraPosition ), keep = 1. - smoothstep( ${(far * 0.45).toFixed(1)}, ${far.toFixed(1)}, d + look.y * ${(far * 0.3).toFixed(1)} ), c = cos( spot.w ), sn = sin( spot.w ), wide = .0036 + .00042 * d; vec3 p = position; p.xz += blade.xy * wide; p.xz = mat2( c, sn, - sn, c ) * p.xz; p.y *= look.x * keep;
   float g = sin( time * 1.6 + spot.x * .35 + spot.z * .27 ) + .5 * sin( time * 3.7 + spot.x * 1.9 ); p.xz += vec2( .5, .32 ) * g * look.x * .16 * blade.z * blade.z; vec3 transformed = spot.xyz + p; if ( keep < .02 ) transformed = vec3( 0., - 1e4, 0. ); vB = vec3( blade.z, blade.w, look.y ); vP = transformed;`,
         )
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vB, vP; varying vec2 vDry; uniform vec3 sunDir;')
         .replace(
           '#include <map_fragment>',
-          'vec3 lo = vec3( .062, .088, .022 ), hi = mix( vec3( .168, .222, .050 ), vec3( .27, .25, .10 ), step( .84, vB.y ) * .8 ); diffuseColor = vec4( mix( lo, hi, pow( vB.x, .8 ) ) * ( .82 + .36 * vB.z ), 1. ); diffuseColor.rgb *= vDry.y * mix( vec3( 1. ), vec3( 1.3, 1.08, .6 ), vDry.x );',
+          'vec3 lo = vec3( .070, .086, .021 ), hi = mix( vec3( .176, .220, .050 ), vec3( .27, .25, .10 ), step( .84, vB.y ) * .8 ); diffuseColor = vec4( mix( lo, hi, pow( vB.x, .8 ) ) * ( .82 + .36 * vB.z ), 1. ); diffuseColor.rgb *= vDry.y * mix( vec3( 1. ), vec3( 1.3, 1.08, .6 ), vDry.x );',
         )
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;')
         .replace(
           '#include <aomap_fragment>',
-          'reflectedLight.indirectDiffuse *= mix( .62, 1.05, vB.x ); reflectedLight.indirectSpecular *= .12; reflectedLight.directSpecular *= .16;',
+          'reflectedLight.indirectDiffuse *= mix( .62, 1.05, vB.x ); reflectedLight.indirectSpecular *= .12; reflectedLight.directSpecular *= .05;',
         )
     }
     m.customProgramCacheKey = () => 'grass'
@@ -120,7 +123,8 @@ export class Grass {
   private grow(cx: number, cy: number): Chunk | null {
     const w = this.world,
       o = w.origin,
-      data = new Float32Array(this.per * 6),
+      spot = new Float32Array(this.per * 4),
+      look = new Float32Array(this.per * 2),
       r = dice(cx, cy)
     let n = 0
     if (w.heightAt((cx + 0.5) * CHUNK, (cy + 0.5) * CHUNK) === null) return null
@@ -137,9 +141,15 @@ export class Grass {
       if (h === null) continue
       const patch = noiseAt(e * 0.16, m * 0.16),
         tall = wild ? 0.12 + 0.2 * k : 0.055 + 0.045 * k + 0.03 * Math.max(0, patch - 0.45)
-      data.set([e - o[0], h - 0.012, o[1] - m, turn, tall, k], n++ * 6)
+      spot[n * 4] = e - o[0]
+      spot[n * 4 + 1] = h - 0.012
+      spot[n * 4 + 2] = o[1] - m
+      spot[n * 4 + 3] = turn
+      look[n * 2] = tall
+      look[n * 2 + 1] = k
+      n++
     }
-    return { data, n }
+    return { spot: spot.slice(0, n * 4), look: look.slice(0, n * 2) }
   }
   update(eye: THREE.Vector3) {
     if (!this.per) return
@@ -147,31 +157,41 @@ export class Grass {
       cx = Math.floor(e / CHUNK),
       cy = Math.floor(m / CHUNK),
       key = `${cx} ${cy}`
-    if (key === this.key && !this.dirty) return
+    if (key === this.key && !this.dirty) {
+      // a whole row of squares at once would cost a frame at every sixth metre: grow the next row two by two while the last one is being crossed
+      for (const [x, y] of this.ahead.splice(0, 2)) {
+        const c = this.grow(x, y)
+        if (c) this.chunks.set(`${x} ${y}`, c)
+      }
+      return
+    }
     this.key = key
     this.dirty = false
-    const R = Math.ceil(FAR / CHUNK),
+    this.ahead = []
+    const R = Math.ceil(this.far / CHUNK) + 1,
       keep = new Set<string>()
     let n = 0
     for (let y = -R; y <= R; y++)
       for (let x = -R; x <= R; x++) {
-        if (Math.hypot(Math.max(0, Math.abs(x) - 0.5), Math.max(0, Math.abs(y) - 0.5)) * CHUNK > FAR) continue
+        const d = Math.hypot(Math.max(0, Math.abs(x) - 0.5), Math.max(0, Math.abs(y) - 0.5)) * CHUNK
+        if (d > this.far + CHUNK) continue
         const k = `${cx + x} ${cy + y}`
         let c = this.chunks.get(k) ?? null
+        if (d > this.far) {
+          if (c) keep.add(k)
+          else this.ahead.push([cx + x, cy + y])
+          continue
+        }
         if (!c) {
           c = this.grow(cx + x, cy + y)
-          if (!c) {
-            this.dirty = false
-            continue
-          }
+          if (!c) continue
           this.chunks.set(k, c)
         }
         keep.add(k)
-        for (let i = 0; i < c.n && n < this.cap; i++, n++) {
-          const q = i * 6
-          this.spot.array.set(c.data.subarray(q, q + 4), n * 4)
-          this.look.array.set(c.data.subarray(q + 4, q + 6), n * 2)
-        }
+        const m = Math.min(c.look.length / 2, this.cap - n)
+        this.spot.array.set(c.spot.subarray(0, m * 4), n * 4)
+        this.look.array.set(c.look.subarray(0, m * 2), n * 2)
+        n += m
       }
     for (const k of this.chunks.keys()) if (!keep.has(k)) this.chunks.delete(k)
     this.spot.clearUpdateRanges()

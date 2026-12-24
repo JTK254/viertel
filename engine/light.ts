@@ -124,9 +124,11 @@ type State = {
   base?: Uint16Array
   /** Average brightness at head height, every ten metres. */ eye?: Float32Array
 }
-/** Exposure of the picture on open land, and how far it goes along with the light where the camera is. */
-const EXPOSURE = 1.28,
-  ADAPT = 0.46
+/** Exposure of the picture on open land, how far it goes along with the light where the camera is, and how much brighter it gets at the very most:
+ *  a street or an arcade opens the eye a little, a dark passage or a wood as far as it goes. Any wider, and the sunny street outside burns out. */
+const EXPOSURE = 1.23,
+  ADAPT = 0.56,
+  MOST = 2.6
 export class Light {
   /** No fading, for pictures. */ instant = false
   /** Nothing left to work out for what is loaded. */ settled = false
@@ -282,9 +284,10 @@ export class Light {
       here = (eye[k] * (1 - x + i) + eye[k + 1] * (x - i)) * (1 - y + j) + (eye[k + S] * (1 - x + i) + eye[k + S + 1] * (x - i)) * (y - j)
       here += (open - here) * Math.min(1, Math.max(0, up / 15 - 0.6)) // up in the air it is always bright
     }
-    const want = EXPOSURE * Math.min(2.2, Math.max(1, (open / Math.max(here, 1e-3)) ** ADAPT)),
+    const more = Math.max(0, (open / Math.max(here, 1e-3)) ** ADAPT - 1),
+      want = EXPOSURE * (1 + (MOST - 1) * (1 - Math.exp(-more / (MOST - 1)))),
       r = this.renderer
-    r.toneMappingExposure += (want - r.toneMappingExposure) * (this.instant ? 1 : 1 - Math.exp(-dt / 0.6))
+    r.toneMappingExposure += (want - r.toneMappingExposure) * (this.instant ? 1 : 1 - Math.exp(-dt / 0.9))
   }
   /** Lets go of what is far away, so that its place is free for others. */
   private leave(e: number, n: number) {

@@ -1,5 +1,5 @@
 // Plays the game with a robot: loads, walks, runs, jumps, bumps into a wall, gets into a car, drives, gets out, opens the map.
-//   node tools/playtest.ts [--url http://…] [--out .shots] [--q medium]      starts the game server itself if none is running
+//   node tools/playtest.ts [--url http://…] [--out .shots] [--q low|medium|high|ultra]      starts the game server itself if none is running
 //   The three parts (on foot, by car, map) run at the same time, each in its own browser page.
 import fs from 'node:fs'
 import { chromium } from 'playwright-core'

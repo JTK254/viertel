@@ -148,7 +148,7 @@ const SHOWS: Partial<Record<MatName, [patches: number, dirt: number, moss: numbe
   paint: [0.3, 0.3, 0, 0],
   copper: [0.7, 0.8, 0, 0],
   'roof-tile': [1, 0.7, 1, 0],
-  'roof-slate': [0.8, 0.6, 0.6, 0],
+  'roof-slate': [0.8, 0.6, 0.3, 0],
   'roof-shingle': [1, 0.6, 0.9, 0],
   'roof-flat': [1, 0.3, 0.7, 0.5],
   asphalt: [0.8, 0, 0, 0.8],

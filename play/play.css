@@ -352,6 +352,11 @@ kbd + kbd {
   background: #fff;
   font-weight: 400;
 }
+#level {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  font-weight: 400;
+}
 .set input {
   display: block;
   width: 100%;

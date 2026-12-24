@@ -13,4 +13,4 @@ The streets have parked cars only. Give them traffic.
 - Signals switch (`kit/props.ts`, lights drawn by `engine/surface.ts`), for cars and pedestrians in turn.
 - The player can stop a car and take it.
 
-**Done when** you can stand at Schlossplatz for five minutes without a traffic jam, a car through a car or a car off the road, and the frame time grows by less than 3 ms at medium quality.
+**Done when** you can stand at Schlossplatz for five minutes without a traffic jam, a car through a car or a car off the road, and the frame time grows by less than 3 ms at the picture level "High".

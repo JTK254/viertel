@@ -20,23 +20,40 @@ The kit works in metres with x east, y north, z up. `Mesh.pack()` turns that int
 
 The sun and its shadows are drawn anew in every frame. All other light, from the sky and thrown back by walls, ground and leaves, is worked out once per block while you play, in a worker beside the game. Nothing has to be downloaded or prepared for it: a new block, a changed recipe or another city gets it by itself.
 
-- **`kit/columns.ts`** boils a finished block down to columns of one metre: height of the ground, solid from and to, colours.
+- **`kit/columns.ts`** boils a finished block down to columns of one metre: height of the ground, solid from and to, colours. Halls that are empty inside and closed all around count as solid, otherwise they would darken the walls from within.
 - **`kit/light.ts`** spreads points over the block, a fine grid (2.5 m apart) and a coarse one (10 m apart), and looks from each point in 64 directions at the block and its eight neighbours. What it sees is sky, sunlit or shaded wall, roof, ground or leaves. Two rounds, so light arrives after two bounces. Per point and colour it keeps the brightness and the direction most light comes from.
-- **`engine/light.ts`** hands out the work, nearest blocks first, steps back while blocks are being built, and gives every `MeshStandardMaterial` the result. The fine grid reaches 150 m from the player, the coarse one everywhere; quality "Low" has only the coarse one. A shader of your own finds the light in `air` after `lights_fragment_maps`; `airOn(air, normal)` is what arrives on a surface. It also sets the exposure, because eyes get used to the shade.
+- **`engine/light.ts`** hands out the work, nearest blocks first, steps back while blocks are being built, and gives every `MeshStandardMaterial` the result. The fine grid reaches 150 m from the player, the coarse one everywhere; the level "Fast" has only the coarse one. A shader of your own finds the light in `air` after `lights_fragment_maps`; `airOn(air, normal)` is what arrives on a surface. It also sets the exposure, because eyes get used to the shade: slowly, and never more than a dark lane needs.
 
-What it cannot do: things smaller than about two metres throw no light and no soft shadow (corners are left to the effect in `post.ts`), and neither do cars and people. The sun stands still. If it moves, or the sky changes, the blocks have to be worked out again: `lightOf` in `engine/sky.ts` is where sun and sky come from.
+What it cannot do: things smaller than about two metres throw no light and no soft shadow (corners are left to the effect in `post.ts`), and neither do cars and people. The sun stands still, at 10:33 on a 23rd of April. If it moves, or the sky changes, the blocks have to be worked out again.
 
-It costs 0.3 ms per frame at "Balanced" and 1 to 2.5 ms at "High", about 1.3 s of a worker's time for a block nearby and 0.1 s for one far away, and roughly 70 MB of memory. `tests/light.test.ts` holds it to what light does: narrow streets are darker, a red wall in the sun colours what is opposite, neighbouring blocks agree.
+**One place for the moment.** `MOMENT` in `engine/sky.ts` says where the sun stands, how strong sun and sky are, how hazy the air is and what colour the haze has. Shadows, baked light, sky, reflections and weathering all read it. Never write an angle of the sun anywhere else.
+
+**One place for the film.** `Film` in `engine/post.ts` turns light into the picture, like the film in a camera: contrast in the middle, bright stone that keeps its joints, shade you can still see into. A surface that looks wrong in it needs a better colour of its own, not another curve.
+
+It costs 0.3 ms per frame at "High" and 1 to 2.5 ms at "HD", about 1.3 s of a worker's time for a block nearby and 0.1 s for one far away, and roughly 70 MB of memory. `tests/light.test.ts` holds it to what light does: narrow streets are darker, a red wall in the sun colours what is opposite, neighbouring blocks agree.
 
 ## Surfaces
 
 The picture inside a material is neutral, the recipe's tint gives the colour, and `engine/wear.ts` adds what weather and use leave behind: patches, streaks, moss, cracks, a shade for every stone. Marks in exact places, such as streaks under a sill or tar joints in a street, come from the kit as a thin extra layer on nearby blocks (`kit/stains.ts`). The rules it follows and how to extend it: [SURFACES.md](SURFACES.md).
 
-It costs about half a millisecond per frame at "Balanced" and 0.5 to 2 ms at "High", one draw call per block nearby, about 0.1 s when the game starts, and nothing to download.
+It costs about half a millisecond per frame at "High" and 0.5 to 2 ms at "HD", one draw call per block nearby, about 0.1 s when the game starts, and nothing to download.
 
 ## Budgets
 
-Measured on a laptop, quality "Balanced", standing in the middle of Schlossplatz.
+The menu offers four picture levels. In code, saved settings and tools they keep their short names; the table `QUALITY` in `engine/post.ts` says what each one contains, and a new effect gets a line there.
+
+| In the menu | In code | For | Work per frame |
+|---|---|---|---|
+| Fast | `low` | phones, older computers | under 6 ms at 1600 × 900 |
+| High | `medium` | most laptops | under 10 ms at 1600 × 900 |
+| HD | `high` | a good graphics card; what computers start with | under 12 ms at 2560 × 1440 |
+| Ultra HD | `ultra` | a strong graphics card | under 16 ms at 2560 × 1440 |
+
+The sizes are windows on a screen with one pixel per point. On finer screens a level draws more, up to its own limit of pixels (`pixels` in the table), and a higher level is never less sharp than the one below. If frames still take too long, the game gives up sharpness by itself, step by step, and takes it back when there is room (`adapt` in `engine/game.ts`). At 2560 × 1440 HD needs up to 1.5 GB of graphics memory and Ultra HD up to 2 GB.
+
+Ultra HD may be expensive, but not for nothing: whatever it adds has to be visible in a picture beside HD. The other three must not pay for it.
+
+The rest is measured on a laptop, level "High", standing in the middle of Schlossplatz.
 
 | | |
 |---|---|
@@ -44,14 +61,14 @@ Measured on a laptop, quality "Balanced", standing in the middle of Schlossplatz
 | Draw calls | under 450 with shadows |
 | Triangles | under 7 million with shadows |
 | A block | under 1.4 million triangles near, 60,000 far, built in under a second in a worker |
-| First step into the world | under 27 MB downloaded, under 12 MB in low quality |
+| First step into the world | under 27 MB downloaded, under 12 MB at "Fast" |
 
 A change that costs time says how much, with numbers from before and after.
 
 ## Trying it out
 
 ```
-npm run dev                     http://localhost:5317/play/ ; add ?go to start at once, ?q=low for the lowest quality
+npm run dev                     http://localhost:5317/play/ ; add ?go to start at once, ?q=low, medium, high or ultra for the picture level
 npm run play-test               a robot walks, drives and opens the map, about 20 seconds
 npm test                        kit parts are closed and right way round, examples in the spec work
 npm run types

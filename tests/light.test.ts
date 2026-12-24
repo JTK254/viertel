@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
-import { lightOf } from '../engine/sky.ts'
+import { lightOf, MOMENT } from '../engine/sky.ts'
 import { COLS, columnsOf, STEP } from '../kit/columns.ts'
 import { Panes } from '../kit/glass.ts'
 import { airOf, BRIGHT, FAR, NEAR, onSurface, openAir, skyOf, type Around, type Sun } from '../kit/light.ts'
@@ -50,6 +50,13 @@ test('columns: houses, arcades, thin things and kerbs', () => {
   box(m, [70, 20, Z + 3], 6, 6, 0.1, 0, undefined, true) // a sign
   box(m, [90, 20, Z], 6, 6, 0.15) // a kerb
   box(m, [250, 100, Z], 20, 10, 8) // over the border
+  // an empty shell with a portal: four walls and a lid high up
+  box(m, [150, 141, Z], 20, 2, 14)
+  box(m, [150, 159, Z], 20, 2, 14)
+  box(m, [141, 150, Z], 2, 20, 14)
+  box(m, [159, 145, Z], 2, 8, 14)
+  box(m, [159, 156, Z], 2, 8, 14)
+  box(m, [150, 150, Z + 14], 20, 20, 1, 0, undefined, true)
   const c = flat(m),
     k = (x: number, y: number) => y * COLS + x,
     h = (v: number) => Math.round((v * STEP - Z) * 100) / 100
@@ -60,6 +67,7 @@ test('columns: houses, arcades, thin things and kerbs', () => {
   assert.equal(c.top[k(70, 20)], c.ground[k(70, 20)], 'signs do not block light')
   assert.equal(c.top[k(90, 20)], c.ground[k(90, 20)], 'kerbs are ground')
   assert.equal(h(c.top[k(245, 100)]), 8)
+  assert.ok(h(c.lo[k(150, 150)]) <= 0.05, 'the hollow inside of a large building counts as solid')
   assert.ok(c.over.length / 4 > 80 && c.over.length / 4 < 120, `${c.over.length / 4} columns over the border`)
 })
 test('open land gets the whole sky', () => {
@@ -134,16 +142,27 @@ test('every point next to open air has light', () => {
 })
 test('the sky file of the game gives the light it promises', () => {
   const info = JSON.parse(fs.readFileSync('public/sky/day.json', 'utf8')),
-    l = lightOf(info, 128),
-    white = [1.2, 1.02, 0.76]
+    l = lightOf(info),
+    white = MOMENT.white.map(w => w * MOMENT.sky)
   assert.equal(info.dome.length, 24 * 8 * 3)
   l.sky.up.forEach((v, c) => assert.ok(Math.abs(v / (info.sky[c] * white[c]) - 1) < 0.12, `colour ${c}: ${v.toFixed(2)} instead of ${(info.sky[c] * white[c]).toFixed(2)}`)) // prettier-ignore
   // the brightest part of the sky is around the sun, in the south-east
   let best = 0
-  for (let i = 0; i < 32; i++) if (l.sky.light[i * 3 + 1] > l.sky.light[best * 3 + 1]) best = i
+  for (let i = 0; i < l.sky.light.length / 3; i++) if (l.sky.light[i * 3 + 1] > l.sky.light[best * 3 + 1]) best = i
   const [x, y, z] = l.sky.dir.slice(best * 3, best * 3 + 3)
   assert.ok(
-    x * l.sun.dir[0] + y * l.sun.dir[1] + z * l.sun.dir[2] > 0.7,
+    x * l.sun.dir[0] + y * l.sun.dir[1] + z * l.sun.dir[2] > Math.cos((20 * Math.PI) / 180),
     `brightest towards ${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`,
   )
+})
+test('the sun stands where it stood over Münster on 23 April at 10:33', () => {
+  // plain numbers on purpose: whoever moves the sun or changes its strength has to say so here as well
+  const l = lightOf(JSON.parse(fs.readFileSync('public/sky/day.json', 'utf8'))),
+    [e, n, up] = l.sun.dir,
+    near = (is: number, want: number, off: number, what: string) =>
+      assert.ok(Math.abs(is - want) <= off, `${what}: ${is.toFixed(2)} instead of ${want}`)
+  near((Math.atan2(e, n) * 180) / Math.PI, 122, 1, 'compass direction')
+  near((Math.asin(up) * 180) / Math.PI, 37.3, 1, 'height')
+  ;[7, 6.5, 5.5].forEach((v, c) => near(l.sun.light[c], v, v * 0.12, `sunlight, colour ${c}`))
+  ;[1.5, 1.55, 1.9].forEach((v, c) => near(l.sky.up[c], v, v * 0.12, `light from the sky, colour ${c}`))
 })

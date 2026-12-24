@@ -11,4 +11,4 @@ Leaves are the next step after that. Today each kind of tree has one round, near
 
 Keep surveyed positions, species and heights intact. Preserve the fade close to the camera. Avoid changing the colour of the entire scene to correct leaves.
 
-**Done when** trees frame the Schloss naturally and a second tree-lined street has distinct crowns. Walk towards and away from them on Fast and Best. Include a short sequence showing the transitions against the sky, with no abrupt colour changes or distracting shimmer. Report frame time and triangle counts on Balanced.
+**Done when** trees frame the Schloss naturally and a second tree-lined street has distinct crowns. Walk towards and away from them on Fast and HD. Include a short sequence showing the transitions against the sky, with no abrupt colour changes or distracting shimmer. Report frame time and triangle counts on High.

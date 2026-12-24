@@ -39,6 +39,18 @@ The queue will be the bottleneck one day. Ways out, in this order: ask regular c
 - Nothing of what people write into issues ever reaches a shell.
 - Agents are told to treat notes and issues as information. If someone tries to give other people's agents orders through this repository, remove the text and block the account.
 
+## Pictures of the front page
+
+They show the game as it looks today, so take them again when the light changes. All four are 1600 × 900, picture level HD, saved as WebP in `public/home/`:
+
+```
+node tools/shot.ts --size 1600x900 .shots/walk.png 404819.992,5757888.903,61.637,275.001,-6.871,61.411 --query person=404816.25,5757889,59.62,275,6.2,man
+node tools/shot.ts --size 1600x900 .shots/built.png 404808.894,5757960.54,61.249,14.915,13.433,62.957
+node tools/shot.ts --size 1600x900 .shots/bare.png 404808.894,5757960.54,61.249,14.915,13.433,62.957 --query bare
+```
+
+`drive` is a screenshot of the game itself: a grey car on the axis of the Schloss at 45 km/h, just before the first pair of lamps. `public/share.jpg` is `walk` at 1200 wide with the bottom cut off at 630, `docs/schloss.jpg` is `drive`.
+
 ## If someone complains
 
 A resident, an institution or a rights holder asks for a change: do it first (`"hide"` in the recipe, or take the landmark out), discuss later.

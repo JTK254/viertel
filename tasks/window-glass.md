@@ -9,4 +9,4 @@ At Frauenstraße 24 the lower panes look almost chalk white. `engine/glass.ts` a
 
 Work with the existing room and reflection data. Trade-specific displays belong to `kit:shopfronts`. Leave car glass, bus shelters and the overall exposure alone.
 
-**Done when** front and oblique views of a café, a home and an office show frame, glass and interior as distinct layers. Walk past in sun and shade on Fast and Best. Check for sudden changes, shimmering frames and reflections that slide between panes. Include matched pictures and the frame cost on Balanced.
+**Done when** front and oblique views of a café, a home and an office show frame, glass and interior as distinct layers. Walk past in sun and shade on Fast and HD. Check for sudden changes, shimmering frames and reflections that slide between panes. Include matched pictures and the frame cost on High.

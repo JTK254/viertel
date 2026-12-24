@@ -3,7 +3,7 @@
 //   node tools/shot.ts out.jpg 404_5757_c4:125,40,350      the same inside a block: x, y in metres from its south-west corner, bearing[, pitch[, fov[, height]]]
 //   node tools/shot.ts --top 404_5757_c4 [--close x,y,r]   the block from above with a metre grid, in the same frame as the aerial picture of tools/look.ts
 //   height: metres above sea level, or +1.7 for metres above the ground there. bearing: 0 north, 90 east. pitch: up is positive.
-//   Options: --size 1280x720  --q high|medium|low  --url http://…  --query extra=1  --software (no graphics card: slow, use with --q low)
+//   Options: --size 1280x720  --q ultra|high|medium|low  --url http://…  --query extra=1  --software (no graphics card: slow, use with --q low)
 import fs from 'node:fs'
 import path from 'node:path'
 import { chromium, type Browser } from 'playwright-core'

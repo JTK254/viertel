@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { openStage } from './stage.ts'
-import type { Quality } from './post.ts'
+import { QUALITY, type Quality } from './post.ts'
 import { Trees } from './trees.ts'
 import { Grass } from './grass.ts'
 import { Fleet } from './fleet.ts'
@@ -15,7 +15,7 @@ const q = new URLSearchParams(location.search),
 const nums = (k: string) => q.get(k)?.split(',').map(Number),
   shot = nums('shot'),
   phone = matchMedia('(pointer: coarse)').matches
-const quality = (q.get('q') ?? saved('quality', phone ? 'low' : 'high')) as Quality,
+const quality = [q.get('q'), saved('quality', ''), phone ? 'low' : 'high'].find(n => n && Object.hasOwn(QUALITY, n)) as Quality, // the first name that exists: an old or mistyped one must not stop the game
   who = saved('who', 'man') as Who,
   say = (t: string) => {
     $('#loading').textContent = t
@@ -31,7 +31,7 @@ try {
   const s = await openStage(canvas, base, q.get('city') ?? 'nw/muenster', quality, say),
     trees = new Trees(s.world),
     fleet = new Fleet(s.world),
-    grass = new Grass(s.world, s.q.grass, s.time, s.sky.dir)
+    grass = new Grass(s.world, s.q.grass, s.q.lawn, s.time, s.sky.dir)
   const start = nums('at')
   if (start && s.world.blocks.has(blockIdAt(start[0], start[1]))) s.index.spawn = { at: [start[0], start[1]], bearing: start[2] || 0 } // links from the map page begin where they point
   say('Growing trees')
@@ -140,10 +140,13 @@ try {
         }
       }
     pick.value = quality
+    $('#level').textContent = QUALITY[quality].says
     whoEl.value = who
     vol.value = saved('volume', '.7')
     pick.onchange = () => {
       store('quality', pick.value)
+      q.delete('q') // the address would win over the menu
+      history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash)
       location.reload()
     }
     whoEl.onchange = () => {

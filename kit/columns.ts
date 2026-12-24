@@ -199,6 +199,7 @@ export function columnsOf(m: Mesh, panes: Panes, ground: (x: number, y: number) 
     roofSum[s + 2] += (colour >> 16) & 255
     roofSum[s + 3]++
   }
+  fillHalls(out)
   // windows are dark holes in the wall
   for (let i = 0, n = panes.pos.length; i < n; i += 12) {
     const w = panes.dim[(i / 3) * 4] * panes.dim[(i / 3) * 4 + 1],
@@ -216,6 +217,42 @@ export function columnsOf(m: Mesh, panes: Panes, ground: (x: number, y: number) 
   average(wallSum, out.wall, [168, 158, 144])
   average(roofSum, out.roof, [110, 102, 96])
   return out
+}
+/** Large landmarks are empty shells: a roof high up, walls around, nothing in between. To the light that looks like a huge dark arcade, and
+ *  points of the grid in there would darken the wall outside. So a high room that is closed nearly all around becomes solid. */
+function fillHalls({ ground, lo, top }: Columns) {
+  const HIGH = 7, // metres; arcades and passages are lower
+    OPEN = 0.05, // share of its outline: a portal may stand open
+    seen = new Uint8Array(COLS * COLS),
+    empty = (k: number) => (lo[k] - ground[k]) * STEP > 1.5
+  for (let k = 0; k < seen.length; k++) {
+    if (seen[k] || !empty(k)) continue
+    const room = [k]
+    let open = 0,
+      shut = 0,
+      high = 0
+    seen[k] = 1
+    for (let i = 0; i < room.length; i++) {
+      const at = room[i],
+        x = at % COLS
+      high += (lo[at] - ground[at]) * STEP
+      for (const [step, inside] of [
+        [1, x < COLS - 1],
+        [-1, x > 0],
+        [COLS, at < COLS * (COLS - 1)],
+        [-COLS, at >= COLS],
+      ] as const) {
+        const next = at + step
+        if (!inside) continue
+        if (!empty(next)) top[next] > ground[next] ? shut++ : open++
+        else if (!seen[next]) {
+          seen[next] = 1
+          room.push(next)
+        }
+      }
+    }
+    if (high / room.length > HIGH && open < OPEN * (open + shut)) for (const at of room) lo[at] = ground[at]
+  }
 }
 /** Turns sums into colours; squares without one take it from their neighbours. */
 function average(sum: Float32Array, out: Uint8Array, otherwise: number[]) {

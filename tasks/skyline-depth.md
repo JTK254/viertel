@@ -9,4 +9,4 @@ From above the old town, overlapping roofs and distant towers can be hard to sep
 
 Use the aerial view of Überwasserkirche in `docs/visual-realism/README.md` and a street view of the same tower. Record the second camera so another contributor can repeat the comparison.
 
-**Done when** the tower stands clear of the sky, successive roofs separate and nearby brick joints stay sharp. Include paired before-and-after views from both cameras. Approach the tower on Fast and Best and check for abrupt changes as distant models switch to nearby ones. Report the frame cost on Balanced against `spec/ENGINE.md`.
+**Done when** the tower stands clear of the sky, successive roofs separate and nearby brick joints stay sharp. Include paired before-and-after views from both cameras. Approach the tower on Fast and HD and check for abrupt changes as distant models switch to nearby ones. Report the frame cost on High against `spec/ENGINE.md`.

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Packed } from '../kit/mesh.ts'
 import { LAYER, MAT_NAMES, matDef, type MatName } from '../kit/materials.ts'
 import type { Layers } from './textures.ts'
-import type { SkyUniforms } from './sky.ts'
+import { SKY_LOOK, type SkyUniforms } from './sky.ts'
 import { WEAR_APPLY, WEAR_LOOK, wearMap, wearOf } from './wear.ts'
 
 const NATURAL: MatName[] = ['grass', 'forest', 'soil', 'gravel', 'compacted', 'asphalt', 'asphalt-old', 'foliage'] // sampled twice at different scales to hide repeats
@@ -19,12 +19,8 @@ export const INFO = Array.from(MAT_NAMES, (_, i) => {
 })
 
 /** The surroundings as a shiny surface mirrors them: sky above, the far side of the street below. */
-export const REFLECT = /* glsl */ `
-uniform sampler2D skyMap; uniform float skyTurn, skyCover, skyGain; uniform vec3 skyAmbient;
-vec3 skyAt( vec3 d ) { // d: world direction, y up
-  float a = atan( d.x, - d.z ) / 6.2831853 + skyTurn, e = acos( clamp( d.y, -1., 1. ) ) / 3.14159265 / skyCover;
-  vec3 v = pow( textureLod( skyMap, vec2( a, 1. - min( e, .985 ) ), 0. ).rgb, vec3( 2.2 ) ); return v / max( 1. - v, vec3( .004 ) ) * skyGain;
-}
+export const REFLECT = /* glsl */ `${SKY_LOOK}
+vec3 skyAt( vec3 d ) { return skyShown( textureLod( skyMap, skyUv( d ), 0. ).rgb ); } // d: world direction, y up
 vec3 around( vec3 d ) {
   float a = atan( d.x, d.z ), top = .13 + .1 * h21( vec2( floor( a * 9. ), 3. ) ) + .05 * vnoise( vec2( a * 26., 1. ) );
   vec3 s = skyAt( normalize( vec3( d.x, max( d.y, .02 ), d.z ) ) ), town = skyAmbient * mix( vec3( .10, .085, .07 ), vec3( .16, .14, .12 ), h21( vec2( floor( a * 9. ), 9. ) ) );
@@ -117,13 +113,24 @@ diffuseColor.rgb = alb;`,
   normal = normalize( T * ( nn.x * sc ) + B * ( nn.y * sc ) + normal * nz );
 }`,
       )
-      .replace('#include <emissivemap_fragment>', 'if ( inf.y > .5 ) totalEmissiveRadiance += vTint * 1.6;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `if ( inf.y > .5 ) { float most = max( vTint.r, max( vTint.g, vTint.b ) ), least = min( vTint.r, min( vTint.g, vTint.b ) );
+  totalEmissiveRadiance += vTint * mix( .3, 1.6, smoothstep( .3, .6, 1. - least / max( most, .01 ) ) ); } // by day a street lamp is off and its pale glass only catches light; signals and the warm lamps of rooms are on`,
+      )
       .replace(
         '#include <aomap_fragment>',
         `reflectedLight.indirectDiffuse *= surfN.a; reflectedLight.indirectSpecular *= surfN.a * surfN.a;
-if ( inf.w > .5 ) { reflectedLight.directSpecular *= .25; reflectedLight.indirectSpecular *= .3; } // leaves and grass scatter light, they do not shine
+if ( inf.w > .5 ) { // leaves and grass scatter light, they do not shine
+  reflectedLight.directSpecular *= .05; reflectedLight.indirectSpecular *= .3;
+  if ( vLayer == ${LAYER.grass} ) { reflectedLight.directDiffuse *= vec3( 1.13, .98, .95 ); reflectedLight.indirectDiffuse *= vec3( 1.13, .98, .95 ); } // lawns lean towards yellow, like the blades in grass.ts
+  if ( vLayer == ${LAYER.foliage} && vTint.g > max( vTint.r, vTint.b ) ) { reflectedLight.directDiffuse *= .5; reflectedLight.indirectDiffuse *= .65; } // half of a hedge is the dark between its leaves
+} else if ( vLayer == ${LAYER['roof-slate']} ) { // split stone: nearly black in itself, but with a dull shine that takes on the grey of the sky, also where no sun gets to
+  vec3 up = normalize( ( vec4( normal, 0. ) * viewMatrix ).xyz ), eye = normalize( ( vec4( geometryViewDir, 0. ) * viewMatrix ).xyz );
+  reflectedLight.directDiffuse *= .55; reflectedLight.directSpecular *= .35; reflectedLight.indirectSpecular = airOn( air, reflect( - eye, up ) ) * ( .1 + .5 * pow( 1. - clamp( dot( eye, up ), 0., 1. ), 5. ) ) * surfN.a;
+}
 #ifndef PAINTABLE
-else if ( lies && wr.w > 0. ) { reflectedLight.directSpecular *= .5; reflectedLight.indirectSpecular *= .45; } // the grain of a street shades its own shine
+else if ( lies && wr.w > 0. ) { reflectedLight.directSpecular *= .22; reflectedLight.indirectSpecular *= .45; } // the grain of a street shades its own shine
 #endif
 #ifdef PAINTABLE
 if ( vLayer == ${LAYER.lacquer} ) { // clear coat: sky and skyline mirrored in the paint
