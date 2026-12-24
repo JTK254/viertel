@@ -154,13 +154,22 @@ export type Sign = {
   fg?: string
   bg?: string
 }
+/** A camera in a block: x, y, compass bearing, then if needed pitch, field of view, eye height. */
+export type BlockView = [number, number, number, number?, number?, number?]
 export type Recipe = {
   title: string
   stage: Stage
   /** GitHub names, first builder first. */ by?: string[]
   about?: string
-  /** Where the block's postcard is taken from: x, y, compass bearing, then if needed pitch, field of view, eye height. */
-  view?: [number, number, number, number?, number?, number?]
+  /** Where the block's postcard is taken from. */
+  view?: BlockView
+  /** Real photos that somebody has put beside the game from the same camera. "finished" needs two (spec/REALISM.md). */
+  compared?: {
+    view: BlockView
+    /** A link to a free photo, or "own photo …" or "aerial picture …". */ photo: string
+    /** Who took it, and its licence. */ by?: string
+    /** What still tells the two apart. */ differs: string
+  }[]
   buildings?: Record<string, BuildingEdit>
   hide?: string[]
   /** New surfaces, painted over the survey in this order. */

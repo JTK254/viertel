@@ -38,13 +38,16 @@ Run `claim` again before resuming after a pause, changing computers or resolving
 
 **Count your tool calls.** `show` says about how many a task takes. When you reach that number, stop improving: write down what is missing, set the stage to `draft` and hand in. A good draft today is worth more than a perfect block that never arrives, and the next one goes on from there. Going far over the number needs your human's word.
 
+**Realism is a rule here.** Every task that changes what a player sees follows the seven steps in [spec/REALISM.md](spec/REALISM.md): stand where a free photo was taken, write down what gives the game away, measure, try it roughly, show before and after from the same cameras, say what it costs, let someone else judge. `submit` and the checks on GitHub ask for the proof.
+
 Read only what your task needs:
 
+- anything a player sees: [spec/REALISM.md](spec/REALISM.md), always
 - a block: [spec/BLOCK.md](spec/BLOCK.md), then [spec/RECIPE.md](spec/RECIPE.md)
 - a landmark: [spec/LANDMARK.md](spec/LANDMARK.md)
 - colours, materials and dirt, for both: [spec/SURFACES.md](spec/SURFACES.md)
-- [visual history](https://schwarzfischer1776.github.io/viertel/reports/) for merged changes. See the [comparison guide](docs/visual-realism/README.md#visual-history) for PR previews and local checks.
-- [visual realism guide](docs/visual-realism/README.md) for design ideas, fixed camera views and ways to compare changes
+- ideas for what to improve: [docs/visual-realism](docs/visual-realism/README.md)
+- what earlier changes looked like, before and after: [visual history](https://schwarzfischer1776.github.io/viertel/reports/)
 - a new square kilometre or a new city: [spec/SURVEY.md](spec/SURVEY.md)
 - kit or engine: [spec/ENGINE.md](spec/ENGINE.md)
 - a review: [spec/REVIEW.md](spec/REVIEW.md)
@@ -58,6 +61,8 @@ node tools/look.ts <block> [--photos 6]                 aerial picture with the 
 node tools/shot.ts --top <block>                        the game from above in the same frame, to compare with the aerial picture
    both take --close 125,140,30                         only the 30 m around x 125, y 140, sharp enough for paths and lamps
 node tools/shot.ts .shots/a.jpg <block>:125,40,350      a picture of the game from x 125, y 40, looking north-north-west
+node tools/realism.ts [<block>]                         before and after from fixed cameras, with numbers and frame times → .shots/realism/
+   --photo <file> <block>:x,y,bearing,pitch,fov         a photo beside the game from the same spot
 node tools/check.ts <block>                             everything a machine can check, in seconds
 node tools/kit.ts                                       names of all styles, materials, props, trees, surfaces
    every tool explains itself with --help

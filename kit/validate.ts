@@ -1,5 +1,6 @@
 // Checks recipe.json by hand-written rules, so that the message says what to do and not only that something is wrong.
 import { BEDS } from './beds.ts'
+import { needsNoName, photoProblem, VIEWS_MOST } from './compared.ts'
 import { MAT_NAMES } from './materials.ts'
 import { PROPS } from './props.ts'
 import { STYLES } from './styles.ts'
@@ -168,7 +169,26 @@ const surface = one([
   ]),
   role = one(['road', 'lane', 'walk', 'path', 'green', 'yard', 'water']),
   prop = one([...Object.keys(PROPS), 'bikes']),
-  wall = one(['brick', 'stone'])
+  wall = one(['brick', 'stone']),
+  view = row(num(-250, 500), num(-250, 500), bearing, maybe(num(-60, 60)), maybe(num(15, 100)), maybe(num(0.3, 120)))
+const compared: Rule = (v, at, bad) => {
+  obj(
+    {
+      view,
+      photo: (p, at, bad) => {
+        const why = photoProblem(p)
+        if (why) bad(at, why)
+      },
+      differs: is(
+        v => typeof v === 'string' && v.trim().length >= 15 && v.length <= 400,
+        'must say in 15 to 400 characters what still differs from the photo',
+      ),
+    },
+    { by: text(160) },
+  )(v, at, bad)
+  if (typeof v?.photo === 'string' && v.by === undefined && !needsNoName(v.photo))
+    bad(at, 'needs "by": who took the photo, and its licence, for example "Octo Cat, CC BY-SA 4.0"')
+}
 const recipe = obj(
   { title: text(60), stage: one(['raw', 'draft', 'finished']) },
   {
@@ -177,7 +197,8 @@ const recipe = obj(
       40,
     ),
     about: text(400),
-    view: row(num(-250, 500), num(-250, 500), bearing, maybe(num(-60, 60)), maybe(num(15, 100)), maybe(num(0.3, 120))),
+    view,
+    compared: list(compared, VIEWS_MOST),
     buildings: map(
       obj(
         {},

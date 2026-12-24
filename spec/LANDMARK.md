@@ -6,6 +6,8 @@ A landmark is a building that everyone knows and no style can describe: a church
 
 Two examples to learn from, in the same folder: the bandstand of the palace garden is short and complete, [musikpavillon.ts](../world/nw/muenster/404_5757_c4/landmarks/musikpavillon.ts). The Schloss shows how a large building is put together, [schloss.ts](../world/nw/muenster/404_5757_c4/landmarks/schloss.ts).
 
+**Outline first.** Compare roofs, gables and the number of storeys with a photo against the sky before you carve anything, and follow [REALISM.md](REALISM.md) all the way. The Schloss had every window and the wrong gables.
+
 ## The file
 
 `world/<land>/<city>/<block>/landmarks/<name>.ts`, and in the block's recipe `"landmarks": [{ "src": "<name>", "replaces": ["<survey id>", …] }]`.

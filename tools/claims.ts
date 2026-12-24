@@ -40,7 +40,7 @@ async function end(i: Issue, why: string) {
 }
 
 const issues = (await pages<Issue>('issues?state=open&sort=created&direction=asc')).filter(i => !i.pull_request),
-  open = new Set(openTasks().map(t => t.key)),
+  open = new Set(openTasks(issues).map(t => t.key)),
   pulls = await pages<{ user: { login: string }; head: { ref: string } }>('pulls?state=open'),
   taskOf = (i: Issue) => claimIn(i.title)!,
   /** Work that is handed in and waits for a review does not run out, and does not count towards the three. */

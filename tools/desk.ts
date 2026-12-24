@@ -30,8 +30,9 @@ import {
   type Claim,
   type Issue,
 } from './github.ts'
-import { branchOf, describe, KINDS, openTasks, TOKENS, type Task } from './tasks.ts'
+import { branchOf, describe, KINDS, openTasks, reports, TOKENS, type Task } from './tasks.ts'
 import { current, pulls, taskOn, valid, checkScope, editedBlocks } from './ownership.ts'
+import { fitting, looks, markdown } from './proof.ts'
 import { BLOCK_ID, cities, recipeOf, ROOT } from './world.ts'
 
 const args = process.argv.slice(2),
@@ -54,12 +55,14 @@ const size = opt('size')?.toUpperCase(),
   say = (s = '') => console.log(s)
 const line = (t: Task) => `  ${t.size}  ${t.key.padEnd(30)} ${t.title}`,
   node = (...a: string[]) => spawnSync(process.execPath, a, { cwd: ROOT, stdio: 'inherit' }).status === 0
-const claims = async () => {
+/** What GitHub knows right now, for looking around: all open issues, and the claims among them that count. */
+const news = async () => {
   try {
-    return valid(await openIssues(), true)
+    const issues = await openIssues()
+    return { issues, held: valid(issues, true) }
   } catch (e) {
     say(`(Could not read who works on what: ${(e as Error).message.split('\n')[0]})`)
-    return []
+    return { issues: [], held: [] }
   }
 }
 /** GitHub's list of issues runs a moment behind what was just written. Waits until it shows the change, ten tries at most. */
@@ -96,9 +99,10 @@ const latlon = async (e: number, n: number) => {
   return [lat, lon]
 }
 const WHICH = 'Which task? For example: block:404_5757_d3'
-const task = (key: string | undefined, hint = '') => {
+const done = (block: string) => cities().some(c => recipeOf(c.path, block)?.stage === 'finished')
+const task = (key: string | undefined, issues: Issue[], hint = '') => {
   if (!key) throw new Stop(WHICH)
-  const l = openTasks(),
+  const l = openTasks(issues),
     like = l.filter(t => t.key.endsWith(key) || (t.block === key && t.kind === 'block')),
     t = l.find(t => t.key === key) ?? (like.length === 1 ? like[0] : undefined),
     block = key.replace(/^block:/, '')
@@ -110,17 +114,17 @@ const task = (key: string | undefined, hint = '') => {
         .map(t => t.key)
         .join(', ')}${like.length > 4 ? ' …' : ''}. Write the whole name.`,
     )
-  if (BLOCK_ID.test(block) && cities().some(c => recipeOf(c.path, block)?.stage === 'finished'))
+  if (BLOCK_ID.test(block) && done(block))
     throw new Stop(
-      `Block ${block} is finished. If something there is wrong or missing, say so, then it can be opened again: node tools/desk.ts tip ${block} "…"${hint}`,
+      `Block ${block} is finished. If something there is wrong or missing, say so. With that it is open again, and you can claim it: node tools/desk.ts tip ${block} "…"${hint}`,
     )
   throw new Stop(`"${key}" is not an open task: it is finished, or the name has a typo. See: node tools/desk.ts next --all${hint}`)
 }
 
 async function next() {
-  const held = await claims(),
+  const { issues, held } = await news(),
     taken = new Set(held.map(c => c.place))
-  let l = openTasks().filter(t => !taken.has(placeOf(t.key)) && (!size || t.size === size) && (!kind || t.kind === kind))
+  let l = openTasks(issues).filter(t => !taken.has(placeOf(t.key)) && (!size || t.size === size) && (!kind || t.kind === kind))
   const total = l.length
   if (near) {
     const [e, n] = blockOrigin(near),
@@ -178,18 +182,25 @@ async function next() {
   say(`\nnode tools/desk.ts show ${l[0]?.key ?? '<task>'}`)
   say('Before working on a square, run node tools/desk.ts claim <task> and wait for confirmation.')
 }
+/** Kit and engine change every street at once. */
+const SHARED = [
+  'You opened every picture of node tools/realism.ts: the change helps, and hurts none of the views. The numbers go into the pull request by themselves.',
+  'What it costs stays within the budgets in spec/ENGINE.md.',
+  'Somebody who has not worked on it was asked what is wrong with the pictures (spec/REALISM.md, step 7).',
+]
 const DONE: Record<string, string[]> = {
   block: [
     'Every larger building has the right style, wall and roof colour and number of storeys, compared with a photo or the aerial picture.',
     'Ground, hedges, walls, trees, street furniture and parked cars are plausible; nothing floats, sticks into something else or blocks a door or a road.',
     'You looked at your own pictures from at least four street-level views.',
     'node tools/check.ts <block> passes, postcard.webp shows the block from its best side.',
-    'stage is "finished", or "draft" with the open points written into NOTES.md.',
+    'stage is "finished", with at least two views put beside free photos and written into "compared" (spec/REALISM.md), or "draft" with the open points in NOTES.md.',
   ],
   landmark: [
     'People from here recognise it at a glance: outline, proportions, materials, the details everyone knows.',
     'It stands exactly on the surveyed footprint and height, and replaces the surveyed building in the recipe.',
     'node tools/landmark.ts <block>/<name> reports no problem; you looked at it from four sides, close and far.',
+    'Two views of it stand in "compared" in the recipe, each beside a free photo from the same spot (spec/REALISM.md).',
     'The block has a recipe with your name, and a postcard.',
   ],
   survey: [
@@ -197,10 +208,9 @@ const DONE: Record<string, string[]> = {
     'node tools/check.ts passes for all of them.',
     'You looked at the new ground from above and at two street views; what looks wrong is fixed in pipeline/survey.ts or described in the pull request.',
   ],
+  kit: SHARED,
+  engine: SHARED,
 }
-/** Whether an issue reports something about a block: "wrong: …", with the name anywhere, written like the files (404_5757_d3) or like the map (404 5757 d3). */
-const reports = (i: Issue, block: string) =>
-  /^wrong\s*:/i.test(i.title) && new RegExp(`(?<!\\d)${block.replaceAll('_', '[ _]')}`, 'i').test(`${i.title}\n${i.body ?? ''}`)
 async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Issue[], me: string) {
   say(`${t.key}   ${t.size} (${TOKENS[t.size]})\n${KINDS[t.kind]}: ${t.title}\n`)
   if (claim)
@@ -240,7 +250,8 @@ async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Is
   node tools/plan.ts ${t.block}                    plan with building ids and a metre grid
   node tools/look.ts ${t.block}                    aerial picture with the same grid, and free photos taken here
   node tools/shot.ts --top ${t.block}              the block as it is now from above, in the same frame
-  node tools/shot.ts .shots/a.jpg ${t.block}:125,40,350    … and from x 125 y 40, looking north-north-west`)
+  node tools/shot.ts .shots/a.jpg ${t.block}:125,40,350    … and from x 125 y 40, looking north-north-west
+  node tools/realism.ts --photo <file> ${t.block}:125,40,350    … and beside a photo that was taken there`)
   }
   if (t.kind === 'landmark')
     say(`  Your file: world/${t.city}/${t.key.split(':')[1].replace('/', '/landmarks/')}.ts, named in the block's recipe under "landmarks"`)
@@ -251,11 +262,11 @@ async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Is
     )
   }
   const read = {
-    block: ['spec/BLOCK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
-    landmark: ['spec/LANDMARK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
+    block: ['spec/REALISM.md', 'spec/BLOCK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
+    landmark: ['spec/REALISM.md', 'spec/LANDMARK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
     survey: ['spec/SURVEY.md'],
-    kit: ['spec/ENGINE.md'],
-    engine: ['spec/ENGINE.md'],
+    kit: ['spec/REALISM.md', 'spec/ENGINE.md'],
+    engine: ['spec/REALISM.md', 'spec/ENGINE.md'],
   }[t.kind]
   say(`\nRead first  ${read.join(', ')}`)
   if (DONE[t.kind]) say(`\nDone when\n${DONE[t.kind].map(l => `  - ${l}`).join('\n')}`)
@@ -269,8 +280,9 @@ async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Is
 }
 /** Whether this person may take the task now. Reads the files as they are, so the project's main has to lie in the folder. */
 async function mayTake(key: string, me: string, hint: string) {
-  const t = task(key, hint),
-    held = valid(await openIssues()),
+  const issues = await openIssues(),
+    t = task(key, issues, hint),
+    held = valid(issues),
     other = held.find(c => c.place === placeOf(t.key)),
     mine = held.filter(c => c.user === me)
   if (other && other.user !== me)
@@ -536,6 +548,23 @@ async function submit() {
     (!touched.length && !shared) || node('tools/check.ts', ...(shared ? ['--all'] : touched.map(t => t[1]))),
   ]
   if (ok.includes(false)) throw new Stop('Not handed in: fix what the checks say, then submit again.')
+  // Last, because it takes the longest and because nothing changes files after it. A report that is already there counts if it shows this very state.
+  let proof = ''
+  if (files().some(looks)) {
+    let r = await fitting(base)
+    if (!r) {
+      say(
+        "This changes how the city looks, so the pull request shows it before and after (spec/REALISM.md). Comparing with the project's main …",
+      )
+      const ran = node('tools/realism.ts')
+      r = await fitting(base)
+      if (!ran || !r)
+        throw new Stop(
+          "Not handed in: there is no comparison of this state with the project's main, and what is above says why. Get this through, look at its pictures, then submit again:\n  node tools/realism.ts              (with --software if the graphics card is what fails)",
+        )
+    }
+    proof = `\n\n${markdown(r).trim()}`
+  }
   // Tests and rendering can take a while. Never push after a release or with a replacement claim.
   const latest = (await current()).c
   if (latest.number !== c.number || latest.key !== c.key)
@@ -557,7 +586,7 @@ async function submit() {
       .slice(-2),
     open = pulls(me).filter(p => p.headRefName === branch)
   if (open[0]) {
-    gh(['pr', 'comment', open[0].url, '--body-file', '-'], text)
+    gh(['pr', 'comment', open[0].url, '--body-file', '-'], text + proof)
     say(`Updated ${open[0].url}`)
     return
   }
@@ -586,9 +615,13 @@ async function submit() {
         '--body-file',
         '-',
       ],
-      `${text}\n\n${pic}\n\nCloses #${c.number}\n`,
+      `${text}${proof}\n\n${pic}\n\nCloses #${c.number}\n`,
     ),
   )
+  if (proof)
+    say(
+      'The numbers are in it. The pictures GitHub takes itself ("Visual comparison" among its checks); one that shows the change well you can drag in from .shots/realism/.',
+    )
   say('Handed in. If the checks or a reviewer ask for changes, change them on this branch and submit again.')
 }
 /** What a pull request waits for, said to its author. */
@@ -611,7 +644,7 @@ async function mine() {
   } catch {
     return
   }
-  const l = (await claims()).filter(c => c.user === me)
+  const l = (await news()).held.filter(c => c.user === me)
   let prs: any[] = []
   try {
     prs = pulls(me, 'number,title,url,statusCheckRollup,headRefName,headRefOid,mergeable,reviews', '--author', me) // much to ask, so only for these
@@ -665,8 +698,9 @@ try {
     await next()
   } else if (cmd === 'next') await next()
   else if (cmd === 'show') {
-    const t = task(words[0]),
-      [l, old] = await Promise.all([openIssues, givenBack].map(f => f().catch(() => [] as Issue[])))
+    if (!words[0]) throw new Stop(WHICH)
+    const [l, old] = await Promise.all([openIssues, givenBack].map(f => f().catch(() => [] as Issue[]))),
+      t = task(words[0], l)
     let me = ''
     try {
       me = login()
@@ -687,7 +721,12 @@ try {
       throw new Stop(
         'Say which block and what is wrong there: node tools/desk.ts tip 404_5757_d4 "The house beside the stable is brick, not plaster: <source>"',
       )
-    say(`Thank you: ${gh(['issue', 'create', '-R', SLUG, '--title', `wrong: ${b}`, '--body-file', '-'], `${what}\n`)}`)
+    const url = gh(['issue', 'create', '-R', SLUG, '--title', `wrong: ${b}`, '--body-file', '-'], `${what}\n`)
+    say(`Thank you: ${url}`)
+    if (done(b)) {
+      await caughtUp(l => l.some(i => i.number === +url.split('/').pop()!)) // a claim right after this has to find it
+      say(`The block was finished. With this it is open again, for you as well: node tools/desk.ts claim block:${b}`)
+    }
   } else if (cmd === 'claim') await claim(words[0])
   else if (cmd === 'note' || cmd === 'release') {
     if (!text) throw new Stop(`Say something: node tools/desk.ts ${cmd} "…"`)

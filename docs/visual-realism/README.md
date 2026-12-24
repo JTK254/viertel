@@ -9,6 +9,8 @@
 
 [Anmol Tukrel’s Bike Around NYC](https://bikearoundnyc.com/) inspired this guide. On Perry Street a succession of steps and railings gives the street its rhythm. On Mercer Street sunlight picks out individual paving stones. In Münster, look for the local equivalent. Use [Viertel’s source rules](../../spec/RULES.md) for all measurements, photos and assets.
 
+> **How to work is a rule, not a suggestion:** [spec/REALISM.md](../../spec/REALISM.md) has the seven steps that every visible change goes through. This page has the ideas.
+
 ## Pick a change
 
 These are suggestions. [Issue #12](https://github.com/schwarzfischer1776/viertel/issues/12) connects the daylight work. Check the [live board](https://schwarzfischer1776.github.io/viertel/map/) and [task briefs](../../tasks/) for current scope and availability. Follow [AGENTS.md](../../AGENTS.md) to claim one task before building. The locations below are comparison points.
@@ -33,7 +35,7 @@ Open [Visual history](https://schwarzfischer1776.github.io/viertel/reports/) and
 
 - **Pull requests** that change the world or how it renders get a **Visual comparison** run. Download the `comparison` artifact, unzip it and open `index.html`. The images are embedded, so the file works offline. The preview compares GitHub's test merge with its first parent.
 - **Updates to main** compare the previous tip with the pushed commit. Each successful run adds its images and metadata to the [visual-history branch](https://github.com/schwarzfischer1776/viertel/tree/visual-history). The viewer loads only the selected update. Preview artifacts expire after 14 days. The branch keeps the merged comparisons. The first two reports cover older changes captured locally.
-- **Shared changes** use the four views below and a residential control on Hoyastraße. **Block edits** use the new recipe's camera on both revisions. A batch has room for ten views in total. The report lists omitted recipe blocks. New survey coverage has no matching past view and triggers the shared checks. A fixed camera can miss a change elsewhere, so also walk the affected route.
+- **Shared changes** use the five views below. **Block edits** use the new recipe's camera on both revisions. A batch has room for ten views in total. The report lists omitted recipe blocks. New survey coverage has no matching past view and triggers the shared checks. A fixed camera can miss a change elsewhere, so also walk the affected route.
 - **Changed pixels** measure the fraction of uncompressed pixels with a difference of at least 16 in any 8-bit RGB channel. The viewer shows compressed WebP images. Render counts include shadows. Compare numbers within one pair. Small differences can arise from rendering variation. Check frame time separately.
 - **Failures** leave the last good report intact. Check [the workflow log](https://github.com/schwarzfischer1776/viertel/actions/workflows/visuals.yml) for a timeout or a scene error. Rerun the failed workflow to keep its original revision pair. A manual run on main compares its first parent. An existing archived commit is never replaced.
 
@@ -49,27 +51,23 @@ node tools/compare.ts ../viertel-before
 
 Open `.shots/comparison/index.html` after success. Both checkouts run their own game servers. The local default is Best at 1280 × 720. Add `--software` for the CI setting of Balanced at 960 × 540 with SwiftShader. Commit or stage new files so the camera selection sees them.
 
-## Four repeatable views
+## Five repeatable views
 
-Open a fixed view in the published game, or capture all four locally from the [repository root](../../README.md#run-it-yourself). The commands run one at a time so each view has time to load.
+Open a fixed view in the published game, or capture all five locally from the [repository root](../../README.md#run-it-yourself).
 
 | Live view | Inspect |
 | --- | --- |
 | [Frauenstraße 24](https://schwarzfischer1776.github.io/viertel/play/?shot=405077,5757880.3,59.0855,132,7,66&q=high) | Glass, brick, café entrance and pavement |
 | [Prinzipalmarkt](https://schwarzfischer1776.github.io/viertel/play/?shot=405715.5,5757652,61.7075,24,5,68&q=high) | Arcades, gables and the line between sun and shade |
 | [Schlossplatz](https://schwarzfischer1776.github.io/viertel/play/?shot=404800,5757897,61.475,266,3,62&q=high) | Pale stone, grass and tree crowns |
+| [Hoyastraße](https://schwarzfischer1776.github.io/viertel/play/?shot=405463,5758580.8,59.451,280,4,68&q=high) | An ordinary street: plaster, roofs and parked cars |
 | [Überwasserkirche from above](https://schwarzfischer1776.github.io/viertel/play/?shot=405440,5757865,100.09,319,-14,50&q=high) | Roof colour, tile scale, tower silhouette and distant contrast |
 
 ```sh
-out=.shots/realism-before
-mkdir -p "$out"
-node tools/shot.ts --q high --size 1280x720 "$out/frauenstrasse.jpg" 405077,5757880.3,59.0855,132,7,66
-node tools/shot.ts --q high --size 1280x720 "$out/prinzipalmarkt.jpg" 405715.5,5757652,61.7075,24,5,68
-node tools/shot.ts --q high --size 1280x720 "$out/schlossplatz.jpg" 404800,5757897,61.475,266,3,62
-node tools/shot.ts --q high --size 1280x720 "$out/ueberwasser.jpg" 405440,5757865,100.09,319,-14,50
+node tools/realism.ts
 ```
 
-Repeat with `out=.shots/realism-after`. Keep the camera, resolution and quality fixed. Discard timed-out shots, which can be missing buildings or shadows. Add `--query clean=1` for a separate [wear comparison](../../spec/SURFACES.md).
+This takes all five twice, once from the project's main and once from your folder, puts them side by side in `.shots/realism/`, measures them and times a frame. For a single picture: `node tools/shot.ts .shots/a.jpg 405077,5757880.3,59.0855,132,7,66 --q high --size 1280x720`. Discard timed-out shots, which can be missing buildings or shadows. Add `--query clean=1` for a separate [wear comparison](../../spec/SURFACES.md).
 
 Walk through the scene on Fast and Best to spot flicker and abrupt changes. For shared changes also follow the [engine review views](../../spec/ENGINE.md#trying-it-out), including a housing estate. Report frame time on Balanced and any change in download size against the [performance budgets](../../spec/ENGINE.md#budgets).
 

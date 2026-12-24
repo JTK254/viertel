@@ -10,6 +10,7 @@ const ORDER = [
   'by',
   'about',
   'view',
+  'compared',
   'landmarks',
   'buildings',
   'hide',

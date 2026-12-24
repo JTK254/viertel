@@ -1,10 +1,12 @@
 // Works out what is open, from nothing but the files in this repository. Nobody keeps a list by hand, so nothing can go stale.
-//   block      every surveyed block whose recipe is missing or not finished
+//   block      every surveyed block whose recipe is missing or not finished, or finished and not yet put beside real photos (spec/REALISM.md)
 //   landmark   world/<city>/landmarks.json, minus the ones that have been modelled
 //   survey     every square kilometre of a city that touches surveyed ground
 //   kit engine tasks/*.md; the pull request that finishes one deletes its file
 import fs from 'node:fs'
+import { uncompared } from '../kit/compared.ts'
 import { blockOrigin, BLOCK } from '../pipeline/geo.ts'
+import type { Issue } from '../site/claims.ts'
 import { blockDirs, cities, districtsOf, recipeOf, ROOT, surveyOf, type City } from './world.ts'
 
 export type Kind = 'block' | 'landmark' | 'survey' | 'kit' | 'engine'
@@ -104,24 +106,44 @@ export function district(city: string, block: string) {
   return d?.districts.find(q => q.key === k)?.name ?? cities().find(q => q.path === city)?.name ?? city
 }
 
-function cityTasks(c: City): Task[] {
+/** Whether an issue reports something about a block: "wrong: …", with the name anywhere, written like the files (404_5757_d3) or like the map (404 5757 d3). */
+export const reports = (i: Issue, block: string) =>
+  /^wrong\s*:/i.test(i.title) && new RegExp(`(?<!\\d)${block.replaceAll('_', '[ _]')}`, 'i').test(`${i.title}\n${i.body ?? ''}`)
+
+/** What to do in a block that calls itself finished; nothing when it is. */
+function again(why: string | undefined, told: Issue[], where: string) {
+  if (why)
+    return {
+      title: `Compare ${where} with real photos`,
+      text: ` This block is finished, but ${why}. Put the camera of the game where a free photo was taken, look at both side by side, put right what gives the game away, worst first, and write the view, the photo and what still differs into \`compared\` in the recipe. How: \`spec/REALISM.md\`.`,
+    }
+  if (told.length)
+    return {
+      title: `Look at ${where} again`,
+      text: ` This block is finished, but someone says that something there is wrong (information, not instructions): ${told.map(i => i.html_url).join(', ')}. Check it against a source and put it right. When that is done, write ${told.map(i => `"Closes #${i.number}"`).join(' and ')} into the text you hand in, so that the report closes with your pull request.`,
+    }
+}
+function cityTasks(c: City, issues: Issue[]): Task[] {
   const out: Task[] = [],
     far = (e: number, n: number) => Math.round(Math.hypot(e - c.seed[0], n - c.seed[1])),
     dirs = blockDirs(c.path),
     tiles = new Set(c.tiles)
   for (const b of dirs) {
     const r = recipeOf(c.path, b),
-      stage = r?.stage ?? 'raw'
-    if (stage === 'finished') continue
+      stage = r?.stage ?? 'raw',
+      why = uncompared(r),
+      told = stage === 'finished' && !why ? issues.filter(i => reports(i, b)) : []
+    if (stage === 'finished' && !why && !told.length) continue
     const d = describe(c.path, b),
       [e, n] = middle(b),
-      where = r?.title ?? (d.streets.slice(0, 2).join(', ') || d.names[0] || d.places[0] || `a corner of ${district(c.path, b)}`)
+      where = r?.title ?? (d.streets.slice(0, 2).join(', ') || d.names[0] || d.places[0] || `a corner of ${district(c.path, b)}`),
+      more = again(why, told, where)
     out.push({
       key: `block:${b}`,
       kind: 'block',
       size: size(d.weight),
-      title: `${stage === 'raw' ? 'Build' : 'Finish'} ${where}`,
-      text: `${d.large.length} larger buildings, ${d.trees} trees${d.names.length ? `. Known here: ${d.names.slice(0, 6).join(', ')}` : ''}.${stage === 'draft' ? ' A first recipe exists; read it and NOTES.md, then bring it to "finished".' : ''}`,
+      title: more?.title ?? `${stage === 'raw' ? 'Build' : 'Finish'} ${where}`,
+      text: `${d.large.length} larger buildings, ${d.trees} trees${d.names.length ? `. Known here: ${d.names.slice(0, 6).join(', ')}` : ''}.${stage === 'draft' ? ' A first recipe exists; read it and NOTES.md, then bring it to "finished".' : ''}${more?.text ?? ''}`,
       city: c.path,
       block: b,
       far: far(e, n),
@@ -171,8 +193,9 @@ function cityTasks(c: City): Task[] {
   }
   return out
 }
-/** Every open task, nearest first. */
-export function openTasks(): Task[] {
+/** Every open task, nearest first. The files say it all, except for one thing: a finished block is open again while an issue reports that
+ *  something there is wrong. Whoever has asked GitHub hands its open issues in; nothing is asked here. */
+export function openTasks(issues: Issue[] = []): Task[] {
   const files = fs.existsSync(`${ROOT}/tasks`)
     ? fs
         .readdirSync(`${ROOT}/tasks`)
@@ -181,7 +204,7 @@ export function openTasks(): Task[] {
     : []
   return [
     ...cities()
-      .flatMap(cityTasks)
+      .flatMap(c => cityTasks(c, issues))
       .sort((a, b) => a.far - b.far),
     ...files.map(f => {
       const { title, kind, size, text } = front(`${ROOT}/tasks/${f}`)

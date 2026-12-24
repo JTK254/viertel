@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import sharp from 'sharp'
 import { assemble } from '../kit/block.ts'
+import { uncompared } from '../kit/compared.ts'
 import { broken, insideOut } from '../kit/lint.ts'
 import type { Packed } from '../kit/mesh.ts'
 import { validate } from '../kit/validate.ts'
@@ -23,6 +24,7 @@ type Result = {
   problems: string[]
   /** Things the recipe asked for that did not fit; no reason to refuse a block. */ hints: string[]
   note: string
+  /** Why "finished" is not enough here yet: too few views beside real photos. */ lacks?: string
 }
 export const LIMITS = { recipeKB: 200, tris: 1_400_000, far: 60_000, seconds: 6 }
 /** Checks one block completely: files, recipe, landmarks, and the geometry that comes out. */
@@ -33,7 +35,8 @@ async function checkBlock(city: string, block: string): Promise<Result> {
     bad = (s: string) => {
       problems.push(s)
     }
-  let note = ''
+  let note = '',
+    lacks: string | undefined
   try {
     for (const f of fs.readdirSync(dir, { recursive: true }) as string[])
       if (fs.lstatSync(`${dir}/${f}`).isSymbolicLink()) bad(`${f} is a link; only real files are allowed`)
@@ -46,6 +49,7 @@ async function checkBlock(city: string, block: string): Promise<Result> {
       const kb = fs.statSync(`${dir}/recipe.json`).size / 1024
       if (kb > LIMITS.recipeKB) bad(`recipe.json has ${kb.toFixed(0)} kB, the limit is ${LIMITS.recipeKB}`)
       for (const p of validate(r, s)) bad(p)
+      lacks = uncompared(r)
       const card = `${dir}/postcard.webp`
       if (r.stage !== 'raw') {
         if (!fs.existsSync(`${dir}/NOTES.md`)) bad('has no NOTES.md yet: sources, doubts, what is missing')
@@ -104,7 +108,7 @@ async function checkBlock(city: string, block: string): Promise<Result> {
   } catch (e) {
     bad(String((e as Error).message ?? e).split('\n')[0])
   }
-  return { block, problems, note, hints }
+  return { block, problems, note, hints, lacks }
 }
 
 help(import.meta.filename)
@@ -135,21 +139,32 @@ function base() {
   }
   return [main, 'main'].find(r => r && has(r)) ?? 'HEAD'
 }
+/** All files that differ from there, also those that git has not been told about.
+ *  Recipes look alike, so git would take one that is gone for one that was renamed, and not mention it. */
+const since = (from: string) => [
+  ...new Set([...git('diff', '--no-renames', '--name-only', from), ...git('ls-files', '--others', '--exclude-standard')]),
+]
+/** The blocks somebody has worked on in this branch. A block that was finished before photos were asked for stays as it is until then. */
+function edited(from: string | undefined) {
+  try {
+    from ??= git('merge-base', base(), 'HEAD')[0]
+    return new Set(editedBlocks(since(from)))
+  } catch {
+    return new Set<string>() // no history here, for example in a downloaded copy
+  }
+}
 const every = () => cities().flatMap(c => blockDirs(c.path))
-let blocks = args.filter(a => BLOCK_ID.test(a)),
+let from: string | undefined,
+  blocks = args.filter(a => BLOCK_ID.test(a)),
   failed = false
 if (args.includes('--all')) blocks = every()
 else if (!blocks.length) {
-  let from = ''
   try {
     from = git('merge-base', base(), 'HEAD')[0]
   } catch {
     console.log('There is nothing to compare with, so every block is checked.')
   }
-  // recipes look alike, so git would take one that is gone for one that was renamed, and not mention it
-  const changed = from
-      ? [...new Set([...git('diff', '--no-renames', '--name-only', from), ...git('ls-files', '--others', '--exclude-standard')])]
-      : ['kit/'],
+  const changed = from ? since(from) : ['kit/'],
     own = new Set(changed.map(f => /^world\/[a-z]+\/[a-z-]+\/(\d+_\d+_[a-d][1-4])\//.exec(f)?.[1]).filter(Boolean) as string[]),
     shared = changed.some(f => /^(kit|tools\/(landmark|vet|world|check)\.ts)/.test(f))
   blocks = shared ? every() : [...own].filter(find)
@@ -168,7 +183,7 @@ else if (!blocks.length) {
     // Merging closes the claim, so only check it on the pull request. A new city's first block
     // has no task yet. Generated surveys and changes outside block folders need no block claim.
     if (process.env.GITHUB_EVENT_NAME === 'pull_request' && editedBlocks(changed).length) {
-      const existing = new Set(git('ls-tree', '-r', '--name-only', from, '--', 'world').filter(f => f.endsWith('/city.json')))
+      const existing = new Set(git('ls-tree', '-r', '--name-only', from!, '--', 'world').filter(f => f.endsWith('/city.json')))
       const files = changed.filter(f => existing.has(f.split('/').slice(0, 3).join('/') + '/city.json'))
       if (editedBlocks(files).length) {
         try {
@@ -224,6 +239,13 @@ await Promise.all(
   ),
 )
 results.sort((a, b) => a.block.localeCompare(b.block))
+const lacking = results.filter(r => r.lacks),
+  own = lacking.length ? edited(from) : new Set<string>()
+for (const r of lacking)
+  if (own.has(r.block))
+    r.problems.push(
+      `is "finished", but ${r.lacks}. Put its views beside free photos (node tools/realism.ts --photo <file> ${r.block}:x,y,bearing) and write them into "compared" in recipe.json, or set "stage" to "draft". How: spec/REALISM.md`,
+    )
 for (const r of results)
   if (r.problems.length || blocks.length < 12) {
     console.log(`${r.problems.length ? '✗' : '✓'} ${r.block}  ${r.note}`)
@@ -231,6 +253,11 @@ for (const r of results)
     for (const p of r.hints.slice(0, 12)) console.log(`    hint: ${p}`)
     if (r.hints.length > 12) console.log(`    … and ${r.hints.length - 12} more hints`)
   }
+const old = lacking.filter(r => !own.has(r.block)).map(r => r.block)
+if (old.length)
+  console.log(
+    `hint: finished before photos were asked for, and still to be put beside some: ${old.join(', ')}. Each is an open task: node tools/desk.ts next --kind block`,
+  )
 const wrong = results.filter(r => r.problems.length).length
 console.log(`${results.length - wrong} of ${blocks.length} blocks pass (${((Date.now() - t0) / 1000).toFixed(1)} s)`)
 process.exit(wrong || failed || results.length < blocks.length ? 1 : 0)

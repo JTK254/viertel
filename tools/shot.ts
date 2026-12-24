@@ -44,7 +44,7 @@ export function viewOf(view: string): number[] {
     throw new Error(`"${view}" is not a view, expected E,N,height,bearing[,pitch[,fov]] or <block>:x,y,bearing[,pitch[,fov[,height]]]`)
   return out
 }
-async function launch(software?: boolean): Promise<Browser> {
+export async function launch(software?: boolean): Promise<Browser> {
   const args = software
     ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
     : [
@@ -148,10 +148,23 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<ShotRes
     }
     const jpg = /\.jpe?g$/.test(out)
     await page.screenshot({ path: out, type: jpg ? 'jpeg' : 'png', ...(jpg ? { quality: o.quality ?? 88 } : {}), timeout: 120000 })
-    const st: any = await page
-      .evaluate(
-        '(() => { const v = window.viertel; if (!v) return null; return { calls: v.renderer.info.render.calls, triangles: v.renderer.info.render.triangles, errors: v.world.errors } })()',
-      )
+    // Far shadows are drawn in some frames only, so a single frame says little: with a graphics card this is the middle of twelve, after which it
+    // all begins again. A processor needs seconds for each, so there it stays with one.
+    const frames = o.software ? 1 : 12
+    const st = await page
+      .evaluate(async n => {
+        const v = (window as any).viertel
+        if (!v) return null
+        const r = v.renderer.info.render
+        let calls = 0,
+          triangles = 0
+        for (let i = 0; i < n; i++) {
+          if (n > 1) await new Promise(requestAnimationFrame)
+          calls += r.calls / n
+          triangles += r.triangles / n
+        }
+        return { calls: Math.round(calls), triangles: Math.round(triangles), errors: v.world.errors as unknown[] }
+      }, frames)
       .catch(() => null)
     if (o.strict && (!st || st.errors?.length || !st.triangles)) {
       ok = false
@@ -163,7 +176,7 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<ShotRes
       ok,
       calls: st?.calls,
       triangles: st?.triangles,
-      note: `${out}  ${((Date.now() - t0) / 1000).toFixed(1)}s  ${st ? `${st.calls} calls, ${(st.triangles / 1e6).toFixed(2)} M triangles (with shadows)` : ''}${inside ? `\n  The camera stands inside building ${inside}, where walls are invisible and frames seem to float. Step outside: node tools/plan.ts <block>` : ''}${log.length ? '\n  ' + [...new Set(log)].slice(0, 8).join('\n  ') : ''}`,
+      note: `${out}  ${((Date.now() - t0) / 1000).toFixed(1)}s  ${st ? `${st.calls} calls, ${(st.triangles / 1e6).toFixed(2)} M triangles ${frames > 1 ? 'per frame ' : ''}(with shadows)` : ''}${inside ? `\n  The camera stands inside building ${inside}, where walls are invisible and frames seem to float. Step outside: node tools/plan.ts <block>` : ''}${log.length ? '\n  ' + [...new Set(log)].slice(0, 8).join('\n  ') : ''}`,
     })
     await page.close()
   }

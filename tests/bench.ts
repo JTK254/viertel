@@ -28,6 +28,16 @@ export const folder = (block: string) => `world/nw/probe/${block}`
 export const MARK = `landmark:${BLOCKS[0]}/tower`,
   KIT = 'kit:stalls',
   ENGINE = 'engine:rain'
+/** What a finished block says about the photos it was compared with. */
+export const COMPARED = [
+  {
+    view: [125, 125, 0],
+    photo: 'https://commons.wikimedia.org/wiki/File:Probe.jpg',
+    by: 'Octo Cat, CC BY 4.0',
+    differs: 'The door is a little too wide.',
+  },
+  { view: [100, 125, 90, 0, 50], photo: 'aerial picture of 2024', differs: 'The trees stand closer together.' },
+]
 function city(root: string) {
   const real = `${ROOT}/world/nw/muenster`,
     small = fs
@@ -78,7 +88,8 @@ export function bench() {
       fs.copyFileSync(`${ROOT}/${f}`, `${seed}/${f}`)
     }
   city(seed)
-  // Nor a browser: pictures of the practice city are grey. Everything around them is real.
+  // Nor a browser: pictures of the practice city are grey, and darker once there is a kit/dark.ts. Everything around them is real. These copies
+  // are the only place where pictures can be had without drawing them; the tools themselves know no such way.
   const shot = `${seed}/tools/shot.ts`
   fs.writeFileSync(
     shot,
@@ -86,9 +97,25 @@ export function bench() {
 import sharp from 'sharp'
 export async function shoot(shots: Shot[], o: ShotOptions = {}) {
   const [width, height] = (o.size ?? '1280x720').split('x').map(Number)
-  for (const s of shots) await sharp({ create: { width, height, channels: 3, background: '#789' } }).png().toFile(s.out)
-  return shots.map(s => ({ out: s.out, note: '', ok: true }))
+  if (process.env.FAKE_CARD === 'broken') throw new Error('The graphics card gave up.')
+  const background = fs.existsSync(\`\${ROOT}/kit/dark.ts\`) ? '#456' : '#789'
+  for (const s of shots) await sharp({ create: { width, height, channels: 3, background } }).png().toFile(s.out)
+  return shots.map(s => ({ out: s.out, note: \`\${s.out}  0.1s  100 calls, 1.5 M triangles per frame (with shadows)\`, ok: true }))
 }
+`,
+  )
+  fs.writeFileSync(
+    `${seed}/tools/serve.ts`,
+    `export type Server = { url: string; stop: () => void }
+export const serverOf = async (root: string): Promise<Server> => ({ url: root, stop() {} }),
+  gameServer = () => serverOf('here')
+`,
+  )
+  fs.writeFileSync(
+    `${seed}/tools/speed.ts`,
+    `import type { Frames } from './proof.ts'
+export const card = async () => (process.env.FAKE_CARD === 'none' ? undefined : 'Practice card'),
+  speed = async (...at: string[]): Promise<Frames[]> => [{ q: 'high', size: '2560x1440', before: 8, after: 9, diff: at.length / 3, noise: 0.1 }]
 `,
   )
   sh(seed, 'init', '-q', '-b', 'main')
@@ -169,8 +196,9 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}) {
     },
     /** Writes a small block with everything that the checks want, except for the postcard, which the desk takes. */
     build(p: Person, block: string, stage: string, title = `By ${p.name}`, more = {}) {
-      const d = `${p.dir}/${folder(block)}`
-      fs.writeFileSync(`${d}/recipe.json`, JSON.stringify({ title, stage, view: [125, 125, 0], ...more }))
+      const d = `${p.dir}/${folder(block)}`,
+        proof = stage === 'finished' ? { compared: COMPARED } : {}
+      fs.writeFileSync(`${d}/recipe.json`, JSON.stringify({ title, stage, view: [125, 125, 0], ...proof, ...more }))
       fs.writeFileSync(`${d}/NOTES.md`, `# ${title}\n`)
     },
     /** Models the tower in the first block. With a slip it still runs, but the type check complains. */

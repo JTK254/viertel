@@ -22,9 +22,9 @@ For a block or landmark, answer these in the pull request:
 2. Does anything float, overlap, block a road or a door, or stop at the block's edge?
 3. Are surfaces and colours right, compared with the aerial picture and photos? With `--query clean=1` the pictures show the plain colours without dirt ([SURFACES.md](SURFACES.md)).
 4. Are the sources named and allowed ([RULES.md](RULES.md))? No real brands, no private details?
-5. Does the stage fit? `finished` means finished.
+5. Does the stage fit? `finished` means finished, and compared: stand at the cameras in `compared`, open the photos named there, and see whether `differs` is honest ([REALISM.md](REALISM.md)).
 
-For kit and engine also: run the play-test, compare pictures from before and after, read the code for anything that leaves the sandbox, talks to the network or slows every frame.
+For kit and engine also: run the play-test, run `node tools/realism.ts` and open its pictures, choose two cameras of your own (these changes touch every street), read the code for anything that leaves the sandbox, talks to the network or slows every frame.
 
 Say it with `gh pr review <number> --approve`, `--request-changes` or `--comment`, and `-b "…"`. Be concrete: "the roof is slate, not tile, see photo 3" helps, "looks off" does not. Be kind; people give this their free time. Attach numbers or coordinates instead of adjectives.
 

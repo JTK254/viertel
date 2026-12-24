@@ -20,7 +20,7 @@ For block and landmark pull requests, `check` verifies that the author held the 
 - **Start the checks of first-time contributors.** GitHub holds back workflows from people who have never contributed ("Approve workflows to run"). Look at the changed files first: for a block that is `recipe.json`, perhaps a landmark program, notes and a postcard. Anything in `.github/`, `tools/`, `package.json` or `package-lock.json` deserves a closer look before you press the button.
 - **Merge.** The check says which kind of change it is. A block or landmark: look at the postcard in the pull request, read reviews, merge. Kit and engine: read the code, compare the pictures, try the game.
 - **Answer new city proposals.**
-- **Reports about finished blocks** (label `wrong`). Whoever takes an unfinished block is shown what people have reported there; a finished block has no next one. If a report is right, set `"stage"` in the block's `recipe.json` back to `"draft"`: then it is a task again.
+- **Reports about finished blocks** (label `wrong`). Whoever takes the block is shown what people have reported there. As long as the report is open, a finished block can be claimed again too. If it is wrong, close it.
 - **Pull requests that conflict with `main`.** GitHub runs no checks on them. The author's desk says so and what to do.
 - **After two quiet months.** When nothing happens in a repository for 60 days, GitHub switches off workflows that have a timetable, here `claims.yml`. Tasks can still be claimed, because everyone's desk follows the same rules, but claims that have run out stay on the map. Switch it on again: *Actions → claims → Enable workflow*.
 

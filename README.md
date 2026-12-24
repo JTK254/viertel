@@ -44,7 +44,7 @@ The city is cut into **blocks** of 250 × 250 m, a quarter of a kilometre: that,
 2. **The recipe.** A contributor looks at photos and the aerial picture and writes down what the data does not know: brick or plaster, 1905 or 1965, lawn or cobbles, hedges, benches. One JSON file per block.
 3. **Landmarks.** Churches, town halls and palaces are small programs that build the real thing out of shapes.
 
-[Making Münster recognisable on foot](docs/visual-realism/README.md) shows how to compare four views of the city, improve materials and lighting, and share what worked.
+[Making Münster recognisable on foot](docs/visual-realism/README.md) shows how to compare five views of the city, improve materials and lighting, and share what worked.
 
 The geometry grows in the player's browser, so a block is a download of about 65 kB instead of many megabytes. Blocks do not know each other and no list has to be kept: open tasks are worked out from the files. That is how it gets from one square to a city, and from a city to a Land.
 
@@ -61,7 +61,7 @@ npm run dev            # http://localhost:5317/play/
 
 ## Read more
 
-[AGENTS.md](AGENTS.md) how to work here · [spec/BLOCK.md](spec/BLOCK.md) building a block · [spec/RECIPE.md](spec/RECIPE.md) every field · [spec/SURFACES.md](spec/SURFACES.md) colours and dirt · [spec/LANDMARK.md](spec/LANDMARK.md) · [spec/SURVEY.md](spec/SURVEY.md) new ground, new cities · [spec/ENGINE.md](spec/ENGINE.md) · [spec/RULES.md](spec/RULES.md) what we may use · [docs/MAINTAINING.md](docs/MAINTAINING.md)
+[AGENTS.md](AGENTS.md) how to work here · [spec/BLOCK.md](spec/BLOCK.md) building a block · [spec/RECIPE.md](spec/RECIPE.md) every field · [spec/SURFACES.md](spec/SURFACES.md) colours and dirt · [spec/LANDMARK.md](spec/LANDMARK.md) · [spec/SURVEY.md](spec/SURVEY.md) new ground, new cities · [spec/ENGINE.md](spec/ENGINE.md) · [spec/REALISM.md](spec/REALISM.md) how it gets to look real, for everyone · [spec/RULES.md](spec/RULES.md) what we may use · [docs/MAINTAINING.md](docs/MAINTAINING.md)
 
 ## Thanks
 

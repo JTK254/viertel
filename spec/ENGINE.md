@@ -62,7 +62,7 @@ node tools/shot.ts …            still pictures; ?person=E,N,height,bearing,spe
 
 `window.viertel` in the browser console holds the running game.
 
-A change to the kit alters every city at once. Take the same four pictures before and after (Schlossplatz, a street in the old town, a housing estate, an aerial view) and put them into the pull request.
+A change to the kit or the engine alters every city at once. It follows [REALISM.md](REALISM.md): `node tools/realism.ts` takes the fixed views before and after and measures them, `submit` puts the numbers into the pull request. Look at a housing estate as well.
 
 ## Adding to the kit
 

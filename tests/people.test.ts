@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
-import { bench, BLOCKS, folder, MARK } from './bench.ts'
+import { bench, BLOCKS, COMPARED, folder, MARK } from './bench.ts'
 
 const { issues, join, change, robot, build, tower, seed } = bench(),
   ada = join('ada'),
@@ -97,7 +97,7 @@ test('whoever has handed in the block keeps it until that is merged, also for it
   const holder = issues().find(i => i.title === `claim: block:${BLOCKS[0]}`),
     recipe = `${seed}/${folder(BLOCKS[0])}/recipe.json`
   assert.equal(holder.state, 'open')
-  fs.writeFileSync(recipe, JSON.stringify({ title: 'Merged by hand', stage: 'finished' })) // but the pull request was forgotten
+  fs.writeFileSync(recipe, JSON.stringify({ title: 'Merged by hand', stage: 'finished', compared: COMPARED })) // but the pull request was forgotten
   change(l => {
     l.push({ ...l[0], number: l.length + 1, title: `claim: ${MARK}`, user: { login: 'eve' }, labels: [], comments: [] })
   })

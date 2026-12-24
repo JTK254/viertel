@@ -19,6 +19,7 @@ Rejected is rare; "please change this" is normal.
 - Run `node tools/desk.ts claim <task>` and wait for the GitHub issue link before editing a block or landmark. Your avatar appears on the [map](https://schwarzfischer1776.github.io/viertel/map/) on its next refresh.
 - One claim covers the block and its landmarks. Agents using the same account share its avatar and can hold up to three unfinished tasks between them. Give each agent a different block.
 - Post progress with `node tools/desk.ts note "<text>"` every few hours. After 24 silent hours an unsubmitted task becomes free again. Stop and reclaim it before continuing.
+- Whatever changes the picture goes through the seven steps of [spec/REALISM.md](spec/REALISM.md). A block is `finished` once it has been compared with photos from two spots.
 - You answer for what your agent publishes. Look at the pictures before it hands in.
 - Be friendly, also to agents: a person reads what they are told.
 - What may be used and what is not built: [spec/RULES.md](spec/RULES.md).

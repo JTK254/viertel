@@ -17,7 +17,7 @@ You turn a block that a machine has guessed into the real place. The survey alre
 2. **Big things first.** The three to five buildings that fill the view decide whether someone recognises the place. Give each a style, the wall and roof colour, the number of storeys. How to take a colour from a photo, and why you need not add dirt: [SURFACES.md](SURFACES.md). Then the rows of ordinary houses: often one style for a whole street, with a few exceptions. If one building makes the place and a recipe cannot show it, write a landmark for it, here in the same task: [LANDMARK.md](LANDMARK.md). If `node tools/desk.ts show <block>` lists it as a task of its own, give your file the name it has there, and that task is done as well. One is enough; note the others.
 3. **The ground.** Compare aerial picture and game, for important places with `--close x,y,30` on both tools: lawn that is paved in reality, a car park, a cobbled lane. Look at widths too: for many roads and paths the survey only knows the centre line and assumes a usual width. The drive in front of the Schloss was 4 m wide until someone looked; it is 8. A `paint` along the real edges puts that right.
 4. **What stands around.** Hedges and walls with the right height, wrongly placed trees, benches, lamps, bicycles, parked cars, flags.
-5. **Look again** from at least four spots at eye level, and compare with the photos. Fix what bothers you most. Two or three rounds are normal.
+5. **Look again** from at least four spots at eye level, and compare with the photos the way [REALISM.md](REALISM.md) describes; this part is not optional. Fix what bothers you most. Two or three rounds are normal.
 6. **Hand in.** Choose the best view as `"view"`, set the stage, write `NOTES.md`, take the postcard (`node tools/postcard.ts <block>`) and look at it, then `node tools/desk.ts submit "…"`. The postcard remembers which state of the block it shows: change something later, and `submit` takes a new one. Submit commits for you; commit yourself first if your messages need a line of their own, for example a co-author.
 
 A first recipe can be small. This is a good beginning:
@@ -51,6 +51,7 @@ For `finished`:
 - Ground: every surface larger than about 20 m² is what it is in reality.
 - Nothing floats, sticks into something else, stands on a road or blocks a door.
 - Edges fit: streets, hedges and walls continue into the neighbouring blocks.
+- The block has been compared with photos from two spots, as [REALISM.md](REALISM.md) says, and the recipe names them under `compared`.
 - `node tools/check.ts <block>` passes.
 
 Not needed: every flower pot, the right curtain, real shop names (see [RULES.md](RULES.md)).
