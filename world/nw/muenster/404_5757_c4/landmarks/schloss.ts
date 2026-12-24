@@ -941,7 +941,12 @@ function roundWindow(w: number, h: number, fine: boolean, rich = false): Part {
     },
     g = new Face([-w / 2, 0, -h / 2], [0, -1, 0])
   if (!fine) {
-    p.panes.add(g, 0, 0, w, h, 0.03, { ...look, arch: w / 2 }, 0.5)
+    // a pane is square at the foot; a flat frame in front of it hides the corners, so the window is round from afar too
+    p.panes.add(g, 0, 0, w, h, 0.06, look, 0.5)
+    const k = rich ? 1 : 0.72,
+      [a, b] = [ellipse(f, 0, 0, w, h, 0.1, 12), ellipse(f, 0, 0, w + k, h + k, 0.1, 12)]
+    m.paint(STONE)
+    for (let i = 0; i < 12; i++) m.face([b[i], b[(i + 1) % 12], a[(i + 1) % 12], a[i]])
     return p
   }
   p.panes.add(g, 0, 0, w, h, -0.25, look, 0.4)
@@ -2100,7 +2105,14 @@ function palace({ fine }: Context): Part {
   sheen(m)
   // ---- solid bodies
   for (const q of [HALF, mirror(HALF)]) prism(out.hit, q, -0.5, 21)
-  prism(out.hit, [...mirror(FRONT), ...FRONT, [11.66, 22.3], [-11.66, 22.3]], -0.5, 24)
+  // on the garden side the solid wall stands where it is drawn, or one walks through the door and falls off the landing
+  const back: V2[] = [
+    [11.66, 22.4],
+    [10.95, 23.04],
+    [7.32, 23.04],
+    [1.75, 23.42],
+  ]
+  prism(out.hit, [...mirror(FRONT), ...FRONT, ...back, ...mirror(back)], -0.5, 24)
   return out
 }
 
@@ -2860,21 +2872,55 @@ function pavilion(out: Part, fine: boolean) {
     for (let k = 0; k < n; k++) f.block(m, (k + 0.28) * (L / n), -0.36, (k + 0.76) * (L / n), -0.2, 0.1, 0.25, STONE)
   }
   if (!fine) {
-    // the arms as one low mass, so that the pediment is not empty from afar
+    // the arms as one heap with the outline of the near ones and a few large clouds, so that little changes when those take over
+    const f = new Face([0, -0.72, 0], [0, -1, 0]),
+      from = m.verts
     m.paint(STONE)
     billow(
       m,
-      new Face([0, -0.72, 0], [0, -1, 0]),
+      f,
       [
-        [16.7, 1.2, 1],
+        [15.4, 0.25, 0.25],
+        [16.2, 0.6, 0.55],
+        [16.8, 1.3, 1.05],
+        [17.5, 2, 1.45],
         [18.3, 3, 1.8],
-        [19.2, 3.8, 3.1],
-        [20.4, 2.4, 1.9],
-        [21.5, 1.4, 1],
+        [19.1, 3.85, 2.7],
+        [19.4, 3.7, 3.15],
+        [20.1, 2.7, 2.3],
+        [21, 2.1, 1.4],
+        [21.7, 0.9, 0.8],
       ],
-      [],
-      { cols: 8, rows: 5, base: () => 0.75 },
+      [
+        [-3, 19.35, 0.8, 0.4],
+        [-2.1, 20.3, 0.8, 0.6],
+        [-1.1, 21.1, 0.75, 0.7],
+        [0.9, 20.9, 0.75, 0.6],
+        [2, 19.8, 0.8, 0.5],
+        [-2.2, 18.1, 0.7, 0.4],
+        [1.6, 18.5, 0.6, 0.35],
+        [-0.3, 18.9, 1, 0.45],
+        [-1.2, 17.3, 0.55, 0.4],
+        [0.5, 17.1, 0.6, 0.45],
+      ],
+      { cols: 14, rows: 14, base: (_, z) => (z < 17 ? 0.72 : 0.5) },
     )
+    // the wings of the angel above them, four feathers each
+    for (const s of [-1, 1]) {
+      const wing = [
+        [0.3, 22.5],
+        [1.4, 21.8],
+        [1.3, 22.35],
+        [1.88, 22.4],
+        [1.45, 22.88],
+        [2.05, 23.22],
+        [1.4, 23.47],
+        [1.89, 24.06],
+        [0.2, 23.3],
+      ].map(([u, v]) => f.at(s * u, v, 0.4 - u * 0.2))
+      m.face(s > 0 ? wing : wing.reverse())
+    }
+    soot(m, from, f, 0.8)
     m.paint(BRICK)
   }
   for (const s of [-1, 1]) {
@@ -3563,9 +3609,12 @@ function pavilion(out: Part, fine: boolean) {
   }
   tower(out, fine)
 
-  // steps and ramps in front of the door
+  // steps and ramps in front of the door; all three steps run a little way into the wall, or one looks into a slot at the sill
   const low: Paint = { mat: 'dressed', tint: '#a99c83' }
-  for (let i = 0; i < 3; i++) box(m, [0, -2 + i * 0.19 - 0.35, 0], 6.4 - i * 0.1, 3.5 - i * 0.7 + 0.9, 0.155 * (i + 1), 0, low)
+  for (let i = 0; i < 3; i++) {
+    const [y0, y1] = [-4.55 + i * 0.54, 0.15]
+    box(m, [0, (y0 + y1) / 2, 0], 6.4 - i * 0.1, y1 - y0, 0.155 * (i + 1), 0, low)
+  }
   for (const s of [-1, 1]) {
     const q: V3[] = [
       [s * 3.1, -3.35, 0.465],
@@ -3636,19 +3685,47 @@ function pavilion(out: Part, fine: boolean) {
         [s * 3.2, 0, 0.46],
       ]
       H.face(s > 0 ? q : q.reverse())
+      // the corner between steps and ramp, or whoever comes from the side gets stuck there
+      const c: V3[] = [
+        [s * 3.2, -3.9, 0],
+        [s * 9.2, -2.2, 0],
+        [s * 3.2, -3, 0.46],
+      ]
+      H.face(s > 0 ? c : c.reverse())
     }
+    // the garden steps, with a slope on three sides
     H.face([
-      [3, 26, 0],
-      [-3, 26, 0],
-      [-3, 24.9, 0.46],
-      [3, 24.9, 0.46],
+      [2.6, 26, 0],
+      [-2.6, 26, 0],
+      [-2.6, 24.9, 0.46],
+      [2.6, 24.9, 0.46],
     ])
     H.face([
-      [3, 24.9, 0.46],
-      [-3, 24.9, 0.46],
-      [-3, 23, 0.46],
-      [3, 23, 0.46],
+      [2.6, 24.9, 0.46],
+      [-2.6, 24.9, 0.46],
+      [-2.6, 23, 0.46],
+      [2.6, 23, 0.46],
     ])
+    for (const s of [-1, 1])
+      for (const q of [
+        [
+          [s * 2.6, 24.9, 0.46],
+          [s * 2.6, 23, 0.46],
+          [s * 3.4, 23, 0],
+          [s * 3.4, 24.9, 0],
+        ],
+        [
+          [s * 2.6, 24.9, 0.46],
+          [s * 3.4, 24.9, 0],
+          [s * 3.3, 25.7, 0],
+        ],
+        [
+          [s * 2.6, 24.9, 0.46],
+          [s * 3.3, 25.7, 0],
+          [s * 2.6, 26, 0],
+        ],
+      ] as V3[][])
+        H.face(s > 0 ? q : q.reverse())
   }
 }
 
@@ -3999,6 +4076,8 @@ function gates(out: Part, fine: boolean) {
   const f = front(0, 0),
     N = new Face([0, y, 0], [0, -1, 0])
   m.face([N.at(50.6, 0), N.at(58.5, 0), N.at(58.5, 5), N.at(50.6, 5)], ASHLAR, fine ? [arch(55.3, 3.4, 3.75)(N)] : [])
+  // from afar the gate is a white field on the wall
+  if (!fine) m.face(arch(55.3, 3.4, 3.75)(new Face([0, y - 0.06, 0], [0, -1, 0])), WHITE)
   void f
   for (const [a, b] of [
     [ring[1], ring[2]],
@@ -4041,7 +4120,7 @@ function gates(out: Part, fine: boolean) {
       m.face([a, b, [b[0], -20.8, b[2]], [a[0], -20.8, a[2]]])
     }
   }
-  for (const [line, solid] of [
+  for (const [line, solid, from, to] of [
     [
       [
         [50.6, y],
@@ -4049,6 +4128,8 @@ function gates(out: Part, fine: boolean) {
         [58.5, -6.35],
       ],
       false,
+      [53.6, y],
+      [57, y],
     ],
     [
       [
@@ -4057,8 +4138,10 @@ function gates(out: Part, fine: boolean) {
         [-50.8, -21.7],
       ],
       true,
+      [-57.15, -21.7],
+      [-53.85, -21.7],
     ],
-  ] as [V2[], boolean][]) {
+  ] as [V2[], boolean, V2, V2][]) {
     sweep(
       m,
       line,
@@ -4073,36 +4156,36 @@ function gates(out: Part, fine: boolean) {
       0,
       STONE,
     )
+    // the foot of the wall stops on both sides of the arch, so that the way through is free
     if (fine)
-      sweep(
-        m,
-        line,
-        [
-          [0.06, 0],
-          [0.06, 0.5],
-          [0, 0.56],
-        ],
-        0,
-        STONE,
-      )
-    if (!solid)
+      for (const foot of [
+        [...line.filter(q => q[0] < from[0]), from],
+        [to, ...line.filter(q => q[0] > to[0])],
+      ])
+        sweep(
+          m,
+          foot,
+          [
+            [0, 0],
+            [0.06, 0],
+            [0.06, 0.5],
+            [0, 0.56],
+          ],
+          0,
+          STONE,
+        )
+    // only near by: from afar the balusters are left out, and a handrail alone would float
+    if (fine)
       balustrade(
         out,
-        line.map(q => [q[0] - 0.18, q[1] + 0.18] as V2),
+        solid
+          ? [
+              [-59.4, -21.3],
+              [-51, -21.3],
+            ]
+          : line.map(q => [q[0] - 0.18, q[1] + 0.18] as V2),
         5.1,
         { h: 0.95 },
-        fine,
-      )
-    else if (fine)
-      balustrade(
-        out,
-        [
-          [-59.4, -21.3],
-          [-51, -21.3],
-        ],
-        5.1,
-        { h: 0.95 },
-        fine,
       )
   }
   if (!fine) return
@@ -4135,7 +4218,9 @@ function gates(out: Part, fine: boolean) {
         0.08,
         STONE,
       )
-    for (const s of [-1, 1]) banded(m, new Face([cx + s * 3.45, Y, 0], [0, -1, 0]), -0.45, 0.56, 0.45, 4.55, 0.44, 0.07, STONE)
+    // the wall of the north gate is shorter on its right: there the corner stones end with it
+    for (const x of [cx - 3.45, Math.min(cx + 3.45, 58.05)])
+      banded(m, new Face([x, Y, 0], [0, -1, 0]), -0.45, 0.56, 0.45, 4.55, 0.44, 0.07, STONE)
   }
   {
     const g = new Face([55.3, y + 0.3, 0], [0, -1, 0]),
