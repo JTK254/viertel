@@ -4,8 +4,8 @@
 :root {
   --ink: #1d1f20;
   --sheet: #fff;
-  --base: #1f7a74;
-  --deep: #155e5b;
+  --red: #c4604a;
+  --red-deep: #9c3f2b;
   --blue: #1a6d9c;
   --water: #9fd0ea;
   --green: #b5d39c;
@@ -198,7 +198,7 @@ kbd + kbd {
   font-size: 13.5px;
 }
 #sheet.open {
-  border-left: 8px solid var(--base);
+  border-left: 8px solid var(--red);
 }
 #stick {
   position: fixed;
@@ -270,7 +270,7 @@ kbd + kbd {
   width: 100%;
   min-height: 56px;
   border: 0;
-  background: var(--deep);
+  background: var(--red-deep);
   color: #fff;
   font:
     800 20px/1 Archivo,
@@ -306,7 +306,7 @@ kbd + kbd {
   background: var(--green);
 }
 #load li.near {
-  background: var(--base);
+  background: var(--red);
 }
 #loading {
   color: var(--grey);
@@ -476,8 +476,8 @@ a {
   flex: 1;
 }
 #pick button:first-child {
-  background: var(--deep);
-  border-color: var(--deep);
+  background: var(--red-deep);
+  border-color: var(--red-deep);
   color: #fff;
 }
 @media (max-width: 720px) {

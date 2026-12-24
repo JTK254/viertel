@@ -6,13 +6,13 @@ import { ALL, LEVELS } from './levels.ts'
 type Quality = (typeof LEVELS)[1]['key']
 
 export const COLOUR = {
-  none: '#edf0ec',
-  raw: '#cfe0db',
-  sd: '#9ccbc3',
-  hd: '#57a39b',
-  fullhd: '#1f7a74',
-  ultrahd: '#0f4644',
-  claimed: '#5b4fb3',
+  none: '#e6e9dc',
+  raw: '#f1ded4',
+  sd: '#e2a48f',
+  hd: '#c4604a',
+  fullhd: '#9c3f2b',
+  ultrahd: '#5a1f14',
+  claimed: '#1a6d9c',
   survey: '#1a6d9c',
   ink: '#1d1f20',
   paper: '#ffffff',
