@@ -231,3 +231,19 @@ test('a lawn keeps the colour its recipe gives it, along its edge and under the 
       .reduce((a, v) => a * 256 + +v, 0),
   )
 })
+test('a hedge is closed at both ends, whichever way it runs', () => {
+  const ways = [[100, 110], [110, 100]] // prettier-ignore
+  for (const way of ways) {
+    const s = block()
+    s.lines = [{ k: 'hedge', h: 100, w: 80, p: [way[0] * 100, 10000, way[1] * 100, 10000] }] as Survey['lines']
+    const { pos, idx, col } = assemble(s, undefined, true).solid,
+      out: Record<string, number> = { west: 0, east: 0 }
+    for (let i = 0; i < idx.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => Array.from(pos.slice(idx[i + k] * 3, idx[i + k] * 3 + 3))),
+        end = [a, b, c].every(p => Math.abs(p[0] - 100) < 0.1) ? 'west' : [a, b, c].every(p => Math.abs(p[0] - 110) < 0.1) ? 'east' : ''
+      // twice the area seen from the east: what looks west counts below zero
+      if (end && col[idx[i] * 4 + 3] === LAYER.foliage) out[end] += (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])
+    }
+    assert.ok(out.east > 1.2 && out.west < -1.2, `the ends look the wrong way: east ${out.east.toFixed(2)}, west ${out.west.toFixed(2)}`)
+  }
+})

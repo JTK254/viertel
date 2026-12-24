@@ -248,7 +248,7 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
             path[e][1] + off[e][1] * (q[0] + j[e][k]),
             z[e] + q[1] + j[e][k] * 0.8,
           ])
-          m.face(e ? ring : ring.reverse())
+          m.face(e ? ring.reverse() : ring)
         }
     } else if (l.k === 'wall') {
       const w = Math.max(0.24, l.w) / 2,
