@@ -10,8 +10,10 @@ A wall in one flat colour looks like a model, however good its shape is. What ma
 | walls | streaks below sills, ledges and eaves, a splashed and mossy foot, dark undersides, faded patches |
 | roofs | streaks, moss (more of it to the north) |
 | slabs, clinker, tiles, stone blocks | every single piece has a shade of its own |
+| cobbles | grey, brown, reddish, bluish and a few nearly black stones, sunken joints with moss. The rows cross the lane and turn with it, on a square they lie straight, go with its edges and carry on in the next block, a gutter lies lengthwise |
 | streets | wheel tracks, tar joints, cracks, mended trenches, manholes, oil under parked cars, dirt and drains in the gutter |
-| lawns | dry and lush patches, thin grass along paths |
+| lawns | tufts, dry and lush patches, thin grass along paths; the edge wanders a hand's breadth over the paving, with a little soil |
+| painted iron and wood | clean, with faint brush marks. Blisters and rust only where a recipe asks for a `wear` of 1.5 or more |
 
 Every house gets its own amount, drawn from its id: neighbours were painted in different years. On average the dirt makes a view two to four percent darker, a street of asphalt about ten. So what you write in the recipe is very nearly what you get.
 

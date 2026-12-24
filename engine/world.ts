@@ -40,6 +40,7 @@ export type Block = {
   bvh?: MeshBVH
   /** Reach of its solid parts in scene coordinates; houses lean over block borders. */ reach?: THREE.Box3
   surface?: Uint8Array
+  lawns?: number[]
   heights?: Float32Array
   roads?: Done['roads']
   places?: Done['places']
@@ -104,6 +105,13 @@ export class World {
     return this.blocks.get(`${te}_${tn}_${'abcd'[Math.floor((e - te * 1000) / 250)]}${Math.floor((n - tn * 1000) / 250) + 1}`)
   }
   surfaceAt(e: number, n: number): number {
+    return this.groundAt(e, n) & 15
+  }
+  /** The colour a recipe gives to the lawn here, 0xrrggbb, or 0 if it has the usual one. */
+  lawnAt(e: number, n: number): number {
+    return this.blockAt(e, n)?.lawns?.[(this.groundAt(e, n) >> 4) - 1] ?? 0
+  }
+  private groundAt(e: number, n: number): number {
     const b = this.blockAt(e, n)
     if (!b?.surface?.length) return 0
     const k = MAP_CELLS / 250
@@ -247,6 +255,7 @@ export class World {
       b.near = shell
       if (b.far) b.far.group.visible = false
       b.surface = o.surface
+      b.lawns = o.lawns
       b.heights = o.heights
       const cg = new THREE.BufferGeometry()
       cg.setAttribute('position', new THREE.BufferAttribute(o.collider!.pos, 3))

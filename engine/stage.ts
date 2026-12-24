@@ -37,9 +37,10 @@ export async function openStage(canvas: HTMLCanvasElement, base: string, city: s
   ])
   ;(scene.fog as THREE.FogExp2).color.copy(sky.uniforms.skyAmbient.value).multiply(new THREE.Color().fromArray(MOMENT.mist))
   const layers: Layers = tex.layers,
+    cobbles = { relief: q.relief, dense: Math.max(1, sharpness(q) / devicePixelRatio) },
     mats: Materials = {
-      solid: surfaceMaterial(layers),
-      over: surfaceMaterial(layers, { decal: true }),
+      solid: surfaceMaterial(layers, cobbles),
+      over: surfaceMaterial(layers, { decal: true, ...cobbles }),
       stains: stainMaterial(),
       panes: windowMaterial(sky.uniforms),
       clear: clearGlass(sky.uniforms),

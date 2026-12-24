@@ -28,7 +28,8 @@ export type BlockOut = {
   signs: Sign[]
   inst: Instances
   collider: { pos: Float32Array; idx: Uint32Array } | null
-  surface: Uint8Array
+  /** What the ground is made of in half-metre squares, see SURFACE_CODE. The upper four bits: which of `lawns` a lawn has for its colour, from 1. */ surface: Uint8Array
+  /** Colours the recipe gives to lawns, 0xrrggbb. */ lawns: number[]
   /** Ground height every metre, 251 × 251, row by row from the south-west (close blocks only). */ heights: Float32Array
   /** What light meets on its way through the block. */ columns: Columns
   stats: { tris: number; windows: number; failed: number; ms: number }
@@ -242,6 +243,7 @@ export function assemble(s: Survey, r: Recipe | undefined, fine: boolean, parts:
     inst,
     collider,
     surface: g.surface,
+    lawns: g.lawns,
     heights,
     columns,
     notes: out.notes,

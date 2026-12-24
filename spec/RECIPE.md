@@ -81,9 +81,9 @@ A side can also list its openings exactly. That switches off the automatic windo
 
 | Field | |
 |---|---|
-| `paint` | `[{ "s": "grass", "r": "green", "p": [[10, 10], [40, 10], [40, 30]], "holes": [] }]` lays a new surface on top. With `"under": true` it lies below everything surveyed and only fills gaps. `"tint": "#7a756c"` changes the colour, for a gutter of paler stones or an old red path |
+| `paint` | `[{ "s": "grass", "r": "green", "p": [[10, 10], [40, 10], [40, 30]], "holes": [] }]` lays a new surface on top. With `"under": true` it lies below everything surveyed and only fills gaps. `"tint": "#7a756c"` changes the colour, for a gutter of paler stones or an old red path. `"rows": 274` is the compass bearing along which rows of cobbles or slabs run: that of the lane for a gutter, which lies lengthwise. Only cobbles, slabs, planks and steps have rows. You rarely need it, because cobbles lie across a lane and go with the edges of a square by themselves |
 | `beds` | `[{ "of": "flowers", "p": [[60, 40], [66, 40], [66, 43], [60, 43]] }, { "of": "grasses", "at": [72, 41, 1.8], "h": 1.2 }]` plants a bed and puts soil under it. `of`: `flowers`, `grasses`, `leaves` (big ones), `cover` (low), `heather`, `shrubs`, `mixed`. `h` is the height of the plants, `"tint"` one colour for all blossoms, `"labels": true` adds little name plates |
-| `repaint` | `[[x, y, "sett"]]` the surveyed area under this point is really made of something else |
+| `repaint` | `[[x, y, "sett"]]` the surveyed area under this point is really made of something else. A fourth number turns its rows: `[[75, 140, "sett", 4]]` lets them run at a bearing of 4 degrees. Where a square goes on in the next block, give both the same number |
 | `marks` | `[{ "k": "zebra", "w": 3, "p": [[10, 10], [18, 10]] }]` road markings: `dash`, `solid`, `zebra`, `furt` (cycle crossing), `stop`, `bay` (parking) |
 
 Surfaces `s`: `node tools/kit.ts surfaces`. Role `r`: `road`, `lane`, `walk`, `path`, `green`, `yard`, `water`. Roads lie one kerb lower than pavements. A pond is a `paint` with `"s": "water", "r": "water"`; it finds its own level, a hand below the lowest point of its edge.

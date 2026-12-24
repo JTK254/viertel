@@ -3,10 +3,11 @@ import * as THREE from 'three'
 import type { Packed } from '../kit/mesh.ts'
 import { LAYER, MAT_NAMES, matDef, type MatName } from '../kit/materials.ts'
 import type { Layers } from './textures.ts'
+import { settLook, SETT_PARS, stoneMap } from './setts.ts'
 import { SKY_LOOK, type SkyUniforms } from './sky.ts'
-import { WEAR_APPLY, WEAR_LOOK, wearMap, wearOf } from './wear.ts'
+import { LAWN_PATCH, WEAR_APPLY, WEAR_LOOK, wearMap, wearOf } from './wear.ts'
 
-const NATURAL: MatName[] = ['grass', 'forest', 'soil', 'gravel', 'compacted', 'asphalt', 'asphalt-old', 'foliage'] // sampled twice at different scales to hide repeats
+const NATURAL: MatName[] = ['grass', 'forest', 'soil', 'gravel', 'compacted', 'asphalt', 'asphalt-old'] // sampled twice at different scales to hide repeats
 export const INFO = Array.from(MAT_NAMES, (_, i) => {
   const n = MAT_NAMES[i],
     d = n ? matDef(n) : null
@@ -30,7 +31,28 @@ export const NOISE = /* glsl */ `
 float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( h21( i ), h21( i + vec2( 1, 0 ) ), f.x ), mix( h21( i + vec2( 0, 1 ) ), h21( i + vec2( 1, 1 ) ), f.x ), f.y ); }
 `
-export type SurfaceOpts = { decal?: boolean; /** Instanced colour for white lacquer, and mirror-like paint. */ paintable?: boolean }
+/** Lawns and hedges do not end along a ruler. A narrow strip beside the edge (kit/ground.ts, kit/furnish.ts) is cut into tufts and shoots here:
+ *  v says how far a place lies outside. The edge of a lawn wanders by a hand to either side, and where it falls back it leaves soil. Far away
+ *  the cut is even, so that nothing flickers. */
+const FRINGE = /* glsl */ `if ( vLayer == ${LAYER.grass} || vLayer == ${LAYER.foliage} ) {
+  bool mown = vLayer == ${LAYER.grass}; float size = mown ? ${matDef('grass').size.toFixed(2)} : ${matDef('foliage').size.toFixed(2)}, out_ = vAuv.y * size, u = vAuv.x * size, away = smoothstep( 8., 30., distance( vWp, cameraPosition ) );
+  float tuft = textureLod( wearMap, vec2( u * .9, .71 ), 0. ).a, blade = h21( vec2( floor( u * ( mown ? 200. : 60. ) + out_ * ( tuft - .5 ) * 200. ), 5. ) );
+  if ( mown ) {
+    float edge = .2 * ( textureLod( wearMap, vec2( u * .05, .37 ), 0. ).r - .5 ), reach = edge + mix( ( .012 + .045 * smoothstep( .3, .95, tuft ) ) * ( .2 + blade ), .02, away );
+    if ( out_ > max( reach, max( edge, 0. ) + .008 + .035 * textureLod( wearMap, vec2( u * .31, .13 ), 0. ).r ) ) discard;
+    alb = mix( alb, vec3( .062, .045, .026 ) * ( .6 + .8 * fine.a ), smoothstep( - .01, .003, out_ - reach ) * .9 );
+  } else {
+    if ( out_ > mix( .07 * smoothstep( .45, .9, tuft ) * ( .2 + blade ) * ( 1. - 1.5 * abs( fract( u * 60. + out_ * ( tuft - .5 ) * 260. ) - .5 ) ), 0., away ) ) discard;
+    alb = vTint * ( .7 + .9 * blade ); // young leaves are paler than the old ones they stand on
+  }
+}`
+
+export type SurfaceOpts = {
+  decal?: boolean
+  /** Instanced colour for white lacquer, and mirror-like paint. */ paintable?: boolean
+  /** Cobbles close to the eye stand out: steps with which their relief is felt out, 0 for a flat picture. */ relief?: number
+  /** So many pixels are drawn for one of the screen: far cobbles must stay different from each other after they are melted together. */ dense?: number
+}
 export function surfaceMaterial(layers: Layers, o: SurfaceOpts = {}, sky?: SkyUniforms): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })
   if (o.decal) {
@@ -45,6 +67,7 @@ export function surfaceMaterial(layers: Layers, o: SurfaceOpts = {}, sky?: SkyUn
     s.uniforms.info = { value: INFO }
     s.uniforms.wearMap = { value: wearMap() }
     s.uniforms.wearOf = { value: wearOf }
+    if (!o.paintable) s.uniforms.stoneMap = { value: stoneMap() }
     if (sky) Object.assign(s.uniforms, sky)
     s.vertexShader = s.vertexShader
       .replace(
@@ -79,18 +102,27 @@ ${NOISE}
 vec4 surfN;
 #ifdef PAINTABLE
 ${REFLECT}
+#else
+${LAWN_PATCH}
+${SETT_PARS}
 #endif`,
       )
       .replace(
         '#include <map_fragment>',
         `
-vec4 inf = info[ vLayer ]; vec2 dU = dFdx( vAuv ), dV = dFdy( vAuv );
-vec4 surfA = textureGrad( texA, vec3( vAuv, float( vLayer ) ), dU, dV ); surfN = textureGrad( texN, vec3( vAuv, float( vLayer ) ), dU, dV );
+vec4 inf = info[ vLayer ]; vec2 uvAt = vAuv;
+#ifdef DECAL
+if ( vLayer == ${LAYER.grass} ) uvAt = vec2( vWp.x + airAt.x, airAt.y - vWp.z ) / ${matDef('grass').size.toFixed(2)}; // the edge of a lawn goes on with its picture
+#endif
+vec2 dU = dFdx( uvAt ), dV = dFdy( uvAt );
+vec4 surfA = textureGrad( texA, vec3( uvAt, float( vLayer ) ), dU, dV ); surfN = textureGrad( texN, vec3( uvAt, float( vLayer ) ), dU, dV );
 #ifndef PAINTABLE
 ${WEAR_LOOK}
+${settLook(o.relief ?? 0, o.dense)}
 if ( inf.z > .5 ) { // second look at another scale and angle, swapped in by large soft patches
-  vec2 u2 = mat2( .82, .57, -.57, .82 ) * vAuv * .47 + .37;
-  surfA = mix( surfA, textureGrad( texA, vec3( u2, float( vLayer ) ), dU * .47, dV * .47 ), smoothstep( .35, .65, big.a ) * .8 );
+  float wide = vLayer == ${LAYER.grass} ? .81 : .47; // blades of grass cannot be twice as big next door
+  vec2 u2 = mat2( .82, .57, -.57, .82 ) * uvAt * wide + .37;
+  surfA = mix( surfA, textureGrad( texA, vec3( u2, float( vLayer ) ), dU * wide, dV * wide ), smoothstep( .35, .65, big.a ) * .8 );
 }
 #endif
 vec3 alb = surfA.rgb * 2.5 * vTint;
@@ -98,6 +130,7 @@ vec3 alb = surfA.rgb * 2.5 * vTint;
 ${WEAR_APPLY}
 #endif
 #ifdef DECAL
+${FRINGE}
 if ( vLayer == ${LAYER.plain} ) alb = mix( alb, vec3( .12 ), smoothstep( .5, .85, fine.a * .6 + big.a * .4 ) * .6 ); // paint of road markings, worn off in flakes
 #endif
 diffuseColor.rgb = alb;`,
@@ -120,10 +153,12 @@ diffuseColor.rgb = alb;`,
       )
       .replace(
         '#include <aomap_fragment>',
-        `reflectedLight.indirectDiffuse *= surfN.a; reflectedLight.indirectSpecular *= surfN.a * surfN.a;
+        `#ifndef PAINTABLE
+reflectedLight.directDiffuse *= settSun; reflectedLight.directSpecular *= settSun;
+#endif
+reflectedLight.indirectDiffuse *= surfN.a; reflectedLight.indirectSpecular *= surfN.a * surfN.a;
 if ( inf.w > .5 ) { // leaves and grass scatter light, they do not shine
   reflectedLight.directSpecular *= .05; reflectedLight.indirectSpecular *= .3;
-  if ( vLayer == ${LAYER.grass} ) { reflectedLight.directDiffuse *= vec3( 1.13, .98, .95 ); reflectedLight.indirectDiffuse *= vec3( 1.13, .98, .95 ); } // lawns lean towards yellow, like the blades in grass.ts
   if ( vLayer == ${LAYER.foliage} && vTint.g > max( vTint.r, vTint.b ) ) { reflectedLight.directDiffuse *= .5; reflectedLight.indirectDiffuse *= .65; } // half of a hedge is the dark between its leaves
 } else if ( vLayer == ${LAYER['roof-slate']} ) { // split stone: nearly black in itself, but with a dull shine that takes on the grey of the sky, also where no sun gets to
   vec3 up = normalize( ( vec4( normal, 0. ) * viewMatrix ).xyz ), eye = normalize( ( vec4( geometryViewDir, 0. ) * viewMatrix ).xyz );
@@ -153,20 +188,4 @@ export function surfaceGeometry(p: Packed): THREE.BufferGeometry {
   g.setAttribute('tint', new THREE.BufferAttribute(p.col, 4, true))
   g.setIndex(new THREE.BufferAttribute(p.idx, 1))
   return g
-}
-
-const hash2 = (x: number, y: number) => {
-  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-/** Smooth value noise on the processor side, 0 to 1. */
-export function noiseAt(x: number, y: number): number {
-  const i = Math.floor(x),
-    j = Math.floor(y),
-    u = x - i,
-    v = y - j,
-    a = u * u * (3 - 2 * u),
-    b = v * v * (3 - 2 * v)
-  return (hash2(i, j) * (1 - a) + hash2(i + 1, j) * a) * (1 - b) + (hash2(i, j + 1) * (1 - a) + hash2(i + 1, j + 1) * a) * b
 }

@@ -180,11 +180,12 @@ export type Recipe = {
     holes?: [number, number][][]
     tint?: string
     /** Lie below everything surveyed: fills the gaps the map leaves. */ under?: boolean
+    /** Compass bearing along which rows of cobbles, slabs or boards run. Without it cobbles lie across the lane, and on a square with its edges. */ rows?: number
   }[]
   /** Planted beds, with soil under them. */
   beds?: Bed[]
-  /** The surveyed area under this point is really made of something else. */
-  repaint?: [number, number, Surface][]
+  /** The surveyed area under this point is really made of something else, or its rows run along another bearing. */
+  repaint?: [x: number, y: number, s: Surface, rows?: number][]
   marks?: { k: 'dash' | 'solid' | 'zebra' | 'furt' | 'stop' | 'bay'; w: number; p: [number, number][] }[]
   props?: [string, number, number, number, (number | string)?][]
   removeProps?: [number, number, number][]

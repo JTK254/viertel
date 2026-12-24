@@ -183,31 +183,64 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
     if (l.k === 'hedge') {
       const w = Math.max(0.5, l.w) / 2,
         prof: V2[] = [
-          [w * 0.96, -0.05],
-          [w * 1.03, l.h * 0.45],
+          [w * 0.98, -0.05],
           [w, l.h * 0.88],
           [w * 0.82, l.h],
           [0, l.h * 1.015],
           [-w * 0.82, l.h],
           [-w, l.h * 0.88],
-          [-w * 1.03, l.h * 0.45],
-          [-w * 0.96, -0.05],
+          [-w * 0.98, -0.05],
         ],
-        j = path.map(() => prof.map(() => rnd.range(-0.035, 0.035)))
-      m.paint({ mat: 'foliage', tint: rnd.pick(['#4a6430', '#43602c', '#53692f']) })
+        // nine throws a point, the last two for the shoots: with fewer, every car and lamp after the hedge would become another one
+        j = path.map(() => Array.from({ length: 9 }, () => rnd.range(-0.035, 0.035))),
+        // leaves keep their size: along the hedge and up its sides they are counted in metres
+        up = prof.map(() => 0),
+        along = path.map(q => (q[0] + q[1]) % 1), // no two hedges begin with the same leaf
+        tint = rnd.pick(['#36471f', '#324320', '#3b4b22'])
+      for (let k = 1; k < prof.length; k++) up[k] = up[k - 1] + Math.hypot(prof[k][0] - prof[k - 1][0], prof[k][1] - prof[k - 1][1])
+      for (let i = 1; i < path.length; i++) along[i] = along[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
+      m.paint({ mat: 'foliage', tint })
       m.sheet(prof.length, path.length, (k, i) => {
         const q = path[i],
           o = off[i],
           d = prof[k][0] + j[i][k],
-          up = k > 2 && k < 6 ? 0.9 : k === 2 || k === 6 ? 0.5 : 0.05,
-          side = Math.sign(prof[k][0]) * Math.sqrt(1 - up * up)
+          rise = k > 1 && k < 5 ? 0.9 : k === 1 || k === 5 ? 0.5 : 0.05,
+          side = Math.sign(prof[k][0]) * Math.sqrt(1 - rise * rise)
         return {
           p: [q[0] + o[0] * d, q[1] + o[1] * d, z[i] + prof[k][1] + j[i][k] * 0.8],
-          n: [o[0] * side, o[1] * side, up],
-          u: i * 1.1,
-          v: k * l.h * 0.3,
+          n: [o[0] * side, o[1] * side, rise],
+          u: along[i],
+          v: up[k],
         }
       })
+      // shoots that have grown since the last cut stand up here and there on the outer hand's breadth of the top. The engine cuts them out: v is how far they stick out
+      if (fine) {
+        over.paint({ mat: 'foliage', tint })
+        for (const k of [2, 4])
+          for (const turn of [0, 1]) {
+            const s = Math.sign(prof[k][0]),
+              rows = path.map((q, i) =>
+                [-0.02, 0.09].map(h => {
+                  const d = prof[k][0] + j[i][k] + s * (h * 0.35 - Math.min(w * 0.7, 0.1 + 2.6 * j[i][k === 2 ? 7 : 8]))
+                  return over.vert(
+                    q[0] + off[i][0] * d,
+                    q[1] + off[i][1] * d,
+                    z[i] + prof[k][1] + j[i][k] * 0.8 + h,
+                    off[i][0] * s * 0.5,
+                    off[i][1] * s * 0.5,
+                    0.86,
+                    along[i],
+                    Math.max(0, h),
+                  )
+                }),
+              )
+            for (let i = 1; i < rows.length; i++) {
+              const [a, b, c, d] = [...rows[i - 1], ...rows[i]]
+              if (turn) (over.tri(a, d, b), over.tri(a, c, d))
+              else (over.tri(a, b, d), over.tri(a, d, c))
+            }
+          }
+      }
       if (!closed)
         for (const e of [0, path.length - 1]) {
           const ring = prof.map((q, k): V3 => [
@@ -290,7 +323,7 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
           : b.s === 'metal'
             ? 'metal'
             : b.s === 'sett'
-              ? 'sett-small'
+              ? { mat: 'cobbles', tint: '#6a6157', turn: true }
               : 'paving',
       T = big ? 0.7 : 0.28,
       side: Paint = wood ? { mat: 'wood', tint: '#5f4730' } : big ? { mat: 'ashlar', tint: '#a99d86' } : { mat: 'metal', tint: '#5f676a' }

@@ -2,9 +2,11 @@
 import Delaunator from 'delaunator'
 import Constrainautor from '@kninnug/constrainautor'
 import { outline } from './beds.ts'
+import { rgb } from './materials.ts'
 import { Mesh, type Paint, type V3 } from './mesh.ts'
 import { mitres, random, ribbon } from './shapes.ts'
 import { wearRoads } from './roads.ts'
+import { layRows, type Laid, type Paved } from './rows.ts'
 import { Stains } from './stains.ts'
 import type { Recipe, Role, Surface, Survey } from './types.ts'
 
@@ -40,7 +42,7 @@ const LOOKS: Record<Surface, { p: Paint; hug?: boolean }> = {
   concrete: { p: { mat: 'concrete', tint: '#9c9a92' } },
   paving: { p: 'paving', hug: true },
   'paving-red': { p: 'paving-red', hug: true },
-  sett: { p: { mat: 'sett-small', tint: '#676159' }, hug: true },
+  sett: { p: { mat: 'cobbles', tint: '#6a6157' }, hug: true },
   gravel: { p: 'gravel' },
   compacted: { p: 'compacted' },
   dirt: { p: { mat: 'compacted', tint: '#8a7558' } },
@@ -56,6 +58,8 @@ const LOOKS: Record<Surface, { p: Paint; hug?: boolean }> = {
   soil: { p: 'soil' },
   steps: { p: { mat: 'stone', tint: '#a9a294' }, hug: true },
 }
+/** Surfaces laid in rows, which a recipe may turn. */
+export const LAID = (Object.keys(LOOKS) as Surface[]).filter(s => LOOKS[s].hug)
 /** Codes in the surface map the engine uses for grass blades, footsteps and tyre noise. */
 export const SURFACE_CODE: Record<Surface, number> = {
   asphalt: 1,
@@ -81,12 +85,25 @@ export const SURFACE_CODE: Record<Surface, number> = {
 export const MAP_CELLS = 500 // half-metre squares per block side
 
 const SIZE = 25000
-type Area = { s: Surface; r: Role; rings: number[][]; box: [number, number, number, number]; lvl?: number; dir: number; tint?: string }
+type Area = {
+  s: Surface
+  r: Role
+  rings: number[][]
+  box: [number, number, number, number]
+  lvl?: number
+  /** Where the pattern points, in radians from east to north. */ dir: number
+  /** Somebody has said so in the recipe. */ told?: boolean
+  tint?: string
+}
 /** How one area is drawn: the usual look of its surface, in another colour if the recipe asks for it. */
 const paintOf = (a: Area): Paint => {
   const p = LOOKS[a.s].p
-  return a.tint ? { ...(typeof p === 'string' ? { mat: p } : p), tint: a.tint } : p
+  return a.tint ? { ...(typeof p === 'string' ? { mat: p } : p), tint: a.s === 'grass' ? lawnTint(a.tint) : a.tint } : p
 }
+/** Lawn colours in recipes were chosen by eye when the engine still pulled every lawn towards yellow. It no longer does, so that goes into the colour. */
+const lawnTint = (t: string) => rgb(t).map((v, i) => Math.round(v * [1.03, 0.94, 0.91][i])) as [number, number, number]
+/** Clockwise from north in degrees to radians from east to north. */
+const bearing = (rows: number) => ((90 - rows) * Math.PI) / 180
 const inRings = (x: number, y: number, rs: number[][]) => {
   let c = false
   for (const r of rs)
@@ -110,6 +127,19 @@ function direction(rs: number[][]): number {
       s += Math.sin(a) * l
     }
   return c || s ? Math.atan2(s, c) / 4 : 0
+}
+
+/** A strip of two or three rows of stones, many times longer than wide. */
+function isGutter(rs: number[][]): boolean {
+  let around = 0,
+    area = 0
+  for (const r of rs)
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      around += Math.hypot(r[i] - r[j], r[i + 1] - r[j + 1])
+      area += (r[j] * r[i + 1] - r[i] * r[j + 1]) / 2
+    }
+  const wide = (2 * Math.abs(area)) / (around || 1)
+  return wide < 60 && around / 2 > wide * 10
 }
 
 /** Splits segments wherever they cross or touch, on a one-centimetre grid, so the triangulation only sees clean edges. */
@@ -207,6 +237,7 @@ function node(px: number[], py: number[], seg: [number, number][], idOf: (x: num
 
 export type Ground = {
   surface: Uint8Array
+  lawns: number[]
   water: Mesh
   z: (x: number, y: number) => number
   codeAt: (x: number, y: number) => number
@@ -217,10 +248,30 @@ export type Ground = {
   failed: number
 }
 
+/** Which points of a line are needed to draw it: one that lies on the straight way between its neighbours, to a centimetre, is not. */
+function corners(path: [number, number][], high: number[]): boolean[] {
+  const keep = path.map((_, i) => i === 0 || i === path.length - 1),
+    todo: [number, number][] = [[0, path.length - 1]]
+  for (let e = todo.pop(); e; e = todo.pop()) {
+    const [a, b] = e,
+      [x, y] = [path[b][0] - path[a][0], path[b][1] - path[a][1]],
+      l = Math.hypot(x, y)
+    let worst = 0.01,
+      at = 0
+    for (let i = a + 1; i < b; i++) {
+      const [p, q] = [path[i][0] - path[a][0], path[i][1] - path[a][1]],
+        k = l ? (p * x + q * y) / l / l : 0,
+        d = Math.max(Math.hypot(p - k * x, q - k * y), 2 * Math.abs(high[i] - high[a] - k * (high[b] - high[a]))) // half a centimetre up or down is seen sooner
+      if (d > worst) ((worst = d), (at = i))
+    }
+    if (at) ((keep[at] = true), todo.push([a, at], [at, b]))
+  }
+  return keep
+}
 /** Builds the ground of one block into `m` (solid) and `over` (markings and gutters that lie on it). `fine` false gives the distant version. */
 export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mesh, over: Mesh, fine = true, stains = new Stains()): Ground {
   const areas: Area[] = [],
-    push = (sf: Surface, role: Role, rings: number[][], lvl?: number, tint?: string) => {
+    push = (sf: Surface, role: Role, rings: number[][], lvl?: number, tint?: string, rows?: number) => {
       if (!fine && role !== 'water') rings = rings.map(q => thin(q, 18)).filter(q => q.length >= 6)
       if (!rings.length) return
       const pond = role === 'water' && lvl === undefined
@@ -245,7 +296,16 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
           y0 = Math.min(y0, q[i + 1])
           y1 = Math.max(y1, q[i + 1])
         }
-      areas.push({ s: sf, r: role, rings, box: [x0, y0, x1, y1], lvl, tint, dir: LOOKS[sf].hug ? direction(rings) : 0 })
+      areas.push({
+        s: sf,
+        r: role,
+        rings,
+        box: [x0, y0, x1, y1],
+        lvl,
+        tint,
+        told: rows !== undefined,
+        dir: rows !== undefined ? bearing(rows) : LOOKS[sf].hug ? direction(rings) : 0,
+      })
       if (pond) {
         const p = rings[0].flatMap((_, i, l) => (i % 2 ? [] : [[l[i], l[i + 1]] as [number, number]])),
           off = mitres(p, true),
@@ -265,15 +325,16 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
   const cm = (p: [number, number][]) =>
       p.flatMap(q => [Math.round(Math.max(0, Math.min(250, q[0])) * 100), Math.round(Math.max(0, Math.min(250, q[1])) * 100)]),
     added = (under: boolean) => {
-      for (const p of r?.paint ?? []) if (!!p.under === under) push(p.s, p.r, [p.p, ...(p.holes ?? [])].map(cm), undefined, p.tint)
+      for (const p of r?.paint ?? []) if (!!p.under === under) push(p.s, p.r, [p.p, ...(p.holes ?? [])].map(cm), undefined, p.tint, p.rows)
     }
   added(true)
   for (const p of s.paint) push(p.s, p.r, p.p, p.lvl)
-  for (const [x, y, sf] of r?.repaint ?? [])
+  for (const [x, y, sf, rows] of r?.repaint ?? [])
     for (let a = areas.length - 1; a >= 0; a--)
       if (inRings(x * 100, y * 100, areas[a].rings)) {
         areas[a].s = sf
-        areas[a].dir = LOOKS[sf].hug ? direction(areas[a].rings) : 0
+        if (rows !== undefined) ((areas[a].told = true), (areas[a].dir = bearing(rows)))
+        else if (!areas[a].told) areas[a].dir = LOOKS[sf].hug ? direction(areas[a].rings) : 0
         break
       }
   added(false)
@@ -431,7 +492,27 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
   const byArea: number[][] = areas.map(() => [])
   for (let i = 0; i < label.length; i++) if (flat(i * 3) !== 0) byArea[label[i]].push(i)
   const water = new Mesh(),
-    rnd = random(s.id)
+    rnd = random(s.id),
+    ox = s.e % 720,
+    oy = s.n % 720
+  // cobbles close by lie in rows that follow the lane; from afar nobody sees which way they run
+  let laid: Laid | undefined
+  if (fine) {
+    const paved = byArea.flatMap((list, a): Paved[] => {
+      const { s, r, told, dir, rings } = areas[a]
+      return s === 'sett' && list.length
+        ? [{ list, rows: told ? dir : undefined, gutter: isGutter(rings), lane: r === 'road' || r === 'lane' }]
+        : []
+    })
+    if (paved.length)
+      laid = layRows(
+        { px, py, tri, half },
+        paved,
+        s.buildings.map(b => b.foot),
+        [s.e, s.n],
+        byArea.filter((list, a) => list.length && areas[a].s !== 'sett' && a > 0 && isGutter(areas[a].rings)),
+      )
+  }
   m.solid = true
   byArea.forEach((list, a) => {
     if (!list.length) return
@@ -443,23 +524,24 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
       seen = new Map<number, number>()
     m.paint(p)
     // the pattern continues across block borders because it is anchored to the survey grid, not to the block
-    const ox = s.e % 720,
-      oy = s.n % 720
-    const put = (q: number) => {
-      let v = seen.get(q)
+    const put = (e: number) => {
+      const q = tri[e],
+        l = A.s === 'sett' && laid ? laid.id[e] : -1,
+        key = l < 0 ? q : l
+      let v = seen.get(key)
       if (v === undefined) {
         const x = px[q] / 100,
           y = py[q] / 100,
           nn = t.normal(x, y),
           X = x + ox,
           Y = y + oy
-        v = m.vert(x, y, height(q, a), nn[0], nn[1], nn[2], X * c + Y * n, -X * n + Y * c)
-        seen.set(q, v)
+        v = m.vert(x, y, height(q, a), nn[0], nn[1], nn[2], l < 0 ? X * c + Y * n : laid!.u[l], l < 0 ? -X * n + Y * c : laid!.v[l])
+        seen.set(key, v)
       }
       return v
     }
     for (const i of list) {
-      const [p0, p1, p2] = [tri[i * 3], tri[i * 3 + 1], tri[i * 3 + 2]].map(put)
+      const [p0, p1, p2] = [i * 3, i * 3 + 1, i * 3 + 2].map(put)
       flat(i * 3) > 0 ? m.tri(p0, p1, p2) : m.tri(p0, p2, p1)
     }
     if (A.r === 'water') {
@@ -504,7 +586,8 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
     }
 
   if (fine) {
-    /** Every line along which an area like `mine`, on its left, meets one like `other`, with a point about every metre. */
+    /** Every line along which an area like `mine`, on its left, meets one like `other`, with a point about every metre and how
+     *  high the ground is there: it lies in flat triangles, while the terrain below them bends. */
     const borders = (mine: (a: number) => boolean, other: (a: number) => boolean) => {
       const next = new Map<number, number[]>()
       for (let e = 0; e < tri.length; e++) {
@@ -536,7 +619,9 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
       const chains = [...starts].map(run)
       while (next.size) chains.push(run(next.keys().next().value!))
       return chains.flatMap(l => {
-        const path: [number, number][] = [[px[l[0]] / 100, py[l[0]] / 100]]
+        const up = (p: number) => t.at(px[p] / 100, py[p] / 100) + lift(false, px[p], py[p]),
+          path: [number, number][] = [[px[l[0]] / 100, py[l[0]] / 100]],
+          high = [up(l[0])]
         for (let i = 1; i < l.length; i++) {
           const [x0, y0] = path[path.length - 1],
             x1 = px[l[i]] / 100,
@@ -544,16 +629,60 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
             d = Math.hypot(x1 - x0, y1 - y0),
             n = Math.max(1, Math.round(d))
           if (d < 0.02) continue
-          for (let k = 1; k <= n; k++) path.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n])
+          const [z0, z1] = [high[high.length - 1], up(l[i])]
+          for (let k = 1; k <= n; k++) {
+            path.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n])
+            high.push(z0 + ((z1 - z0) * k) / n)
+          }
         }
-        return path.length < 2 ? [] : [{ path, closed: l[0] === l[l.length - 1] }]
+        return path.length < 2 ? [] : [{ path, high, closed: l[0] === l[l.length - 1] }]
       })
     }
     // people cut corners and step aside: grass is thin where a lawn meets a path
     const lawn = (a: number) => areas[a].s === 'grass',
-      trodden = (a: number) => !lawn(a) && ['walk', 'path', 'lane', 'yard'].includes(areas[a].r)
+      trodden = (a: number) => !lawn(a) && ['walk', 'path', 'lane', 'yard'].includes(areas[a].r),
+      wild = (a: number) => ['forest', 'scrub', 'soil'].includes(areas[a].s)
     for (const { path } of borders(lawn, trodden))
       stains.strip('trodden', [...path].reverse(), 0, 0.8, (x, y) => t.at(x, y) + lift(false, x * 100, y * 100) + 0.014)
+    // its edge wanders, here a hand wide over the paving and there as much behind it, with a crumb of soil between the two. The engine cuts out
+    // the blades: v is how far a place lies outside. Every lawn brings its own green
+    const greens = new Map(areas.flatMap((a, i): [string | undefined, Area][] => (lawn(i) ? [[a.tint, a]] : [])))
+    for (const [tint, A] of greens)
+      for (const { path, high, closed } of borders(
+        a => lawn(a) && areas[a].tint === tint,
+        b => !lawn(b) && (trodden(b) || wild(b)),
+      )) {
+        const off = mitres(path, closed)
+        over.paint(paintOf(A))
+        let far = 0,
+          last = -1
+        const bends = corners(path, high)
+        path.forEach(([x, y], i) => {
+          if (i) far += Math.hypot(x - path[i - 1][0], y - path[i - 1][1])
+          if (!bends[i]) return
+          const [a, b] = [-0.18, 0.15].map(d => {
+            const [X, Y] = [x + off[i][0] * d, y + off[i][1] * d]
+            return over.vert(X, Y, high[i] + t.at(X, Y) - t.at(x, y) + 0.006 + Math.max(0, d) * 0.06, 0, 0, 1, far, d)
+          })
+          if (last >= 0) (over.tri(last, last + 1, b), over.tri(last, b, a))
+          last = a
+        })
+      }
+    // the stones beside a gutter are cut to fit, and the cut ends in a joint full of dirt
+    const strip = areas.map(a => a.s === 'sett' && isGutter(a.rings))
+    for (const { path, high } of borders(
+      a => strip[a],
+      b => areas[b].s === 'sett' && !strip[b],
+    )) {
+      const bends = corners(path, high)
+      stains.strip(
+        'seam',
+        path.filter((_, i) => bends[i]),
+        -0.02,
+        0.02,
+        (x, y) => t.at(x, y) + lift(false, x * 100, y * 100) + 0.003, // any higher and it would hang beside the joint, seen from the side
+      )
+    }
     // kerbs between the carriageway and anything higher, in stones of about a metre, each its own shade of granite
     for (const { path, closed } of borders(isRoad, b => !isRoad(b) && areas[b].r !== 'water')) {
       const off = mitres(path, closed),
@@ -573,6 +702,29 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
       )
       for (let i = Math.round(rnd.range(3, 16)); i + 1 < path.length; i += Math.round(rnd.range(16, 27)))
         drain(path[i], path[i + 1], z[i][0])
+      // two rows of setts laid lengthwise carry the rain to it. They pass by a jog in the kerb that is shorter than a stone, or those beside it
+      // would be pulled to splinters
+      let last = 0,
+        far = 0
+      const row = Math.abs(Math.round(path[0][0] * 7 + path[0][1] * 13)) * 0.17,
+        apart = (i: number, k: number) => Math.hypot(path[i][0] - path[k][0], path[i][1] - path[k][1]),
+        bed = path.flatMap((_, i) => (i && i < path.length - 1 && apart(i, last) < 0.2 ? [] : [(last = i)])),
+        side = mitres(
+          bed.map(i => path[i]),
+          closed,
+        ),
+        gutter = bed.map((i, k) => {
+          if (k) far += apart(i, bed[k - 1])
+          over.paint({ mat: 'cobbles', tint: '#746e66' })
+          return [-0.34, -0.01].map(d =>
+            over.vert(path[i][0] + side[k][0] * d, path[i][1] + side[k][1] * d, z[i][0] + 0.006, 0, 0, 1, far + row, row + 0.35 + d),
+          )
+        })
+      for (let k = 0; k + 1 < gutter.length; k++) {
+        const [[p, q], [o, n]] = [gutter[k], gutter[k + 1]]
+        over.tri(p, q, n)
+        over.tri(p, n, o)
+      }
       for (let i = 0; i + 1 < path.length; i++) {
         const [a, b] = [path[i], path[i + 1]],
           [oa, ob] = [off[i], off[i + 1]],
@@ -594,15 +746,6 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
         ])
         m.face([at(a, oa, 0.005, z[i][1]), at(a, oa, 0.15, z[i][1]), at(b, ob, 0.15, z[i + 1][1]), at(b, ob, 0.005, z[i + 1][1])])
         m.solid = true
-        over.face(
-          [
-            at(a, oa, -0.33, z[i][0] + 0.006),
-            at(a, oa, -0.01, z[i][0] + 0.006),
-            at(b, ob, -0.01, z[i + 1][0] + 0.006),
-            at(b, ob, -0.33, z[i + 1][0] + 0.006),
-          ],
-          { mat: 'sett', tint: '#6f6c68', uv: 1.25 },
-        )
       }
     }
   }
@@ -706,9 +849,21 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
     })
 
   const code = areas.map((a, i) => (i === 0 ? (dense ? 4 : 7) : SURFACE_CODE[a.s])),
-    surface = Uint8Array.from(where, a => code[a])
+    lawns: number[] = [],
+    // the blades of grass want to know which green they stand on: it sits in the upper four bits, 0 for the usual one
+    green = areas.map(a => {
+      const p = a.s === 'grass' && a.tint ? paintOf(a) : ''
+      if (typeof p === 'string') return 0
+      const [r, g, b] = rgb(p.tint!),
+        v = r * 65536 + g * 256 + b
+      let i = lawns.indexOf(v)
+      if (i < 0 && lawns.length < 15) i = lawns.push(v) - 1
+      return (i + 1) << 4
+    }),
+    surface = Uint8Array.from(where, a => code[a] | green[a])
   return {
     surface,
+    lawns,
     water,
     z: (x, y) => {
       const a = areaAt(x * 100, y * 100)

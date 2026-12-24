@@ -1,6 +1,7 @@
 // Checks recipe.json by hand-written rules, so that the message says what to do and not only that something is wrong.
 import { BEDS } from './beds.ts'
 import { needsNoName, photoProblem, VIEWS_MOST } from './compared.ts'
+import { LAID } from './ground.ts'
 import { MAT_NAMES } from './materials.ts'
 import { PROPS } from './props.ts'
 import { STYLES } from './styles.ts'
@@ -216,12 +217,12 @@ const recipe = obj(
       ),
     ),
     hide: list(text(60), 200),
-    paint: list(obj({ s: surface, r: role, p: path }, { holes: list(path, 40), under: yes, tint: colour }), 300),
+    paint: list(obj({ s: surface, r: role, p: path }, { holes: list(path, 40), under: yes, tint: colour, rows: bearing }), 300),
     beds: list((v, at, bad) => {
       obj({ of: one(BEDS) }, { p: path, at: row(x, x, num(0.2, 40)), h: num(0.05, 4), tint: colour, labels: yes })(v, at, bad)
       if (v && !v.p === !v.at) bad(at, 'needs either "p", its outline, or "at": [x, y, radius]')
     }, 400),
-    repaint: list(row(x, x, surface), 200),
+    repaint: list(row(x, x, surface, maybe(bearing)), 200),
     marks: list(obj({ k: one(['dash', 'solid', 'zebra', 'furt', 'stop', 'bay']), w: num(0.05, 8), p: path }), 300),
     props: list(row(prop, x, x, bearing, maybe(is(v => typeof v === 'number' || typeof v === 'string', 'must be a number or text'))), 1500),
     removeProps: list(spot, 500),
@@ -273,6 +274,12 @@ export function validate(r: Recipe, s: Survey): string[] {
   if (out.length) return out
   for (const [i, p] of (r.paint ?? []).entries())
     if ((p.s === 'water') !== (p.r === 'water')) bad(`paint[${i}]`, 'has "water" as surface or role only; a pond needs both')
+  for (const [what, sf, rows] of [
+    ...(r.paint ?? []).map((p, i) => [`paint[${i}].rows`, p.s, p.rows] as const),
+    ...(r.repaint ?? []).map((p, i) => [`repaint[${i}][3]`, p[2], p[3]] as const),
+  ])
+    if (rows !== undefined && !LAID.includes(sf))
+      bad(what, `turns rows of stones or boards, but "${sf}" has none (${LAID.join(', ')} have)`)
   const ids = new Set(s.buildings.map(b => b.id)),
     known = (id: string, at: string) => {
       if (ids.has(id)) return

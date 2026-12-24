@@ -14,10 +14,12 @@ export const MATERIALS = {
   'paving-small': { size: 2.4, tint: '#857f78', src: 'brick_pavement_02' },
   sett: { size: 2.4, tint: '#8b857b', src: 'cobblestone_square' },
   'sett-small': { size: 2.2, tint: '#7d766d', src: 'cobblestone_pavement' },
+  /** The big stones of Münster's lanes and squares, in rows of 17 cm. They lie on the ground: walls of rough stone take `sett-small`. */
+  cobbles: { size: 1.7, tint: '#7d766d', gen: 'setts' },
   mosaic: { size: 1.6, tint: '#7f7164', src: 'patterned_paving_02' },
   gravel: { size: 1.8, tint: '#b3a78f', src: 'gravel_floor_02' },
   compacted: { size: 3.2, tint: '#b09d7c', src: 'sandy_gravel' },
-  grass: { size: 3.0, tint: '#4e6130', src: 'leafy_grass' },
+  grass: { size: 2.4, tint: '#445329', gen: 'lawn', bump: 0.8 },
   forest: { size: 3.4, tint: '#55492f', src: 'forest_leaves_02' },
   soil: { size: 2.6, tint: '#5a4632', src: 'brown_mud_leaves_01' },
   brick: { size: 1.17, tint: '#7a4a3f', src: 'red_brick_03' },
@@ -27,8 +29,9 @@ export const MATERIALS = {
   stone: { size: 2.4, tint: '#cfc09f', src: 'plastered_wall_02', bump: 0.7 },
   plaster: { size: 3.4, tint: '#e0d8c6', src: 'painted_plaster_wall', bump: 0.7 },
   concrete: { size: 3.6, tint: '#a5a39b', src: 'concrete_wall_008' },
-  metal: { size: 2.0, tint: '#6d7278', src: 'green_metal_rust', metal: 0.75, rough: 0.75, bump: 0.4 },
-  paint: { size: 2.0, tint: '#3d4a44', src: 'green_metal_rust', rough: 0.8, bump: 0.5 },
+  metal: { size: 2.0, tint: '#6d7278', gen: 'coat', metal: 0.75, rough: 0.75, bump: 0.6 },
+  /** Painted iron and wood: brush marks run along v, `turn` for a board that lies. Clean, unless a recipe asks for a `wear` of 1.5 or more. */
+  paint: { size: 2.0, tint: '#3d4a44', gen: 'coat', rough: 0.8 },
   'roof-tile': { size: 1.76, tint: '#8c4d3a', gen: 'pantile', bump: 1.1 },
   'roof-slate': { size: 2.4, tint: '#4b5058', src: 'grey_roof_tiles_02', rough: 1.35 },
   'roof-shingle': { size: 3.0, tint: '#5b5a55', src: 'roof_slates_02' },
@@ -38,7 +41,7 @@ export const MATERIALS = {
   bark: { size: 1.4, tint: '#5b5043', src: 'bark_brown_02' },
   'bark-smooth': { size: 1.6, tint: '#6a6258', src: 'bark_willow' },
   /** Dense small leaves: clipped hedges, ivy. */
-  foliage: { size: 1.2, tint: '#4a6430', gen: 'leaves' },
+  foliage: { size: 1.6, tint: '#313d1f', gen: 'leaves' },
   /** Glossy car and bicycle paint. Instances may replace its tint with their own colour. */
   lacquer: { size: 1.0, tint: '#ffffff', gen: 'smooth', rough: 0.3 },
   /** Smooth sandstone blocks with fine joints: churches, palaces, town halls. */
@@ -69,6 +72,20 @@ export const COURSES = [
   [0.28727, 0.2833, 0.59975],
   [0.11575, 0.36652, 0.70003],
 ] as const
+
+/** How `cobbles` are divided: ten rows of nine stones in one repeat. The engine takes the rows in any order, each shifted by its own amount,
+ *  and gives every stone a colour of its own from a picture of `dots` by `dots` stones, so it has to know where one stone ends: `cuts` says for
+ *  every row how far each joint is off its even place, in stones. */
+export const SETTS = {
+  rows: 10,
+  stones: 9,
+  dots: 256,
+  cuts: Array.from({ length: 90 }, (_, i) => {
+    let h = Math.imul(i + 7, 374761393)
+    h = Math.imul(h ^ (h >>> 13), 1274126177)
+    return +(((((h ^ (h >>> 16)) >>> 0) / 4294967296) * 2 - 1) * 0.19).toFixed(3)
+  }),
+}
 
 /** '#rrggbb' or [r,g,b] in 0–255. */
 export type Colour = string | readonly [number, number, number]

@@ -10,7 +10,7 @@ contributors ──────────▶ recipe.json ┘
 ```
 
 - **`pipeline/`** turns official data into `survey.json`. Runs on a contributor's machine, rarely.
-- **`kit/`** is pure: survey and recipe in, arrays out. No browser, no three.js, no randomness except `random(seed)`. The same code runs in the game's workers, in the checks and in the tests. `kit/block.ts` `assemble()` is the way in; `ground.ts`, `roads.ts`, `building.ts`, `furnish.ts` do the work; `mesh.ts` and `shapes.ts` are the tools.
+- **`kit/`** is pure: survey and recipe in, arrays out. No browser, no three.js, no randomness except `random(seed)`. The same code runs in the game's workers, in the checks and in the tests. `kit/block.ts` `assemble()` is the way in; `ground.ts`, `rows.ts` (which way cobbles lie), `roads.ts`, `building.ts`, `furnish.ts` do the work; `mesh.ts` and `shapes.ts` are the tools.
 - **`engine/`** draws and plays. `stage.ts` sets up light and materials, `world.ts` streams blocks (simple beyond 200 m, full detail near), `game.ts` ties walker, car, camera, sound and map together. All opaque things share one material (`surface.ts`) with texture layers, so a block is a handful of draw calls.
 - **`tools/`** are for contributors and the site build. `vite.config.ts` lists every data file the site consists of.
 
@@ -37,6 +37,17 @@ It costs 0.3 ms per frame at "High" and 1 to 2.5 ms at "HD", about 1.3 s of a wo
 The picture inside a material is neutral, the recipe's tint gives the colour, and `engine/wear.ts` adds what weather and use leave behind: patches, streaks, moss, cracks, a shade for every stone. Marks in exact places, such as streaks under a sill or tar joints in a street, come from the kit as a thin extra layer on nearby blocks (`kit/stains.ts`). The rules it follows and how to extend it: [SURFACES.md](SURFACES.md).
 
 It costs about half a millisecond per frame at "High" and 0.5 to 2 ms at "HD", one draw call per block nearby, about 0.1 s when the game starts, and nothing to download.
+
+**Cobbles** are the one surface the texture does not know as a whole. The material `cobbles` holds the shape of ninety stones and, where other materials keep the shade of their corners, their height. `engine/setts.ts` lays the rows in any order, shifts each by its own amount and gives every stone a colour from a small picture with one dot per stone. The whole pattern comes again after 435 m, and every block counts its stones from a place that lies whole repeats away (`kit/rows.ts`), so the rows of a square go on from one block to the next. At "HD" and "Ultra HD" (`relief` in `QUALITY`) the shader also feels out the relief up to 15 m from the eye, less the flatter you look, with a little sun shade in the joints.
+
+What cobbles, lawn and hedge cost on the Schlossplatz, in milliseconds per frame:
+
+| | High | HD | Ultra HD |
+|---|---|---|---|
+| opening view | 0.2 | 0.6 | 0.9 |
+| looking down at the stones | 0.2 | 1.2 | 1.8 |
+
+Which stones the texture holds is written once, in `SETTS` in `kit/materials.ts`; after a change there run `node pipeline/textures.ts cobbles`. It is a picture of the ground: for a wall of rough stones take `sett-small`.
 
 ## Budgets
 

@@ -63,7 +63,7 @@ Give the pictures and the numbers to a person or to an agent that has not worked
 ```json
 "compared": [
   {
-    "view": [82, 142, 273.8, 1.7, 45.7],
+    "view": [82, 139.8, 273.3, 1.9, 42.9],
     "photo": "https://commons.wikimedia.org/wiki/File:Schloss_M%C3%BCnster1.jpg",
     "by": "Jorge Franganillo, CC BY 4.0",
     "differs": "The figures in the gable are simpler. The photo has a banner over the door."

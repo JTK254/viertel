@@ -71,11 +71,12 @@ export const PROPS: Record<string, Prop> = {
   'bench-white': {
     hit: [3.1, 0.75, 0.85],
     make: m => {
-      const w: Paint = { mat: 'paint', tint: '#e6e5de' }
-      for (let i = 0; i < 6; i++) box(m, [0, -0.24 + i * 0.09, 0.43], 1.9, 0.068, 0.03, 0, w, true)
+      const w: Paint = { mat: 'paint', tint: '#dfddd3' },
+        long: Paint = { ...w, turn: true } // brush marks follow the board
+      for (let i = 0; i < 6; i++) box(m, [0, -0.24 + i * 0.09, 0.43], 1.9, 0.068, 0.03, 0, long, true)
       for (let i = 0; i < 13; i++) box(m, [-0.86 + i * 0.1433, 0.3, 0.5], 0.055, 0.025, 0.44, 0, w)
-      box(m, [0, 0.3, 0.92], 1.95, 0.05, 0.07, 0, w, true)
-      box(m, [0, 0.3, 0.47], 1.95, 0.04, 0.05, 0, w, true)
+      box(m, [0, 0.3, 0.92], 1.95, 0.05, 0.07, 0, long, true)
+      box(m, [0, 0.3, 0.47], 1.95, 0.04, 0.05, 0, long, true)
       for (const s of [-1, 1]) {
         box(m, [s * 0.93, -0.26, 0], 0.06, 0.06, 0.68, 0, w)
         box(m, [s * 0.93, 0.3, 0], 0.06, 0.06, 0.99, 0, w)
@@ -263,100 +264,145 @@ export const PROPS: Record<string, Prop> = {
       )
     },
   },
-  /** Tall cast-iron candelabra with five lanterns, as on the forecourt of the palace. */
+  /** The candelabra on the forecourt of the palace: a slim post, red with primer and rust, that carries three lanterns, the middle one a step
+   *  higher. The arms point left and right of the way it faces. */
   'lamp-crown': {
-    hit: [0.5, 0.5, 6],
+    hit: [0.34, 0.34, 5],
     make: m => {
+      m.wear = 1.55
       lathe(
         m,
         [0, 0, 0],
         [
-          [0.34, 0],
-          [0.34, 0.14],
-          [0.27, 0.2],
-          [0.25, 0.3],
-          [0.2, 0.36],
-          [0.19, 0.95],
-          [0.23, 1.02],
-          [0.2, 1.1],
-          [0.12, 1.2],
-          [0.1, 1.32],
-          [0.13, 1.38],
-          [0.1, 1.46],
-          [0.085, 1.8],
-          [0.06, 4.5],
-          [0.09, 4.56],
-          [0.1, 4.66],
-          [0.06, 4.74],
-          [0.05, 5.35],
+          [0.145, 0],
+          [0.145, 0.05],
+          [0.125, 0.09],
+          [0.12, 0.2],
+          [0.095, 0.78],
+          [0.11, 0.81],
+          [0.095, 0.86],
+          [0.085, 0.95],
+          [0.105, 1],
+          [0.115, 1.06],
+          [0.08, 1.12],
+          [0.068, 1.2],
+          [0.082, 1.24],
+          [0.064, 1.29],
+          [0.06, 2.0],
+          [0.07, 2.03],
+          [0.056, 2.07],
+          [0.05, 3.18],
         ],
         12,
+        { mat: 'paint', tint: '#54322a' },
+      )
+      m.wear = 1
+      lathe(
+        m,
+        [0, 0, 3.12],
+        [
+          [0.05, 0],
+          [0.074, 0.03],
+          [0.074, 0.07],
+          [0.052, 0.1],
+          [0.056, 0.3],
+          [0.06, 0.5],
+          [0.078, 0.55],
+          [0.045, 0.6],
+          [0.036, 0.72],
+          [0.05, 0.75],
+          [0.034, 0.78],
+          [0.05, 0.86],
+        ],
+        10,
         OLD,
       )
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * 6.2832
-        box(m, [Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.4], 0.05, 0.05, 0.5, a, OLD)
-      }
-      const lantern = (x: number, y: number, z: number) => {
+      /** One lantern; z is where its holder begins. */
+      const lantern = (x: number, z: number) => {
         lathe(
           m,
-          [x, y, z],
+          [x, 0, z],
           [
-            [0.03, -0.1],
-            [0.09, 0],
-            [0.1, 0.03],
+            [0.022, -0.05],
+            [0.05, 0],
+            [0.022, 0.03],
+          ],
+          6,
+          OLD,
+        )
+        const at = (a: number, r: number, h: number): V3 => [x + Math.cos(a) * r, Math.sin(a) * r, z + h]
+        for (let k = 0; k < 4; k++) {
+          const a = Math.PI / 4 + (k * Math.PI) / 2
+          tube(m, [at(a, 0.02, 0.01), at(a, 0.085, 0.05), at(a, 0.07, 0.13), at(a, 0.115, 0.21)], 0.009, 4, OLD)
+        }
+        lathe(
+          m,
+          [x, 0, z + 0.2],
+          [
+            [0.125, 0],
+            [0.125, 0.025],
+          ],
+          6,
+          OLD,
+        )
+        lathe(
+          m,
+          [x, 0, z + 0.22],
+          [
+            [0.112, 0],
+            [0.182, 0.4],
+          ],
+          6,
+          { mat: 'glow', tint: '#cfcbbd', k: 0.62 },
+        )
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * 6.2832
+          tube(m, [at(a, 0.116, 0.22), at(a, 0.187, 0.62)], 0.008, 4, OLD)
+        }
+        lathe(
+          m,
+          [x, 0, z + 0.61],
+          [
+            [0.19, -0.01],
+            [0.21, 0.01],
+            [0.205, 0.035],
+            [0.14, 0.1],
+            [0.07, 0.145],
+          ],
+          12,
+          { mat: 'paint', tint: '#5d5a49' }, // the lids have lost their paint to sun and rain
+        )
+        lathe(
+          m,
+          [x, 0, z + 0.74],
+          [
+            [0.075, 0],
+            [0.05, 0.03],
+            [0.05, 0.12],
+            [0.075, 0.13],
+            [0.045, 0.18],
+            [0.012, 0.2],
+            [0.02, 0.23],
+            [0, 0.27],
           ],
           8,
           OLD,
         )
-        lathe(
-          m,
-          [x, y, z + 0.03],
-          [
-            [0.09, 0],
-            [0.155, 0.36],
-          ],
-          6,
-          { mat: 'glow', tint: '#d8d3c4', k: 0.7 },
-        )
-        for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * 6.2832
-          tube(
-            m,
-            [
-              [x + Math.cos(a) * 0.095, y + Math.sin(a) * 0.095, z + 0.03],
-              [x + Math.cos(a) * 0.162, y + Math.sin(a) * 0.162, z + 0.4],
-            ],
-            0.009,
-            4,
-            OLD,
-          )
-        }
-        lathe(
-          m,
-          [x, y, z + 0.39],
-          [
-            [0.2, -0.01],
-            [0.2, 0.015],
-            [0.1, 0.14],
-            [0.06, 0.16],
-            [0.06, 0.21],
-            [0.02, 0.25],
-            [0, 0.31],
-          ],
-          6,
-          OLD,
-        )
       }
-      lantern(0, 0, 5.42)
-      for (let k = 0; k < 4; k++) {
-        const a = Math.PI / 4 + (k * Math.PI) / 2,
-          c = Math.cos(a),
-          s = Math.sin(a),
-          P = (r: number, z: number): V3 => [c * r, s * r, z]
-        tube(m, [P(0.05, 4.15), P(0.24, 4.12), P(0.44, 4.22), P(0.58, 4.42), P(0.6, 4.62)], 0.02, 6, OLD)
-        tube(m, [P(0.06, 4.5), P(0.2, 4.46), P(0.3, 4.36), P(0.26, 4.26), P(0.18, 4.28)], 0.013, 5, OLD)
-        lantern(c * 0.6, s * 0.6, 4.72)
+      lantern(0, 4.0)
+      for (const s of [-1, 1]) {
+        const curve = (l: [number, number][]) => l.map(([x, z]): V3 => [s * x, 0, z])
+        tube(m, curve([[0.04, 3.68], [0.24, 3.66], [0.46, 3.68]]), 0.016, 5, OLD) // prettier-ignore
+        tube(m, curve([[0.05, 3.44], [0.13, 3.42], [0.21, 3.47], [0.29, 3.55], [0.4, 3.62], [0.45, 3.67]]), 0.013, 5, OLD) // prettier-ignore
+        // a scroll with a rosette in the corner, as the founder's catalogue had it
+        const turn = Array.from({ length: 13 }, (_, i): [number, number] => {
+          const a = 2.2 - i * 0.62,
+            r = 0.078 - i * 0.0048
+          return [0.165 + Math.cos(a) * r, 3.57 + Math.sin(a) * r]
+        })
+        tube(m, curve(turn), 0.009, 4, OLD)
+        tube(m, curve([[0.25, 3.65], [0.29, 3.6], [0.34, 3.62], [0.33, 3.65]]), 0.008, 4, OLD) // prettier-ignore
+        lantern(s * 0.45, 3.7)
       }
     },
   },

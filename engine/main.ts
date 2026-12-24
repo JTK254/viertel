@@ -31,7 +31,7 @@ try {
   const s = await openStage(canvas, base, q.get('city') ?? 'nw/muenster', quality, say),
     trees = new Trees(s.world),
     fleet = new Fleet(s.world),
-    grass = new Grass(s.world, s.q.grass, s.q.lawn, s.time, s.sky.dir)
+    grass = new Grass(s.world, s.layers, s.q.grass, s.q.lawn, s.time)
   const start = nums('at')
   if (start && s.world.blocks.has(blockIdAt(start[0], start[1]))) s.index.spawn = { at: [start[0], start[1]], bearing: start[2] || 0 } // links from the map page begin where they point
   say('Growing trees')

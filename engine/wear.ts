@@ -158,6 +158,7 @@ const SHOWS: Partial<Record<MatName, [patches: number, dirt: number, moss: numbe
   'paving-small': [0.8, 0, 0.5, 0.5],
   sett: [1, 0, 0.8, 0.5],
   'sett-small': [1, 0, 0.8, 0.5],
+  cobbles: [1, 0, 0.8, 0.5],
   mosaic: [0.8, 0, 0.5, 0.5],
   gravel: [0.9, 0, 0.1, 0.4],
   compacted: [1, 0, 0.1, 0.5],
@@ -185,6 +186,12 @@ const v = (l: readonly number[]) => `vec${l.length}( ${l.map(n => n.toFixed(5)).
   pieces = Object.entries(PIECES)
     .map(([n, p]) => `vLayer == ${LAYER[n as MatName]} ? ${v(p)} : `)
     .join('')
+/** Dry and lush patches of a lawn: what its colour is multiplied by. The blades in grass.ts ask here as well, so that they match the ground they stand on. */
+export const LAWN_PATCH = /* glsl */ `
+vec3 lawnPatch( float near, float vast, float small ) {
+  float dry = smoothstep( .5, 1., near * .45 + vast * .35 + small * .2 ), lush = smoothstep( .62, .1, near * .6 + vast * .4 );
+  return mix( vec3( 1. ), vec3( 1.32, 1.12, .92 ), dry * .75 ) * ( 1. - .2 * lush );
+}`
 /** Changes the colour `alb` and the roughness in `surfN.b`. Lightens as much as it darkens, so a tint taken from a photo still comes out right. */
 export const WEAR_APPLY = /* glsl */ `
 if ( wr.x > 0. ) {
@@ -197,7 +204,8 @@ if ( wr.x > 0. ) {
     alb *= 1. + own * ( h21( id + 7.3 ) - .5 ) + own * ( h21( id + 41.7 ) - .5 ) * vec3( .25, 0., -.4 );
   }
   alb *= 1. + wr.x * ( ( big.r - .5 ) * .3 + ( big.a - .5 ) * .14 + ( fine.a - .5 ) * .12 + ( lies ? ( big.g - .5 ) * .26 : 0. ) );
-  if ( inf.w > .5 ) { // lawns and leaves: dry and lush patches
+  if ( vLayer == ${LAYER.grass} ) alb *= lawnPatch( big.r, lies ? big.g : .5, big.a ) * ( .91 + .18 * fine.a );
+  else if ( inf.w > .5 ) { // leaves: dry and lush patches
     alb = mix( alb, alb * vec3( 1.3, 1.08, .6 ), smoothstep( .45, .95, big.r * .45 + big.g * .35 + big.a * .2 ) * .7 ); alb *= 1. - .18 * smoothstep( .6, .1, big.r );
   } else if ( lies ) {
     float damp = smoothstep( .45, .85, big.r * .4 + big.g * .35 + fine.a * .25 );
@@ -218,6 +226,10 @@ if ( wr.x > 0. ) {
       float m = wr.z * smoothstep( .8 - .22 * north, 1. - .16 * north, big.r * .35 + big.a * .3 + fine.a * .35 + pit * .3 );
       alb *= 1. - .3 * wr.y * run; alb = mix( alb, vec3( .085, .1, .036 ) * ( .5 + fine.a ), clamp( m, 0., 1. ) * .85 ); surfN.b = mix( surfN.b, 1., clamp( m, 0., 1. ) );
     }
+  }
+  if ( vWear > 1.47 && ( vLayer == ${LAYER.paint} || vLayer == ${LAYER.metal} ) ) { // a house gets up to 1.45 by itself, so rust is there only where a recipe asks for it
+    float old = vWear - 1., rust = smoothstep( 1.05 - .5 * old, 1.2 - .5 * old, big.a * .3 + fine.a * .7 + fine.g * .2 );
+    alb = mix( alb, vec3( .16, .062, .026 ) * ( .5 + fine.a ), rust ); surfN.b = mix( surfN.b, .95, rust );
   }
 }`
 

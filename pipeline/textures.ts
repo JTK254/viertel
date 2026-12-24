@@ -8,7 +8,7 @@ import os from 'node:os'
 import { spawn } from 'node:child_process'
 import sharp from 'sharp'
 import { encodeToKTX2 } from 'ktx2-encoder'
-import { COURSES, MATERIALS, type MatDef, type MatName } from '../kit/materials.ts'
+import { COURSES, MATERIALS, SETTS, type MatDef, type MatName } from '../kit/materials.ts'
 
 const root = path.resolve(import.meta.dirname, '..'),
   raw = path.join(root, '.data/raw/textures'),
@@ -34,6 +34,7 @@ if (!names.length) {
 }
 
 const N = 1024
+/** `ao` may hold something else the engine wants to know about a place: the setts keep their height there, 0 the joint, 1 the highest stone. */
 type Maps = { rgb: Float32Array; h?: Float32Array; nor?: Float32Array; rough: Float32Array; ao: Float32Array }
 const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
   enc = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
@@ -89,6 +90,22 @@ const fbm = (u: number, v: number, p: number, s = 0) =>
   noise(u * p * 2, v * p * 2, p * 2, s + 1) * 0.27 +
   noise(u * p * 4, v * p * 4, p * 4, s + 2) * 0.15 +
   noise(u * p * 8, v * p * 8, p * 8, s + 3) * 0.08
+/** The grain of granite: a number for the crystal that lies here, `p` of them along an edge. */
+function crystals(u: number, v: number, p: number, s = 0): number {
+  const x = u * p,
+    y = v * p,
+    x0 = Math.floor(x),
+    y0 = Math.floor(y),
+    w = (a: number) => ((a % p) + p) % p
+  let best = 1e9,
+    id = 0
+  for (let j = y0 - 1; j <= y0 + 1; j++)
+    for (let i = x0 - 1; i <= x0 + 1; i++) {
+      const d = (i + hash(w(i), w(j), s + 1) - x) ** 2 + (j + hash(w(i), w(j), s + 2) - y) ** 2
+      if (d < best) [best, id] = [d, hash(w(i), w(j), s)]
+    }
+  return id
+}
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   smooth = (a: number, b: number, x: number) => {
     const t = clamp((x - a) / (b - a))
@@ -114,6 +131,60 @@ function draw(f: (u: number, v: number) => Px): Maps {
   return m
 }
 const grey = (v: number, w = 0): [number, number, number] => [v * (1 + w), v, v * (1 - w)]
+/** Leaves or blades strewn over a square, later ones over earlier ones. Everything in metres; `z` runs from 0 for the lowest to 1 for the uppermost. */
+type Pile = {
+  many: number
+  /** Half the length. */ long: (z: number, q: number) => number
+  /** Half the width at a place between the stalk (-1) and the tip (1). */ wide: (l: number, at: number) => number
+  /** What shows between them. */ floor: { c: [number, number, number]; ao: number }
+  /** `side`: how far from the middle rib, 0 to 1. `at`: from the stalk (-1) to the tip (1). */ leaf: (
+    z: number,
+    id: number,
+    side: number,
+    at: number,
+  ) => Omit<Px, 'h'>
+  /** From the floor to the uppermost. */ high: number
+  /** How steeply they lie. */ tilt: number
+  /** Which way they point at a place of the square, in radians; every way if left out. */ turn?: (
+    u: number,
+    v: number,
+    q: number,
+  ) => number
+}
+let SIZE = 1 // edge of the material being drawn, in metres
+function pile(p: Pile): Maps {
+  const m = draw(() => ({ ...p.floor, h: 0, r: 0.95 })),
+    k = N / SIZE
+  for (let i = 0; i < p.many; i++) {
+    const z = i / p.many,
+      q = (n: number) => hash(i % 997, Math.floor(i / 997), n),
+      x = q(1) * N,
+      y = q(2) * N,
+      a = p.turn ? p.turn(x / N, y / N, q(3)) : q(3) * 6.2832,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      l = p.long(z, q(4)) * k,
+      id = q(5),
+      lean = (q(6) - 0.5) * p.tilt,
+      roll = (q(7) - 0.5) * p.tilt * 2,
+      r = Math.ceil(l + 1)
+    for (let j = -r; j <= r; j++)
+      for (let o = -r; o <= r; o++) {
+        const u = (o * c + j * s) / l,
+          v = j * c - o * s
+        if (Math.abs(u) > 1) continue
+        const w = Math.max(0, p.wide(l / k, u) * k)
+        if (Math.abs(v) > w) continue
+        const e = ((Math.floor(y + j) + N) % N) * N + ((Math.floor(x + o) + N) % N),
+          look = p.leaf(z, id, Math.abs(v) / (w || 1), u)
+        m.rgb.set(look.c, e * 3)
+        m.h![e] = p.high * z + (lean * u * l + roll * v) / k
+        m.rough[e] = look.r
+        m.ao[e] = look.ao
+      }
+  }
+  return m
+}
 const GEN: Record<string, () => Maps> = {
   // Hohlfalzziegel: 8 × 5 interlocking clay tiles
   pantile: () =>
@@ -208,49 +279,124 @@ const GEN: Record<string, () => Maps> = {
         ao: 0.62 + 0.38 * j,
       }
     }),
+  // hewn granite setts: rows of 17 cm, stones of 13 to 25 cm, four sides that are never quite square, a flat top and a short worn rim. They carry
+  // no colour of their own, the engine gives every single stone its shade. `ao` is their height, for the relief close to the eye. No stone comes
+  // nearer than 4 mm to the next row: the engine lays the rows in another order, and a stone on the line would shine through as a hair
+  setts: () =>
+    draw((u, up) => {
+      const v = 1 - up, // the engine counts the rows from the first line of the picture
+        row = Math.floor(v * SETTS.rows),
+        cut = (k: number) => k + SETTS.cuts[row * SETTS.stones + (((k % SETTS.stones) + SETTS.stones) % SETTS.stones)],
+        s = u * SETTS.stones
+      let k = Math.floor(s + 0.5)
+      if (s < cut(k)) k--
+      const a = cut(k),
+        b = cut(k + 1),
+        id = (n: number) => hash(((k % SETTS.stones) + SETTS.stones) % SETTS.stones, row, 80 + n),
+        W = SIZE / SETTS.stones,
+        H = SIZE / SETTS.rows,
+        // where on the stone, in metres from its middle
+        x = (s - (a + b) / 2) * W,
+        y = (v * SETTS.rows - row - 0.5) * H,
+        half = ((b - a) * W) / 2
+      // how far inside each of the four sides, and from there how far inside the stone with its rounded corners
+      const side = (n: number, reach: number, along: number, slant: number) =>
+          reach - 0.0035 * id(n) ** 2 + (id(n + 1) - 0.5) * slant * along,
+        dx = Math.min(x + side(1, half - 0.0045, y, 0.16), side(3, half - 0.0045, y, 0.16) - x),
+        dy = Math.min(y + side(5, H / 2 - 0.0055, x, 0.06), side(7, H / 2 - 0.0055, x, 0.06) - y),
+        round = 0.008 + 0.024 * id(9),
+        d =
+          round -
+          Math.hypot(Math.max(round - dx, 0), Math.max(round - dy, 0)) +
+          Math.max(0, Math.min(dx, dy) - round) +
+          (noise(u * 30, v * 30, 30, 71) - 0.5) * 0.006 +
+          (noise(u * 90, v * 90, 90, 73) - 0.5) * 0.003
+      const on = smooth(-0.001, 0.0022, d),
+        rim = 1 - (1 - clamp(d / 0.011)) ** 2,
+        grain = crystals(u, v, 430, 27),
+        fine = crystals(u, v, 760, 29),
+        hollow = noise(u * 26, v * 26, 26, 75) - 0.5,
+        pits = smooth(0.66, 0.76, fbm(u, v, 60, 21)),
+        lean = (((id(10) - 0.5) * x) / half + (id(11) - 0.5) * (y / H) * 2) * 0.09
+      const top = 0.44 + 0.4 * rim + hollow * 0.07 + (grain - 0.5) * 0.02 - pits * 0.05 + lean,
+        sand = 0.12 + 0.12 * fbm(u, v, 80, 75) + 0.04 * grain
+      // pale feldspar, clear quartz, here and there black mica, and stains where water stands
+      const speck = 0.74 + 0.5 * grain + (grain > 0.9 ? 0.22 : grain < 0.1 ? -0.26 : 0),
+        c = speck * (0.76 + 0.48 * fine) * (0.78 + 0.5 * fbm(u + id(1), v, 20, 13)) * (0.6 + 0.4 * rim) * (1 - 0.3 * pits),
+        warm = (noise(u * 24, v * 24, 24, 47) - 0.5) * 0.18 + (fine - 0.5) * 0.1,
+        // joints are full of old sand, and here and there of moss
+        moss = smooth(0.52, 0.66, fbm(u, v, 9, 44)),
+        j = 0.12 + 0.14 * fine
+      const mix = (p: number, q: number) => p + (q - p) * on
+      return {
+        c: [mix(j * (1.1 - 0.2 * moss), c * (1 + warm)), mix(j * (0.97 + 0.15 * moss), c), mix(j * (0.78 - 0.36 * moss), c * (1 - warm))],
+        h: clamp(mix(sand, top)) * 0.03,
+        r: mix(0.97, 0.62 + 0.22 * grain),
+        ao: clamp(mix(sand, top)),
+      }
+    }),
   // nothing but an even surface; the tint does the work
   smooth: () => draw(() => ({ c: [1, 1, 1], h: 0, r: 1, ao: 1 })),
-  // clipped hedge: a few thousand small leaves, the uppermost wins
-  leaves: () => {
-    const G = 34
-    return draw((u, v) => {
-      const X = u * G,
-        Y = v * G,
-        cx = Math.floor(X),
-        cy = Math.floor(Y)
-      let top = -1,
-        sh = 0.25,
-        hh = 0,
-        id = 0
-      for (let j = -2; j <= 2; j++)
-        for (let i = -2; i <= 2; i++)
-          for (let k = 0; k < 2; k++) {
-            const a = (((cx + i) % G) + G) % G,
-              b = (((cy + j) % G) + G) % G,
-              z = hash(a, b, 31 + k)
-            if (z <= top) continue
-            const t = hash(a, b, 41 + k) * 6.283,
-              dx = X - (cx + i + hash(a, b, 51 + k)),
-              dy = Y - (cy + j + hash(a, b, 61 + k)),
-              p = dx * Math.cos(t) + dy * Math.sin(t),
-              q = -dx * Math.sin(t) + dy * Math.cos(t),
-              L = 0.75 + z * 0.35,
-              w = 0.42 * (1 - (p / L) ** 2)
-            if (Math.abs(p) < L && Math.abs(q) < w) {
-              top = z
-              id = hash(a, b, 71 + k)
-              sh = 1 - 0.22 * smooth(0.05, 0, Math.abs(q))
-              hh = z * 1.4 + q * (id - 0.5) * 1.2 + p * (hash(a, b, 81 + k) - 0.5) * 0.8
-            }
-          }
-      const c = top < 0 ? 0.16 : (0.42 + top * 0.55 + id * 0.22) * sh
-      return {
-        c: [c * (0.86 + id * 0.3), c, c * (0.8 + id * 0.2)],
-        h: hh * 0.012,
-        r: 0.62 + (1 - top) * 0.25,
-        ao: top < 0 ? 0.25 : 0.45 + top * 0.55,
-      }
+  // painted iron and painted boards: brush marks along the piece, drops that ran before they dried. No rust: that comes with `wear`, see engine/wear.ts
+  coat: () =>
+    draw((u, v) => {
+      const hair = fbm(u, v * 0.06, 128, 91) * 0.6 + fbm(u, v * 0.03, 48, 95) * 0.4,
+        skin = fbm(u, v, 40, 97),
+        c = 0.965 + (hair - 0.5) * 0.09 + (skin - 0.5) * 0.05
+      return { c: grey(c), h: hair * 0.0011 + skin * 0.0007, r: 0.5 + (hair - 0.5) * 0.22 + (skin - 0.5) * 0.14, ao: 1 }
+    }),
+  // clipped hedge: small leaves in several storeys, the uppermost wins, and between them one looks into the dark
+  leaves: () =>
+    pile({
+      many: 26000,
+      long: (z, q) => 0.0105 + 0.0045 * q,
+      wide: (l, at) => l * 0.52 * Math.sqrt(Math.max(0, 1 - at * at)) * (1 - 0.25 * at),
+      floor: { c: [0.07, 0.08, 0.05], ao: 0.12 },
+      leaf: (z, id, side) => {
+        const c = (0.16 + 0.95 * z ** 1.7) * (0.8 + 0.4 * id) * (side < 0.09 ? 0.86 : 1),
+          young = id > 0.9 ? 0.25 : 0
+        return { c: [c * (0.93 + 0.22 * id + young), c * (1 + young * 0.5), c * (0.8 + 0.3 * id)], r: 0.62 - 0.12 * z, ao: 0.22 + 0.78 * z }
+      },
+      high: 0.02,
+      tilt: 0.7,
+    }),
+  // a mown lawn from above: short blades that the mower has combed one way, a little more or less from place to place, light at the tip. It grows
+  // in tufts, some lush, some dry
+  lawn: () => {
+    const m = pile({
+      many: 120000,
+      long: (z, q) => 0.012 + 0.014 * q,
+      wide: (l, at) => 0.0022 * Math.sqrt(Math.max(0, 1 - Math.max(0, at) ** 2)),
+      floor: { c: [0.24, 0.22, 0.12], ao: 0.3 },
+      turn: (u, v, q) =>
+        6.2832 * (0.2 + (fbm(u, v, 6, 61) - 0.5) * 0.7 + (q - 0.5) * 0.42 + (q * 41 - Math.floor(q * 41) < 0.12 ? q * 7 : 0)),
+      leaf: (z, id, side, at) => {
+        const straw = id > 0.95,
+          c = (0.42 + 0.5 * z) * (0.82 + 0.36 * ((id * 7.3) % 1)) * (side < 0.2 ? 0.93 : 1) * (0.86 + 0.34 * smooth(-0.6, 1, at))
+        return {
+          c: straw ? [c * 1.6, c * 1.2, c * 1.1] : [c * (0.88 + 0.24 * id), c, c * (0.86 + 0.26 * ((id * 3.7) % 1))],
+          r: 0.85,
+          ao: 0.5 + 0.5 * z,
+        }
+      },
+      high: 0.012,
+      tilt: 0.35,
     })
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        const i = y * N + x,
+          u = x / N,
+          v = y / N,
+          tuft = fbm(u, v, 14, 33) * 0.6 + fbm(u, v, 34, 37) * 0.4,
+          k = 0.72 + 0.28 * smooth(0.28, 0.6, tuft),
+          dry = smooth(0.55, 0.75, fbm(u, v, 11, 39)) * 0.5
+        m.rgb[i * 3] *= k * (1 + 0.5 * dry)
+        m.rgb[i * 3 + 1] *= k * (1 + 0.2 * dry)
+        m.rgb[i * 3 + 2] *= k * (1 + 0.1 * dry)
+        m.ao[i] *= 0.6 + 0.4 * k
+        m.h![i] += 0.008 * tuft
+      }
+    return m
   },
   // standing-seam sheet, seams every 50 cm
   seam: () =>
@@ -354,6 +500,7 @@ async function ktx(rgba: Uint8Array, size: number, file: string, colour: boolean
 for (const name of names) {
   const d = MATERIALS[name] as MatDef
   if (!d) throw new Error(`no material "${name}" in kit/materials.ts`)
+  SIZE = d.size
   const m = d.gen ? GEN[d.gen]() : await photo(d.src!),
     nor = m.nor ?? normals(m.h!, d.size),
     mean = flatten(m.rgb, d.gen ? 0 : 0.8),
