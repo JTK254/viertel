@@ -4,6 +4,7 @@ import { BLOCK, blockOrigin, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, placeOf, type Taken } from './claims.ts'
 import type { livingMap } from './city.ts'
 import { $, base, el, rich } from './common.ts'
+import { goalOf, LEVELS } from './levels.ts'
 import { avatar } from './people.ts'
 
 type Task = Board['tasks'][number]
@@ -72,6 +73,11 @@ export function taskSearch(b: Board, map: ReturnType<typeof livingMap>, district
       el('h3', { textContent: t.title }),
       el('p', { className: 'quiet', textContent: `${kinds[t.kind]} · ${sizes[t.size]} · ${b.tokens[t.size]}` }),
     )
+    const level = t.kind === 'survey' ? 0 : t.kind === 'block' && id ? b.blocks[id]?.level : undefined
+    if (level !== undefined && level < 5) {
+      const next = LEVELS[goalOf(level)]
+      detail.append(el('p', {}, el('b', { textContent: `${LEVELS[level].name} → ${next.name}` }), ' ', next.next))
+    }
     if (id) {
       const [e, m] = blockOrigin(id)
       detail.append(
@@ -185,12 +191,12 @@ export function taskSearch(b: Board, map: ReturnType<typeof livingMap>, district
       close(key)
       map.locate(key)
       showBlock(key)
-      $('#board').scrollIntoView({ behavior: 'instant' })
+      $('.board').scrollIntoView({ behavior: 'instant' })
       return
     }
     show(t)
     if (key && !t) status.textContent = 'This task is no longer open. Choose another below.'
-    $('#board').scrollIntoView({ behavior: 'instant' })
+    $('.board').scrollIntoView({ behavior: 'instant' })
     if (t) detail.querySelector('a')?.focus({ preventScroll: true })
   }
   addEventListener('hashchange', route)

@@ -1,55 +1,80 @@
-// How real a block is, in five steps, and what that is worth. The board (tools/board.ts), the start page and the map all count with this.
+// A missing survey is level zero. Only playable blocks have an area and earn detail points.
 export const COLOUR = {
-  none: '#e6e9dc',
-  raw: '#f1ded4',
-  draft: '#e2a48f',
-  hd: '#c4604a',
-  fullhd: '#9c3f2b',
-  ultrahd: '#5a1f14',
+  unbuilt: '#e2e4e5',
+  low: '#f1ded4',
+  medium: '#e2a48f',
+  high: '#c4604a',
+  ultra: '#9c3f2b',
+  polished: '#5a1f14',
   survey: '#1a6d9c',
   ink: '#1d1f20',
 }
 
-export type Level = 1 | 2 | 3 | 4 | 5
-/** The first two say plainly that work is missing; from HD on they are named like picture qualities, because everybody knows that order. They say how real a block is, not how the game draws it. */
-export const LEVELS: Record<
-  Level,
-  { key: 'raw' | 'draft' | 'hd' | 'fullhd' | 'ultrahd'; name: string; means: string; next: string; worth: number }
-> = {
-  1: { key: 'raw', name: 'Raw', means: 'Grown from survey data. Nobody has looked yet.', next: '', worth: 0 },
+export const ALL = [1, 2, 3, 4, 5] as const
+export const MAP_LEVELS = [0, ...ALL] as const
+export type Level = (typeof ALL)[number]
+export type MapLevel = (typeof MAP_LEVELS)[number]
+export const LEVELS = {
+  0: {
+    key: 'unbuilt',
+    name: 'Unbuilt',
+    means: 'Outside the playable area.',
+    next: '',
+    worth: 0,
+  },
+  1: {
+    key: 'low',
+    name: 'Low',
+    means: 'Playable from survey data.',
+    next: 'Survey one square kilometre to open 16 playable blocks.',
+    worth: 0,
+  },
   2: {
-    key: 'draft',
-    name: 'Draft',
-    means: 'Someone has started. Notes say what is missing.',
-    next: 'Start it and note what is missing.',
+    key: 'medium',
+    name: 'Medium',
+    means: 'Local colours, roofs and ground.',
+    next: 'Match the main buildings, roofs and ground to the neighbourhood. Note what still needs work.',
     worth: 0.25,
   },
   3: {
-    key: 'hd',
-    name: 'HD',
-    means: 'Every visible house and surface is done.',
-    next: 'Give the houses and the ground their real look.',
+    key: 'high',
+    name: 'High',
+    means: 'Distinct façades and street details.',
+    next: 'Refine windows, doors, trees and street furniture. Record a comparison with a ground-level photo.',
     worth: 0.5,
   },
   4: {
-    key: 'fullhd',
-    name: 'Full HD',
-    means: 'Put beside real photos from two spots.',
-    next: 'Put the game beside a real photo from two spots and fix what differs most.',
+    key: 'ultra',
+    name: 'Ultra',
+    means: 'Matched to photos from two spots.',
+    next: 'Compare two views with real photos. Fix the biggest differences and record both comparisons.',
     worth: 1,
   },
   5: {
-    key: 'ultrahd',
-    name: 'Ultra HD',
-    means: 'Someone else checked it. No open problems.',
-    next: 'Clear the open problems. Then someone who did not build here walks through and finds no new one.',
+    key: 'polished',
+    name: 'Polished',
+    means: 'Independently checked. No open issues.',
+    next: 'Resolve the remaining problems, then ask someone who did not build here to check the block on foot.',
     worth: 1.5,
   },
+} as const
+
+/** Count the city's grid once. A dot marks land outside the boundary, even in a surveyed tile. */
+export function progressOf(tiles: Record<string, string>, blocks: Record<string, { level: Level }>) {
+  const counts = [0, 0, 0, 0, 0, 0]
+  for (const [tile, mask] of Object.entries(tiles))
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] === '.') continue
+      const id = `${tile}_${'abcd'[i >> 2]}${(i & 3) + 1}`
+      counts[blocks[id]?.level ?? 0]++
+    }
+  const total = counts.reduce((a, b) => a + b, 0),
+    playable = total - counts[0]
+  return { counts, total, playable, detailed: playable - counts[1] }
 }
-export const ALL = [1, 2, 3, 4, 5] as const
-/** What the next one should aim for: raw ground or a draft goes straight to HD. */
-export const goalOf = (l: Level) => (l < 3 ? 3 : Math.min(5, l + 1)) as Level
-/** One point is one square metre at full quality. Houses count whole, open ground a quarter: it is less work, but parks are worth something too. */
+
+export const goalOf = (l: MapLevel) => Math.min(5, l + 1) as Level
+/** One point is one square metre at Ultra detail. Houses count whole, open ground a quarter: it is less work, but parks are worth something too. */
 export const pointsArea = (footprint: number, block = 250 * 250) => {
   const built = Math.min(block, footprint)
   return Math.round(built + (block - built) / 4)

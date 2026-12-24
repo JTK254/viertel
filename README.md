@@ -18,12 +18,12 @@ The [24 December 2026 snapshot](https://github.com/schwarzfischer1776/viertel/tr
 
 | Level | Count | Where |
 |---|---:|---|
-| Full HD | 2 | Schloss and Schlossplatz forecourt |
-| HD | 5 | Botanical Garden and the four blocks around Frauenstraße, Juridicum, Petrikirche and Überwasserkirche |
-| Draft | 5 | Schlossplatz / Neutor, Domplatz, Prinzipalmarkt, Rathaus and Lambertikirchplatz |
-| Raw | 52 | The remaining surveyed streets, including much of the Kreuzviertel |
+| Ultra | 2 | Schloss and Schlossplatz forecourt |
+| High | 5 | Botanical Garden and the four blocks around Frauenstraße, Juridicum, Petrikirche and Überwasserkirche |
+| Medium | 5 | Schlossplatz / Neutor, Domplatz, Prinzipalmarkt, Rathaus and Lambertikirchplatz |
+| Low | 52 | The remaining surveyed streets, including much of the Kreuzviertel |
 
-The map shows current progress as new blocks land. The [comparison guide](docs/visual-realism/README.md#visual-history) explains which changes trigger a report, how to review a pull request and how to capture a comparison locally.
+The [map](https://schwarzfischer1776.github.io/viertel/#board) also shows Unbuilt areas and the [five levels of detail](spec/BLOCK.md#how-good-is-good-enough) from Low to Polished. The [comparison guide](docs/visual-realism/README.md#visual-history) explains which changes trigger a report, how to review a pull request and how to capture a comparison locally.
 
 ## Point your agent at it
 

@@ -13,4 +13,4 @@ It is always half past ten on a morning in April. Add a clock.
 - Lamps light up at dusk. Real lights only for the nearest ones; the rest can go into `kit/light.ts` as further sources, or into the ground shading.
 - A believable share of the windows is lit, in different warm tones, and changes over the evening. Shop signs glow. Headlights work.
 
-**Done when** the morning looks exactly as it does today, dusk and night look good in ten pictures from different blocks, and night costs no more than 2 ms extra at the picture level "High".
+**Done when** the morning looks exactly as it does today, dusk and night look good in ten pictures from different blocks, and night costs no more than 2 ms extra at the picture level "HD".

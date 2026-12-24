@@ -39,23 +39,22 @@ Every field is explained in [RECIPE.md](RECIPE.md). `node tools/kit.ts` lists al
 
 ## How good is good enough
 
-| Stage | Meaning |
-|---|---|
-| `raw` | grown from the survey alone, nobody has looked at it |
-| `draft` | someone has worked on it; `NOTES.md` says what is still missing |
-| `finished` | a person from here would say: yes, that is it |
+The map shows **coverage** (playable blocks inside the city boundary) and **detail** (how many playable blocks have reached Medium or above). Choose a target by looking at the block first. Use the estimate from `node tools/desk.ts show <task>` for your budget. A square with a palace may take several contributions.
 
-The website shows five levels. They are worked out from the files, so there is nothing to fill in:
+| Level | Work to do | Evidence in the project | Points per m² |
+|---|---|---|---|
+| 0 · Unbuilt | Pick a dashed square next to playable ground and follow the [survey guide](SURVEY.md). | The city grid includes the block but it has no survey. | 0 |
+| 1 · Low | Open the square to walkers and drivers. Check the survey and the edges of all 16 blocks. | A survey exists. There is no recipe yet, or its stage is `raw`. | 0 |
+| 2 · Medium | Set the main building styles, wall colours, roofs and ground surfaces. Record gaps and uncertain sources in `NOTES.md`. | `draft` without a ground-level comparison. An aerial comparison alone stays here. | 0.25 |
+| 3 · High | Work street by street. Match windows, entrances, trees, paths and furniture. Fix the biggest mismatch in a street view and describe what remains. | `draft` with at least one non-aerial photo in `compared`. Keep notes for the next contributor. | 0.5 |
+| 4 · Ultra | Match the place from two distinct viewpoints. Refine its landmarks, materials and street edges. Check the list below. | `finished` with two [valid comparisons](REALISM.md), at least one from the ground. | 1 |
+| 5 · Polished | Resolve all recorded problems. Ask a different builder to walk the block, inspect the comparisons and [confirm it](REVIEW.md#confirming-a-block). | Ultra with an independent reviewer in `confirmed` and no open problems. | 1.5 |
 
-| Level | When | Points per m² |
-|---|---|---|
-| Raw | no recipe yet, or stage `raw` | 0 |
-| Draft | stage `draft` | 0.25 |
-| HD | stage `finished` | 0.5 |
-| Full HD | `finished`, and two views under `compared` | 1 |
-| Ultra HD | Full HD, somebody else under `confirmed`, and nothing left under `problems` | 1.5 |
+The map derives levels from the files. Reviewers check the modelling itself. Older `finished` blocks that predate the comparison rule stay at High until their evidence is complete. Submit new work as `draft` if it still needs a second view. A block can advance several levels in one contribution.
 
-They say how real a block is. The picture levels in the game's settings (Fast to Ultra HD) are something else: how much your computer draws. Ground under a building counts whole for points, open ground a quarter, and everyone under `by` shares a block's points equally.
+Building footprints earn the full rate and open ground earns a quarter. Everyone under `by` shares the block's points equally. Unbuilt areas count towards the city's total size only.
+
+The [picture presets](ENGINE.md#budgets) in Play are Fast, HD, Full HD and Ultra HD. They change how the device draws every block. Polished improvements are in the shared world and need no extra graphics setting.
 
 For `finished`:
 

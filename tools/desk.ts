@@ -194,7 +194,8 @@ const DONE: Record<string, string[]> = {
     'Ground, hedges, walls, trees, street furniture and parked cars are plausible; nothing floats, sticks into something else or blocks a door or a road.',
     'You looked at your own pictures from at least four street-level views.',
     'node tools/check.ts <block> passes, postcard.webp shows the block from its best side.',
-    'stage is "finished", with at least two views put beside free photos and written into "compared" (spec/REALISM.md), or "draft" with the open points in NOTES.md.',
+    'For Medium or High, use "draft" with open points in NOTES.md. High includes a ground-level photo comparison in "compared" (spec/BLOCK.md).',
+    'For Ultra, use "finished" with at least two views put beside free photos and written into "compared" (spec/REALISM.md).',
   ],
   landmark: [
     'People from here recognise it at a glance: outline, proportions, materials, the details everyone knows.',

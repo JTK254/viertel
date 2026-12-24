@@ -143,7 +143,7 @@ function cityTasks(c: City, issues: Issue[]): Task[] {
       kind: 'block',
       size: size(d.weight),
       title: more?.title ?? `${stage === 'raw' ? 'Build' : 'Finish'} ${where}`,
-      text: `${d.large.length} larger buildings, ${d.trees} trees${d.names.length ? `. Known here: ${d.names.slice(0, 6).join(', ')}` : ''}.${stage === 'draft' ? ' A first recipe exists; read it and NOTES.md, then bring it to "finished".' : ''}${more?.text ?? ''}`,
+      text: `${d.large.length} larger buildings, ${d.trees} trees${d.names.length ? `. Known here: ${d.names.slice(0, 6).join(', ')}` : ''}.${stage === 'draft' ? ' Read the existing recipe and NOTES.md. Follow the next detail step in spec/BLOCK.md.' : ''}${more?.text ?? ''}`,
       city: c.path,
       block: b,
       far: far(e, n),

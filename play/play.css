@@ -357,7 +357,7 @@ kbd + kbd {
 }
 #quality {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1fr 1fr minmax(max-content, 1fr) minmax(max-content, 1fr);
   margin-top: 4px;
   border: 1.5px solid var(--ink);
 }

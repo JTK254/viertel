@@ -35,7 +35,7 @@ type Level = {
   /** Cobbles stand out of the ground near the player: steps with which each pixel feels out the relief, 0 for a flat picture. */
   relief: number
 }
-/** The picture levels. In the menu they are called Fast, High, HD and Ultra HD. A new effect gets a line here, and a budget in spec/ENGINE.md. */
+/** The picture levels. In the menu they are called Fast, HD, Full HD and Ultra HD. A new effect gets a line here, and a budget in spec/ENGINE.md. */
 export const QUALITY: Record<Quality, Level> = {
   low: {
     says: 'For phones and older computers.',
@@ -92,7 +92,7 @@ export const QUALITY: Record<Quality, Level> = {
     says: 'Only for strong graphics cards. Everything finer and denser.',
     sharp: [1.34, 2],
     pixels: 3840 * 2160,
-    msaa: 2, // half of HD, but its pixels are smaller, which makes up for most of it; four would cost 3 ms more
+    msaa: 2, // half of Full HD, but its pixels are smaller, which makes up for most of it; four would cost 3 ms more
     ao: 12,
     bloom: true,
     shadows: [4096, 4096, 2048],

@@ -5,7 +5,7 @@ import { BLOCK, blockOrigin } from '../pipeline/geo.ts'
 import { isQuiet, placeOf, type Taken } from './claims.ts'
 import { FIRST, inNrw, livingMap, pips, type Germany, type Spot } from './city.ts'
 import { $, el, n } from './common.ts'
-import { gainOf, goalOf, LEVELS } from './levels.ts'
+import { gainOf, goalOf, LEVELS, type MapLevel } from './levels.ts'
 import { avatar } from './people.ts'
 import { taskSearch } from './tasks.ts'
 
@@ -30,13 +30,12 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
     spots: Spot[] = Object.entries(b.blocks).flatMap(([id, k]) =>
       (k.problems ?? []).map(([x, y, kind, text]) => ({ id, x, y, kind, text })),
     ),
-    done = Object.values(b.blocks).filter(k => k.level > 1).length,
-    surveyed = Object.keys(b.blocks).length,
     grounds = b.tasks.filter(t => t.kind === 'survey')
   let claims: Taken[] | null = null,
     stale = false,
     asked = false,
     stop = 0,
+    filter: MapLevel | null = null,
     /** What is shown again when claims arrive. */ again = () => {},
     general = true
   const show = (...kids: Kid[]) => {
@@ -56,7 +55,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       el('button', {
         type: 'button',
         className: 'back',
-        textContent: 'Back to all',
+        textContent: filter === null ? 'Back to all' : 'Back to ' + LEVELS[filter].name,
         onclick: () => {
           search.close()
           overview()
@@ -127,6 +126,29 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
     )
   }
   function town() {
+    if (filter !== null && filter > 0) {
+      const current = LEVELS[filter],
+        list = Object.entries(b.blocks).filter(([, k]) => k.level === filter)
+      show(
+        el(
+          'div',
+          { className: 'about' },
+          h(current.name),
+          el('p', { textContent: current.means }),
+          !list.length && el('p', { textContent: 'No blocks have reached this level yet.' }),
+          link(hub + '/blob/main/spec/BLOCK.md#how-good-is-good-enough', 'How to reach each level'),
+        ),
+        ...list.map(([id, k]) =>
+          item({
+            title: k.title ?? b.tasks.find(t => t.key === 'block:' + id)?.title.replace(/^Build /, '') ?? id,
+            right: k.level < 5 ? `+${n(Math.round(gainOf(k)))}` : 'Done',
+            small: [code(id), ' ' + districtOf(id)],
+            click: () => block(id),
+          }),
+        ),
+      )
+      return
+    }
     const free = Object.entries(b.blocks).filter(([id]) => !claims?.some(c => placeOf(c.key) === `block:${id}`)),
       open = new Map(b.tasks.filter(t => t.kind === 'block').map(t => [t.block, t])),
       best = (l: typeof free) => l.sort((x, y) => gainOf(y[1]) - gainOf(x[1]))[0],
@@ -139,7 +161,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
         item({
           title: `Compare ${built[1].title}`,
           right: `+${n(Math.round(gainOf(built[1])))}`,
-          small: [code(built[0]), ' Already built. It needs two photos beside it.'],
+          small: [code(built[0]), ' Check the photo comparisons for Ultra detail.'],
           click: () => block(built[0]),
         }),
       small &&
@@ -159,13 +181,14 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
     map.mark(null)
     again = overview
     const s = map.stops[stop],
+      { playable: surveyed, detailed: done } = map.progress,
       card = (title: string, first: string, last: string) =>
         el(
           'div',
           { className: 'about' },
           el('h3', { textContent: title }),
           el('p', { textContent: first }),
-          bar(done / s.blocks),
+          bar(surveyed / s.blocks),
           el('p', { textContent: last }),
         )
     if (stop === 0) town()
@@ -173,10 +196,10 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       show(
         card(
           `All of ${b.name}`,
-          `${done} of ${s.label} blocks have been worked on, ${surveyed} are surveyed.`,
-          `The city grows outwards from the Schloss. Dashed squares are the next ground: one small task opens 16 new blocks.`,
+          `${surveyed} of ${s.label} blocks are playable. ${done} have reached Medium or above.`,
+          `Grey blocks are unbuilt. Pick a dashed square to open 16 blocks at Low detail.`,
         ),
-        h('Open new ground'),
+        h('Unbuilt → Low'),
         ...grounds.map(t =>
           item({
             title: t.title.replace(/^Survey /, ''),
@@ -191,7 +214,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       show(
         card(
           'North Rhine-Westphalia',
-          `${done} of about ${s.label} blocks. ${b.name} is the first of ${l.length} cities and districts.`,
+          `${surveyed} of about ${s.label} blocks are playable. ${b.name} is the first of ${l.length} cities and districts.`,
           'The open data for all of them is already there. A new city needs a few people who know it.',
         ),
         h('Is yours next?'),
@@ -209,7 +232,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       show(
         card(
           'Germany',
-          `${done} of about ${s.label} blocks.`,
+          `${surveyed} of about ${s.label} blocks are playable.`,
           'Every Land publishes its data in its own format, so each needs a data reader once. North Rhine-Westphalia has one.',
         ),
         h(`${de.land.length} Länder`),
@@ -346,12 +369,13 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
           { className: 'about' },
           code(tile),
           el('h3', { textContent: t.title.replace(/^Survey /, '') }),
+          el('p', {}, pips(0), ' ', el('b', { textContent: LEVELS[0].name })),
           ...busy.map(person),
           el(
             'div',
             { className: 'next' },
-            el('b', {}, el('span', { textContent: 'Next ground' }), el('span', { className: 'win', textContent: '16 blocks' })),
-            el('p', { textContent: 'Turn one square kilometre of open data into 16 raw blocks. Then everyone can walk there and build.' }),
+            el('b', {}, el('span', { textContent: 'Next: Low' }), el('span', { className: 'win', textContent: '16 blocks' })),
+            el('p', { textContent: LEVELS[1].next }),
           ),
           el('div', { className: 'acts' }, !busy.length && take(t.key, 'Take this ground'), link('#tasks/' + t.key, 'Task details')),
         ),
@@ -366,10 +390,11 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
           'div',
           { className: 'about' },
           code(id),
-          el('h3', { textContent: 'Not surveyed yet' }),
+          el('h3', {}, pips(0), ' ', LEVELS[0].name),
+          el('p', { textContent: districtOf(id) }),
           el('p', {
             textContent:
-              'This block already has its number, but no houses. New ground grows outwards from the middle, one square kilometre at a time.',
+              'This area is outside the playable world. Survey a dashed square next to the existing map to extend it towards this block.',
           }),
         ),
       ),
@@ -415,8 +440,16 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
   document.querySelectorAll('#rail button').forEach((q, k) => q.setAttribute('aria-pressed', String(k === stop)))
   const search = taskSearch(b, map, districtOf, id => (b.blocks[id] ? block(id) : bare(id)))
   return {
-    map,
-    spots,
+    progress: map.progress,
+    filterLevel(level: MapLevel | null) {
+      search.close()
+      filter = level
+      box.classList.toggle('filtered', !!level)
+      map.only(level)
+      overview()
+      box.scrollTop = 0
+      if (level !== null) map.fly(level === 0 ? 1 : 0, 550)
+    },
     setClaims(places: Map<string, Taken> | null, old: boolean, fresh?: Board | null) {
       search.update(places, old, fresh)
       asked = true

@@ -7,6 +7,10 @@ const names = Object.keys(QUALITY) as Quality[]
 test('the menu offers exactly the picture levels there are, from fast to beautiful', () => {
   const menu = /<div id="quality"[^>]*>([\s\S]*?)<\/div>/.exec(fs.readFileSync('play/index.html', 'utf8'))![1]
   assert.deepEqual(
+    [...menu.matchAll(/value="\w+">([^<]+)/g)].map(m => m[1]),
+    ['Fast', 'HD', 'Full HD', 'Ultra HD'],
+  )
+  assert.deepEqual(
     [...menu.matchAll(/value="(\w+)"/g)].map(m => m[1]),
     names,
   )
@@ -30,7 +34,7 @@ test('on every screen a higher picture level is at least as sharp as the one bel
         b = QUALITY[names[i]],
         /** Looks per point of the screen along the edges of things. */ edges = (l: typeof a) => sharpness(l) ** 2 * Math.max(1, l.msaa)
       assert.ok(sharpness(b) >= sharpness(a), `${screen}: ${names[i]} draws fewer pixels than ${names[i - 1]}`)
-      // the one exception: Ultra HD looks only twice per pixel where HD looks four times. Its pixels are smaller, which makes up for most of it.
+      // the one exception: Ultra HD looks only twice per pixel where Full HD looks four times. Its pixels are smaller, which makes up for most of it.
       assert.ok(
         edges(b) >= edges(a) * (names[i] === 'ultra' ? 0.7 : 1),
         `${screen}: edges are rougher in ${names[i]} than in ${names[i - 1]}`,

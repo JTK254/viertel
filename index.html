@@ -50,11 +50,11 @@
         </figure>
       </section>
 
-      <section class="now" id="city">
-        <h2>The white blocks are waiting for you</h2>
-        <p class="lead" id="lead">Loading the map</p>
-        <div class="ladder" id="ladder" role="group" aria-label="Five levels of realism. Choose one to see only its blocks"></div>
-        <div class="board" id="board">
+      <section class="now" id="board">
+        <h2 id="city">Münster, block by block</h2>
+        <div id="lead" role="status">Loading the map</div>
+        <div class="ladder" id="ladder" role="group" aria-label="Filter the map by level of detail"></div>
+        <div class="board">
           <div id="tasks" role="search" aria-label="Open tasks">
             <input
               id="query"
@@ -89,7 +89,7 @@
             <div class="rail" id="rail" role="group" aria-label="How far to zoom out"></div>
             <div class="tools">
               <p id="say"></p>
-              <button type="button" data-lens="level" aria-pressed="true">Realism now</button>
+              <button type="button" data-lens="level" aria-pressed="true">Detail</button>
               <button type="button" data-lens="points" aria-pressed="false">Points to win</button>
               <span></span>
               <button type="button" data-hide="no-crew" aria-pressed="true">Building now</button>
@@ -103,7 +103,10 @@
             <div id="map" class="no-marks">
               <canvas id="geo" role="img" aria-label="Map that zooms from the old town of Münster out to all of Germany"></canvas>
               <div id="world">
-                <canvas role="img" aria-label="Model of central Münster. Untouched blocks are white, built blocks are in colour"></canvas>
+                <canvas
+                  role="img"
+                  aria-label="Model of central Münster. Low detail blocks are white. More detailed blocks appear in colour"
+                ></canvas>
               </div>
               <div id="crew"></div>
               <canvas id="ruler" aria-hidden="true"></canvas>
@@ -117,17 +120,15 @@
       <section class="now" id="score">
         <h2>Who built the city</h2>
         <p class="lead">
-          One point is one square metre of building in Full HD. Building fast earns little: a block that holds up beside a photo is worth
-          four times as much as a draft.
+          At Ultra detail, each square metre of building earns one point. A Polished block earns another 50% after an independent review.
         </p>
         <div class="two">
           <div id="ranks"></div>
-          <div id="quarters"><h3>Which quarter is most real</h3></div>
+          <div id="quarters"><h3>Detail by quarter</h3></div>
         </div>
         <div class="rules">
           <div>
-            <b>Better counts more</b>A draft counts a quarter of a block's points, HD half, Full HD all of them, Ultra HD one and a half
-            times.
+            <b>Detail earns points</b>Low adds coverage. Medium earns 25% of a block’s base points, High 50%, Ultra 100% and Polished 150%.
           </div>
           <div><b>Houses before lawns</b>Ground under a building counts whole, open ground a quarter.</div>
           <div><b>Build together</b>Whoever raises somebody else's block joins its builders. They share its points equally.</div>
@@ -264,7 +265,10 @@
           <tbody id="kinds">
             <tr data-kind="block">
               <td>Block</td>
-              <td class="wide">Give 250 metres of city its real colours, surfaces and details</td>
+              <td class="wide">
+                Improve a block using the
+                <a href="https://github.com/schwarzfischer1776/viertel/blob/main/spec/BLOCK.md#how-good-is-good-enough">detail guide</a>
+              </td>
               <td class="num"></td>
             </tr>
             <tr data-kind="landmark">

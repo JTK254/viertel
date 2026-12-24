@@ -2,7 +2,7 @@ import type { Board } from '../tools/board.ts'
 import { taken } from './claims.ts'
 import { pips, type Germany } from './city.ts'
 import { $, base, copyButtons, el, loadBoard, n } from './common.ts'
-import { ALL, COLOUR, gainOf, LEVELS, pointsOf, scores, type Level } from './levels.ts'
+import { ALL, COLOUR, gainOf, LEVELS, MAP_LEVELS, pointsOf, scores, type MapLevel } from './levels.ts'
 import { panel } from './panel.ts'
 import { avatar } from './people.ts'
 
@@ -24,7 +24,7 @@ try {
 } catch (e) {
   console.error(e)
   $('#lead').textContent = 'The map did not load. Reload the page to try again.'
-  $('#board').hidden = true
+  $('.board').hidden = true
 }
 
 // A direct link can land before the map filters and scores have taken up their space.
@@ -39,32 +39,33 @@ if (section && navigation?.type === 'navigate') {
 
 function start(b: Board, de: Germany) {
   const blocks = Object.values(b.blocks),
-    of = (l: Level) => blocks.filter(k => k.level === l).length,
     district = (id: string) => {
       const k = b.tiles[id.slice(0, -3)]?.['abcd'.indexOf(id.at(-2)!) * 4 + +id.at(-1)! - 1]
       return b.districts.find(d => d.key === k)?.name ?? b.name
     },
-    p = panel(b, de, base, district)
+    p = panel(b, de, base, district),
+    { counts, total, playable, detailed } = p.progress
 
-  $('#lead').textContent =
-    `First ${b.name}, then North Rhine-Westphalia, then Germany. ${blocks.length} of ${b.name}'s ${p.map.stops[1].label} blocks stand so far. ` +
-    `The more real a block is, the more colour it has. ${of(1)} are still raw, ${p.spots.length} spots have a known problem.`
+  $('#lead').replaceChildren(
+    el('span', {}, el('b', { textContent: 'Coverage' }), ` ${n(playable)} of ${n(total)} blocks playable`),
+    el('span', {}, el('b', { textContent: 'Detail' }), ` ${n(detailed)} of ${n(playable)} playable blocks at Medium or above`),
+  )
 
-  // ---- the five levels; a click shows only those blocks
-  let only: Level | null = null
-  const steps = ALL.map(l =>
+  let only: MapLevel | null = null
+  const steps = MAP_LEVELS.map(l =>
     el(
       'button',
       {
         type: 'button',
+        style: `--shade:${COLOUR[LEVELS[l].key]}` as never,
         onclick: () => {
           only = only === l ? null : l
-          steps.forEach((s, i) => s.setAttribute('aria-pressed', String(only === i + 1)))
-          p.map.only(only)
+          steps.forEach((s, i) => s.setAttribute('aria-pressed', String(only === MAP_LEVELS[i])))
+          p.filterLevel(only)
         },
       },
       pips(l),
-      el('strong', {}, el('span', { textContent: LEVELS[l].name }), el('span', { textContent: n(of(l)) })),
+      el('strong', {}, el('span', { textContent: LEVELS[l].name }), el('span', { textContent: n(counts[l]) })),
       el('span', { textContent: LEVELS[l].means }),
     ),
   )
@@ -118,7 +119,7 @@ function start(b: Board, de: Germany) {
         el('strong', { textContent: '0' }),
         !i &&
           Number.isFinite(smallest) &&
-          el('small', { textContent: `Any raw block taken to HD puts you on the list, from ${n(Math.round(smallest))} points.` }),
+          el('small', { textContent: `Taking a block from Low to Medium earns at least ${n(Math.round(smallest))} points.` }),
       ),
     ),
   )
@@ -137,13 +138,13 @@ function start(b: Board, de: Germany) {
           'div',
           { className: 'quarter' },
           el('span', { textContent: q.name }),
-          el('div', { className: 'bar' }, el('i', { style: `width:${q.part * 100}%;background:${COLOUR.fullhd}` as never })),
+          el('div', { className: 'bar' }, el('i', { style: `width:${q.part * 100}%;background:${COLOUR.ultra}` as never })),
           el('b', { textContent: `${Math.round(q.part * 100)}%` }),
         ),
       ),
     el('p', {
       className: 'quiet',
-      textContent: `${zero.length ? `Still at zero: ${zero.join(', ')}. ` : ''}100% means every surveyed block there is Ultra HD.`,
+      textContent: `${zero.length ? `Still at zero: ${zero.join(', ')}. ` : ''}100% means every playable block in the quarter is Polished.`,
     }),
   )
 

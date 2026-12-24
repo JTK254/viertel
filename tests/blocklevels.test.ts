@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Problem, Recipe } from '../kit/types.ts'
 import { validate } from '../kit/validate.ts'
-import { ALL, gainOf, LEVELS, pointsArea, scores } from '../site/levels.ts'
+import { ALL, gainOf, goalOf, LEVELS, MAP_LEVELS, pointsArea, progressOf, scores } from '../site/levels.ts'
 import { boardOf, levelOf, modelOf } from '../tools/board.ts'
 import { formatRecipe } from '../tools/format.ts'
 import { visible } from '../tools/proof.ts'
@@ -17,7 +17,10 @@ test('the level of a block follows from its files', () => {
   const compared = COMPARED as Recipe['compared']
   assert.equal(levelOf(undefined), 1)
   assert.equal(levelOf(recipe({ stage: 'raw' })), 1)
-  assert.equal(levelOf(recipe({ stage: 'draft', compared, confirmed: ['bob'] })), 2)
+  assert.equal(levelOf(recipe({ stage: 'draft' })), 2)
+  assert.equal(levelOf(recipe({ stage: 'draft', compared: [compared![1]] })), 2)
+  assert.equal(levelOf(recipe({ stage: 'draft', compared: [compared![0]] })), 3)
+  assert.equal(levelOf(recipe({ stage: 'draft', compared, confirmed: ['bob'] })), 3)
   assert.equal(levelOf(recipe({ confirmed: ['bob'] })), 3)
   assert.equal(levelOf(recipe({ compared })), 4)
   assert.equal(levelOf(recipe({ compared, confirmed: ['bob'] }), 1), 4) // a known problem keeps it from the top
@@ -67,4 +70,21 @@ test('what is noted for earlier blocks fits them, and the board and the model ca
   const m = modelOf(city)
   assert.ok(m.houses.length > 1000)
   assert.ok(m.houses.every(h => h.length >= 10 && h.length % 2 === 0))
+})
+
+test('Unbuilt is a city grid cell with no survey. Only playable blocks contribute to detail.', () => {
+  const tiles = { '404_5757': 'AB.CD...........' }
+  const progress = progressOf(tiles, {
+    '404_5757_a1': { level: 1 },
+    '404_5757_a2': { level: 3 },
+    '404_5757_a3': { level: 5 }, // Outside the city
+    '404_5757_b1': { level: 2 },
+  })
+  assert.deepEqual(progress, { counts: [1, 1, 1, 1, 0, 0], total: 4, playable: 3, detailed: 2 })
+  assert.deepEqual(
+    MAP_LEVELS.map(l => LEVELS[l].name),
+    ['Unbuilt', 'Low', 'Medium', 'High', 'Ultra', 'Polished'],
+  )
+  assert.deepEqual(MAP_LEVELS.map(goalOf), [1, 2, 3, 4, 5, 5])
+  assert.equal(gainOf({ area: 100, level: 1 }), 25)
 })

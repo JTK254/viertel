@@ -49,7 +49,7 @@ npm ci --ignore-scripts --prefix ../viertel-before
 node tools/compare.ts ../viertel-before
 ```
 
-Open `.shots/comparison/index.html` after success. Both checkouts run their own game servers. The local default is HD at 1280 × 720. Add `--software` for the CI setting of High at 960 × 540 with SwiftShader. Commit or stage new files so the camera selection sees them.
+Open `.shots/comparison/index.html` after success. Both checkouts run their own game servers. The local default is Full HD at 1280 × 720. Add `--software` for the CI setting of HD at 960 × 540 with SwiftShader. Commit or stage new files so the camera selection sees them.
 
 ## Five repeatable views
 
@@ -69,7 +69,7 @@ node tools/realism.ts
 
 This takes all five twice, once from the project's main and once from your folder, puts them side by side in `.shots/realism/`, measures them and times a frame. For a single picture: `node tools/shot.ts .shots/a.jpg 405077,5757880.3,59.0855,132,7,66 --q high --size 1280x720`. Discard timed-out shots, which can be missing buildings or shadows. Add `--query clean=1` for a separate [wear comparison](../../spec/SURFACES.md).
 
-Walk through the scene on Fast and HD to spot flicker and abrupt changes. For shared changes also follow the [engine review views](../../spec/ENGINE.md#trying-it-out), including a housing estate. Report frame time on High and any change in download size against the [performance budgets](../../spec/ENGINE.md#budgets).
+Walk through the scene on Fast and Full HD to spot flicker and abrupt changes. For shared changes also follow the [engine review views](../../spec/ENGINE.md#trying-it-out), including a housing estate. Report frame time on HD and any change in download size against the [performance budgets](../../spec/ENGINE.md#budgets).
 
 ## From one street to a city
 

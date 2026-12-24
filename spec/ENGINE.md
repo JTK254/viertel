@@ -30,19 +30,19 @@ What it cannot do: things smaller than about two metres throw no light and no so
 
 **One place for the film.** `Film` in `engine/post.ts` turns light into the picture, like the film in a camera: contrast in the middle, bright stone that keeps its joints, shade you can still see into. A surface that looks wrong in it needs a better colour of its own, not another curve.
 
-It costs 0.3 ms per frame at "High" and 1 to 2.5 ms at "HD", about 1.3 s of a worker's time for a block nearby and 0.1 s for one far away, and roughly 70 MB of memory. `tests/light.test.ts` holds it to what light does: narrow streets are darker, a red wall in the sun colours what is opposite, neighbouring blocks agree.
+It costs 0.3 ms per frame at "HD" and 1 to 2.5 ms at "Full HD", about 1.3 s of a worker's time for a block nearby and 0.1 s for one far away, and roughly 70 MB of memory. `tests/light.test.ts` holds it to what light does: narrow streets are darker, a red wall in the sun colours what is opposite, neighbouring blocks agree.
 
 ## Surfaces
 
 The picture inside a material is neutral, the recipe's tint gives the colour, and `engine/wear.ts` adds what weather and use leave behind: patches, streaks, moss, cracks, a shade for every stone. Marks in exact places, such as streaks under a sill or tar joints in a street, come from the kit as a thin extra layer on nearby blocks (`kit/stains.ts`). The rules it follows and how to extend it: [SURFACES.md](SURFACES.md).
 
-It costs about half a millisecond per frame at "High" and 0.5 to 2 ms at "HD", one draw call per block nearby, about 0.1 s when the game starts, and nothing to download.
+It costs about half a millisecond per frame at "HD" and 0.5 to 2 ms at "Full HD", one draw call per block nearby, about 0.1 s when the game starts, and nothing to download.
 
-**Cobbles** are the one surface the texture does not know as a whole. The material `cobbles` holds the shape of ninety stones and, where other materials keep the shade of their corners, their height. `engine/setts.ts` lays the rows in any order, shifts each by its own amount and gives every stone a colour from a small picture with one dot per stone. The whole pattern comes again after 435 m, and every block counts its stones from a place that lies whole repeats away (`kit/rows.ts`), so the rows of a square go on from one block to the next. At "HD" and "Ultra HD" (`relief` in `QUALITY`) the shader also feels out the relief up to 15 m from the eye, less the flatter you look, with a little sun shade in the joints.
+**Cobbles** are the one surface the texture does not know as a whole. The material `cobbles` holds the shape of ninety stones and, where other materials keep the shade of their corners, their height. `engine/setts.ts` lays the rows in any order, shifts each by its own amount and gives every stone a colour from a small picture with one dot per stone. The whole pattern comes again after 435 m, and every block counts its stones from a place that lies whole repeats away (`kit/rows.ts`), so the rows of a square go on from one block to the next. At "Full HD" and "Ultra HD" (`relief` in `QUALITY`) the shader also feels out the relief up to 15 m from the eye, less the flatter you look, with a little sun shade in the joints.
 
 What cobbles, lawn and hedge cost on the Schlossplatz, in milliseconds per frame:
 
-| | High | HD | Ultra HD |
+| | HD | Full HD | Ultra HD |
 |---|---|---|---|
 | opening view | 0.2 | 0.6 | 0.9 |
 | looking down at the stones | 0.2 | 1.2 | 1.8 |
@@ -56,15 +56,15 @@ The menu offers four picture levels. In code, saved settings and tools they keep
 | In the menu | In code | For | Work per frame |
 |---|---|---|---|
 | Fast | `low` | phones, older computers | under 6 ms at 1600 × 900 |
-| High | `medium` | most laptops | under 10 ms at 1600 × 900 |
-| HD | `high` | a good graphics card; what computers start with | under 12 ms at 2560 × 1440 |
+| HD | `medium` | most laptops | under 10 ms at 1600 × 900 |
+| Full HD | `high` | a good graphics card; what computers start with | under 12 ms at 2560 × 1440 |
 | Ultra HD | `ultra` | a strong graphics card | under 16 ms at 2560 × 1440 |
 
-The sizes are windows on a screen with one pixel per point. On finer screens a level draws more, up to its own limit of pixels (`pixels` in the table), and a higher level is never less sharp than the one below. If frames still take too long, the game gives up sharpness by itself, step by step, and takes it back when there is room (`adapt` in `engine/game.ts`). At 2560 × 1440 HD needs up to 1.5 GB of graphics memory and Ultra HD up to 2 GB.
+The sizes are windows on a screen with one pixel per point. On finer screens a level draws more, up to its own limit of pixels (`pixels` in the table), and a higher level is never less sharp than the one below. If frames still take too long, the game gives up sharpness by itself, step by step, and takes it back when there is room (`adapt` in `engine/game.ts`). At 2560 × 1440 Full HD needs up to 1.5 GB of graphics memory and Ultra HD up to 2 GB.
 
-Ultra HD may be expensive, but not for nothing: whatever it adds has to be visible in a picture beside HD. The other three must not pay for it.
+Ultra HD may be expensive, but not for nothing: whatever it adds has to be visible in a picture beside Full HD. The other three must not pay for it.
 
-The rest is measured on a laptop, level "High", standing in the middle of Schlossplatz.
+The rest is measured on a laptop, level "HD", standing in the middle of Schlossplatz.
 
 | | |
 |---|---|

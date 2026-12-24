@@ -4,7 +4,7 @@ import type { Area } from '../pipeline/germany.ts'
 import { BLOCK, blockIdAt, blockOrigin, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, type Taken } from './claims.ts'
 import { $, el, n } from './common.ts'
-import { COLOUR, gainOf, LEVELS } from './levels.ts'
+import { COLOUR, gainOf, LEVELS, progressOf, type MapLevel } from './levels.ts'
 import { drawModel } from './model.ts'
 import { avatar } from './people.ts'
 
@@ -55,13 +55,13 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     [E1, E2] = [Math.min(...T.map(t => t[0])), Math.max(...T.map(t => t[0])) + 1000],
     [N1, N2] = [Math.min(...T.map(t => t[1])), Math.max(...T.map(t => t[1])) + 1000],
     mid = [(E1 + E2) / 2, (N1 + N2) / 2],
-    all = Object.values(b.tiles).reduce((s, t) => s + [...t].filter(c => c !== '.').length, 0),
+    progress = progressOf(b.tiles, b.blocks),
     sum = (l: Area[]) => l.reduce((s, a) => s + a.b, 0)
   const nrw = Math.round(sum(de.land.filter(inNrw)) / 1000) * 1000,
     whole = sum(de.land)
   const stops: Stop[] = [
     { name: 'Old town', blocks: S.length * 16, label: n(S.length * 16), e: E0 + side / 2, n: N0 + side / 2, w: side },
-    { name: b.name, blocks: all, label: n(all), e: mid[0], n: mid[1], w: Math.max(E2 - E1, N2 - N1) * 1.1 },
+    { name: b.name, blocks: progress.total, label: n(progress.total), e: mid[0], n: mid[1], w: Math.max(E2 - E1, N2 - N1) * 1.1 },
     { name: 'NRW', blocks: nrw, label: n(nrw), e: 409500, n: 5689500, w: 270000 },
     { name: 'Germany', blocks: whole, label: `${(whole / 1e6).toFixed(1)} million`, e: 600000, n: 5668000, w: WIDEST },
   ]
@@ -77,6 +77,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     stale = true,
     queued = false,
     matches: Set<string> | null = null,
+    level: MapLevel | null = null,
     target: { e: number; m: number; size: number } | undefined
   const X = (e: number) => ((e - cam.e) / cam.w) * W + W / 2,
     Y = (m: number) => W / 2 - ((m - cam.n) / cam.w) * W,
@@ -131,7 +132,13 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     marks.set(t.block, k + 1)
     world.append(
       put(
-        el('button', { type: 'button', className: 'mark', textContent: t.title.replace(/^Model /, ''), onclick: () => on.block(t.block!) }),
+        el('button', {
+          type: 'button',
+          className: 'mark',
+          data: { block: t.block },
+          textContent: t.title.replace(/^Model /, ''),
+          onclick: () => on.block(t.block!),
+        }),
         e + BLOCK / 2,
         m + BLOCK / 2 - k * 50,
       ),
@@ -176,7 +183,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     g.lineWidth = 4
     g.strokeStyle = 'rgb(255 255 255 / .92)'
     g.strokeText(t, x, y)
-    g.fillStyle = bold > 600 ? COLOUR.fullhd : COLOUR.ink
+    g.fillStyle = bold > 600 ? COLOUR.ultra : COLOUR.ink
     g.fillText(t, x, y)
   }
   const names = b.districts
@@ -207,8 +214,9 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
         const id = `${t}_${'abcd'[i >> 2]}${(i & 3) + 1}`,
           x = x0 + (i >> 2) * B,
           y = y0 - ((i & 3) + 1) * B,
-          k = b.blocks[id]
-        g.fillStyle = COLOUR[k ? LEVELS[k.level].key : 'none']
+          k = b.blocks[id],
+          detail = k?.level ?? 0
+        g.fillStyle = level !== null && detail !== level ? '#fafafa' : COLOUR[LEVELS[detail].key]
         g.fillRect(x + gap / 2, y + gap / 2, B - gap, B - gap)
         if (B > 84 && !k) {
           g.fillStyle = '#5f6361'
@@ -228,7 +236,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     g.setLineDash([5, 3])
     for (const t of survey) {
       const [e, m] = t.split('_').map(Number)
-      if (matches && !matches.has(t)) continue
+      if ((level !== null && level !== 0) || (matches && !matches.has(t))) continue
       g.strokeRect(X(e * 1000) + 1, Y(m * 1000 + 1000) + 1, 1000 * px - 2, 1000 * px - 2)
     }
     g.setLineDash([])
@@ -246,7 +254,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
         const here = inNrw(k)
         g.beginPath()
         trace(g, k.r)
-        g.fillStyle = k.k === FIRST ? (near > 0.5 ? '#fff' : COLOUR.draft) : over === k.k ? '#c9d3b4' : here ? '#ffffff' : '#eceee6'
+        g.fillStyle = k.k === FIRST ? (near > 0.5 ? '#fff' : COLOUR.medium) : over === k.k ? '#c9d3b4' : here ? '#ffffff' : '#eceee6'
         g.fill('evenodd')
         g.lineWidth = here ? 0.8 : 0.5
         g.strokeStyle = here ? 'rgb(29 31 32 / .42)' : 'rgb(29 31 32 / .2)'
@@ -279,7 +287,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       g.strokeStyle = '#fff'
       g.stroke()
       g.lineWidth = 2.5
-      g.strokeStyle = COLOUR.fullhd
+      g.strokeStyle = COLOUR.ultra
       g.stroke()
       label(g, b.name, x, y - r - 12, 17, used, 800)
     }
@@ -295,7 +303,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       top: `${Y(N0 + side)}px`,
       width: `${size}px`,
       height: `${size}px`,
-      opacity: `${1 - fade(9000, 20000)}`,
+      opacity: `${level === null ? 1 - fade(9000, 20000) : 1 - fade(4500, 8000)}`,
       display: size < 60 ? 'none' : 'block',
     })
     world.classList.toggle('mini', size < W * 0.55)
@@ -592,13 +600,18 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     )
     io.observe(map)
   }
-  let level: number | null = null
   function shade() {
-    for (const [k, c] of cells) c.classList.toggle('dim', !!((level && b.blocks[k].level !== level) || (matches && !matches.has(k))))
+    const dim = (id: string) => (level !== null && b.blocks[id].level !== level) || !!(matches && !matches.has(id))
+    for (const [k, c] of cells) c.classList.toggle('dim', dim(k))
+    pins.forEach((pin, i) => {
+      pin.hidden = dim(spots[i].id)
+    })
+    for (const mark of world.querySelectorAll<HTMLElement>('.mark')) mark.hidden = dim(mark.dataset.block!)
     draw()
   }
   return {
     stops,
+    progress,
     // Move immediately so the introductory flight cannot pull a search result out of view.
     locate(id?: string) {
       target = undefined
@@ -628,7 +641,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       over = k
       draw()
     },
-    only(value: number | null) {
+    only(value: MapLevel | null) {
       level = value
       shade()
     },

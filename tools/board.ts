@@ -1,6 +1,6 @@
 // What the website knows about a city: its districts, the state of every block, and all open tasks.
 import fs from 'node:fs'
-import { uncompared } from '../kit/compared.ts'
+import { hasGroundView, uncompared } from '../kit/compared.ts'
 import type { Problem, Recipe, Survey } from '../kit/types.ts'
 import { blockOrigin } from '../pipeline/geo.ts'
 import { pointsArea, type Level } from '../site/levels.ts'
@@ -36,7 +36,7 @@ export type Board = {
 /** How real a block is. Worked out from its files, so nobody has to keep a list and nobody can simply claim a level. */
 export function levelOf(r: Pick<Recipe, 'stage' | 'compared' | 'confirmed'> | undefined, problems = 0): Level {
   if (!r || r.stage === 'raw') return 1
-  if (r.stage === 'draft') return 2
+  if (r.stage === 'draft') return hasGroundView(r.compared) ? 3 : 2
   if (uncompared(r)) return 3
   return r.confirmed?.length && !problems ? 5 : 4
 }

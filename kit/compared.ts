@@ -32,6 +32,9 @@ export function photoProblem(photo: unknown): string | undefined {
   if (text.length <= 500 && (needsNoName(text) || (u?.protocol === 'https:' && FREE.test(u.hostname) && !u.username && !u.port))) return
   return `must be an https link to commons.wikimedia.org, upload.wikimedia.org, mapillary.com or kartaview.org, or start with "own photo" or "aerial picture". Other sources are not allowed (spec/RULES.md); ${said}`
 }
+/** A draft can show High detail once a contributor documents a view from the ground. */
+export const hasGroundView = (views: Recipe['compared']) => views?.some(c => !!c?.photo && !aerial(c.photo))
+
 /** What a finished block still lacks before its "finished" can be believed. Nothing for a block that is enough compared, or not finished. */
 export function uncompared(r: Pick<Recipe, 'stage' | 'compared'> | undefined): string | undefined {
   if (r?.stage !== 'finished') return
@@ -43,5 +46,5 @@ export function uncompared(r: Pick<Recipe, 'stage' | 'compared'> | undefined): s
     )
   if (l.length < VIEWS_NEEDED)
     return `${l.length ? `only ${l.length} of its views has` : 'none of its views has'} been put beside a real photo, ${VIEWS_NEEDED} are needed`
-  if (l.every(c => aerial(c?.photo))) return 'it has only been compared from the air, at least one photo from another source is needed'
+  if (!hasGroundView(l)) return 'it has only been compared from the air, at least one photo from another source is needed'
 }
