@@ -1,14 +1,14 @@
 // How real a block is, in five steps, and what that is worth. The board (tools/board.ts), the start page and the map all count with this.
 export type Level = 1 | 2 | 3 | 4 | 5
-/** Named like picture qualities, because everybody knows that order. They say how real a block is, not how the game draws it. */
+/** The first two say plainly that work is missing; from HD on they are named like picture qualities, because everybody knows that order. They say how real a block is, not how the game draws it. */
 export const LEVELS: Record<
   Level,
-  { key: 'raw' | 'sd' | 'hd' | 'fullhd' | 'ultrahd'; name: string; means: string; next: string; worth: number }
+  { key: 'raw' | 'draft' | 'hd' | 'fullhd' | 'ultrahd'; name: string; means: string; next: string; worth: number }
 > = {
   1: { key: 'raw', name: 'Raw', means: 'Grown from survey data. Nobody has looked yet.', next: '', worth: 0 },
   2: {
-    key: 'sd',
-    name: 'SD',
+    key: 'draft',
+    name: 'Draft',
     means: 'Someone has started. Notes say what is missing.',
     next: 'Start it and note what is missing.',
     worth: 0.25,
@@ -36,7 +36,7 @@ export const LEVELS: Record<
   },
 }
 export const ALL = [1, 2, 3, 4, 5] as const
-/** What the next one should aim for: a shell or a sketch goes straight to HD. */
+/** What the next one should aim for: raw ground or a draft goes straight to HD. */
 export const goalOf = (l: Level) => (l < 3 ? 3 : Math.min(5, l + 1)) as Level
 /** One point is one square metre at full quality. Houses count whole, open ground a quarter: it is less work, but parks are worth something too. */
 export const pointsArea = (footprint: number, block = 250 * 250) => {

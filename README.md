@@ -20,7 +20,7 @@ The [24 December 2026 snapshot](https://github.com/schwarzfischer1776/viertel/tr
 |---|---:|---|
 | Full HD | 2 | Schloss and Schlossplatz forecourt |
 | HD | 5 | Botanical Garden and the four blocks around Frauenstraße, Juridicum, Petrikirche and Überwasserkirche |
-| SD | 5 | Schlossplatz / Neutor, Domplatz, Prinzipalmarkt, Rathaus and Lambertikirchplatz |
+| Draft | 5 | Schlossplatz / Neutor, Domplatz, Prinzipalmarkt, Rathaus and Lambertikirchplatz |
 | Raw | 52 | The remaining surveyed streets, including much of the Kreuzviertel |
 
 The map shows current progress as new blocks land. The [comparison guide](docs/visual-realism/README.md#visual-history) explains which changes trigger a report, how to review a pull request and how to capture a comparison locally.

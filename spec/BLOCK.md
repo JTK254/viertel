@@ -50,7 +50,7 @@ The website shows five levels. They are worked out from the files, so there is n
 | Level | When | Points per m² |
 |---|---|---|
 | Raw | no recipe yet, or stage `raw` | 0 |
-| SD | stage `draft` | 0.25 |
+| Draft | stage `draft` | 0.25 |
 | HD | stage `finished` | 0.5 |
 | Full HD | `finished`, and two views under `compared` | 1 |
 | Ultra HD | Full HD, somebody else under `confirmed`, and nothing left under `problems` | 1.5 |

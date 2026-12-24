@@ -8,7 +8,7 @@ type Quality = (typeof LEVELS)[1]['key']
 export const COLOUR = {
   none: '#e6e9dc',
   raw: '#f1ded4',
-  sd: '#e2a48f',
+  draft: '#e2a48f',
   hd: '#c4604a',
   fullhd: '#9c3f2b',
   ultrahd: '#5a1f14',

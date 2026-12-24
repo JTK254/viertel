@@ -244,7 +244,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
         const here = inNrw(k)
         g.beginPath()
         trace(g, k.r)
-        g.fillStyle = k.k === FIRST ? (near > 0.5 ? '#fff' : COLOUR.sd) : over === k.k ? '#c9d3b4' : here ? '#ffffff' : '#eceee6'
+        g.fillStyle = k.k === FIRST ? (near > 0.5 ? '#fff' : COLOUR.draft) : over === k.k ? '#c9d3b4' : here ? '#ffffff' : '#eceee6'
         g.fill('evenodd')
         g.lineWidth = here ? 0.8 : 0.5
         g.strokeStyle = here ? 'rgb(29 31 32 / .42)' : 'rgb(29 31 32 / .2)'
