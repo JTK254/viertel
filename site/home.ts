@@ -2,14 +2,42 @@ import type { Board } from '../tools/board.ts'
 import { taken } from './claims.ts'
 import { pips, type Germany } from './city.ts'
 import { $, base, copyButtons, el, loadBoard, n } from './common.ts'
+import { detailSlider } from './detail.ts'
 import { ALL, COLOUR, gainOf, LEVELS, MAP_LEVELS, pointsOf, scores, type MapLevel } from './levels.ts'
 import { panel } from './panel.ts'
 import { avatar } from './people.ts'
+import { taskBudget, tokenCost } from './task-cost.ts'
 
 copyButtons()
-const cmp = $('#compare'),
-  bar = $<HTMLInputElement>('input', cmp)
-bar.oninput = () => cmp.style.setProperty('--at', `${bar.value}%`)
+detailSlider()
+
+function showBudget(tasks: Board['tasks']) {
+  const { counts, total } = taskBudget(tasks),
+    names = { S: 'Small', M: 'Medium', L: 'Large' },
+    bars = $('.shares'),
+    rows = $('#breakdown')
+  $('#token-total').textContent = n(total)
+  $('#task-count').textContent = `across ${n(tasks.length)} open ${tasks.length === 1 ? 'task' : 'tasks'}`
+  bars.replaceChildren()
+  rows.replaceChildren()
+  for (const size of ['S', 'M', 'L'] as const) {
+    const cost = tokenCost[size],
+      count = counts[size],
+      bar = el('i')
+    bar.style.flex = String(cost * count)
+    bars.append(bar)
+    rows.append(
+      el(
+        'li',
+        {},
+        el('b', { textContent: names[size] }),
+        el('span', { textContent: `${n(count)} × ${n(cost)}` }),
+        el('strong', { textContent: n(cost * count) }),
+      ),
+    )
+  }
+  $('#budget').hidden = false
+}
 try {
   const [b, de] = await Promise.all([
     loadBoard(),
@@ -18,8 +46,7 @@ try {
       return r.json() as Promise<Germany>
     }),
   ])
-  for (const r of document.querySelectorAll<HTMLElement>('#kinds tr'))
-    r.lastElementChild!.textContent = n(b.tasks.filter(t => t.kind === r.dataset.kind).length)
+  showBudget(b.tasks)
   start(b, de)
 } catch (e) {
   console.error(e)
@@ -28,7 +55,7 @@ try {
 }
 
 // A direct link can land before the map filters and scores have taken up their space.
-const section = document.querySelector('#board:target, #score:target, #build:target')
+const section = document.querySelector('#board:target, #score:target, #build:target, #levels:target, #budget:target')
 const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
 if (section && navigation?.type === 'navigate') {
   await document.fonts.ready
@@ -161,6 +188,7 @@ function start(b: Board, de: Germany) {
       checking = false
       next = claims.next
       p.setClaims(claims.places, claims.stale, fresh)
+      if (fresh) showBudget(fresh.tasks)
     }
     if (!document.hidden) timer = window.setTimeout(ask, Math.max(5000, next - Date.now()))
   }

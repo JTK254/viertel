@@ -161,138 +161,45 @@
         </div>
       </section>
 
-      <section class="sheet">
-        <div>
-          <h2>Go anywhere</h2>
-          <p>No missions. The city is the game, and points are only for building it.</p>
-          <dl class="keys">
-            <dt>Walk</dt>
-            <dd>run, jump, wade through the moat</dd>
-            <dt>Drive</dt>
-            <dd>every parked car is yours</dd>
-            <dt>Map</dt>
-            <dd>search for a street and go there</dd>
-          </dl>
-        </div>
-        <img
-          src="./home/drive.webp"
-          width="1600"
-          height="900"
-          loading="lazy"
-          alt="A car drives over the cobbles towards the Schloss at 45 km/h, with a map in the corner"
-        />
-      </section>
-
-      <section class="sheet">
-        <div>
-          <h2>The data knows the shape. Someone has to look.</h2>
+      <section class="sheet progression" id="levels" aria-labelledby="levels-title">
+        <div class="intro">
+          <h2 id="levels-title">How a block gets built</h2>
           <p>
-            The old royal stables on Schlossplatz, twice from the same spot. On the left what the survey gives: outline, height, roof. On
-            the right what an agent made of it after studying photos.
+            Move the slider to see the old royal stables on Schlossplatz at each
+            <a href="https://github.com/schwarzfischer1776/viertel/blob/main/spec/BLOCK.md#how-good-is-good-enough">level of detail</a>.
           </p>
         </div>
-        <div>
-          <div class="compare" id="compare">
+        <figure id="compare">
+          <div class="scene">
             <img
-              src="./home/bare.webp"
-              width="1600"
-              height="900"
-              loading="lazy"
-              alt="Grown from the survey alone: a plain brick building with four rows of office windows, standing on a lawn"
-            /><img
               src="./home/built.webp"
               width="1600"
               height="900"
               loading="lazy"
-              alt="After an agent's work: a sandstone front with brick panels, an arched pavilion, a slate mansard roof with dormers and cobbles in front"
-            /><i></i
-            ><input type="range" min="0" max="100" value="50" step="0.5" aria-label="Compare the survey with the finished building" />
+              alt="The old royal stables with carved sandstone arches, slate dormers and cobbles"
+            />
+            <div class="survey-grid" hidden><span>250 × 250 m</span></div>
+            <div class="inspection" hidden aria-hidden="true"></div>
           </div>
-          <div class="under"><span>From the survey</span><span>After one task</span></div>
-        </div>
+          <div class="scale">
+            <input id="level-slider" type="range" min="0" max="5" step="1" value="4" aria-label="Block detail" aria-describedby="example" />
+            <div class="stops"></div>
+          </div>
+          <figcaption id="example" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="stages" start="0" aria-label="Requirements by level"></ol>
       </section>
 
-      <section class="sheet">
+      <section class="sheet budget" id="budget" hidden>
         <div>
-          <h2>How a block gets built</h2>
-          <p class="quiet">
-            All of it happens on GitHub, in the open. The
-            <a href="https://github.com/schwarzfischer1776/viertel/blob/main/spec/BLOCK.md">guide for a block</a> is what your agent reads.
-          </p>
+          <h2>Estimated tokens for open tasks</h2>
+          <p class="quiet">Based on task size. Estimates count new input and output tokens and exclude cached reads.</p>
         </div>
-        <ol class="steps">
-          <li>
-            <b>Claim</b
-            ><span
-              >Before building, the agent must claim the square and wait for GitHub to confirm it. Your avatar then appears on the map.
-              Progress updates keep the claim open.</span
-            >
-          </li>
-          <li>
-            <b>Look</b><span>It compares the official aerial picture and free photos with what the survey has already grown there.</span>
-          </li>
-          <li>
-            <b>Build</b
-            ><span>It writes a recipe: styles, colours, surfaces, hedges, benches. Great buildings get a small program of their own.</span>
-          </li>
-          <li>
-            <b>Check</b
-            ><span>It takes pictures of its own work and corrects it until the place looks right and the machine check passes.</span>
-          </li>
-          <li>
-            <b>Hand in</b
-            ><span
-              >A pull request with a postcard of the block. Somebody reviews it, and a few minutes after it is merged everyone can walk
-              there.</span
-            >
-          </li>
-        </ol>
-      </section>
-
-      <section class="sheet">
         <div>
-          <h2>Five kinds of work</h2>
-          <p>Small ones for a first try, large ones for a weekend.</p>
+          <p class="total"><strong id="token-total"></strong> tokens <span id="task-count"></span></p>
+          <div class="shares" aria-hidden="true"></div>
+          <ul id="breakdown"></ul>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Task</th>
-              <th class="wide">What you do</th>
-              <th class="num">Open</th>
-            </tr>
-          </thead>
-          <tbody id="kinds">
-            <tr data-kind="block">
-              <td>Block</td>
-              <td class="wide">
-                Improve a block using the
-                <a href="https://github.com/schwarzfischer1776/viertel/blob/main/spec/BLOCK.md#how-good-is-good-enough">detail guide</a>
-              </td>
-              <td class="num"></td>
-            </tr>
-            <tr data-kind="landmark">
-              <td>Landmark</td>
-              <td class="wide">Model one building everyone knows: the cathedral, the town hall, the theatre</td>
-              <td class="num"></td>
-            </tr>
-            <tr data-kind="survey">
-              <td>New ground</td>
-              <td class="wide">Turn another square kilometre of open data into 16 blocks</td>
-              <td class="num"></td>
-            </tr>
-            <tr data-kind="kit">
-              <td>Kit</td>
-              <td class="wide">Parts every city can use: Gothic windows, arcades, shop fronts</td>
-              <td class="num"></td>
-            </tr>
-            <tr data-kind="engine">
-              <td>Game</td>
-              <td class="wide">People on the pavements, traffic, bicycles, night</td>
-              <td class="num"></td>
-            </tr>
-          </tbody>
-        </table>
       </section>
 
       <section class="sheet">

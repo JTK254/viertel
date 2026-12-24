@@ -41,7 +41,7 @@ The queue will be the bottleneck one day. Ways out, in this order: ask regular c
 
 ## Pictures of the front page
 
-Use Ultra HD for the four pictures in `public/home/`. Capture both sides of the comparison from exactly the same camera.
+Keep the picture preset at Ultra HD for every capture. The slider illustrates how much work has gone into a block. All four views of the Marstall use the same camera.
 
 ```
 node tools/shot.ts --q ultra --size 1920x1080 .shots/walk.png 404809.72,5757889.81,61.63,275,-2,59 --query person=404805.45,5757889.04,59.88,275,6.2,man
@@ -49,9 +49,14 @@ node tools/shot.ts --q ultra --size 1920x1080 .shots/built.png 404811.894,575796
 node tools/shot.ts --q ultra --size 1920x1080 .shots/bare.png 404811.894,5757960.54,61.249,32,16,59 --query bare
 ```
 
-For `drive`, capture a blue estate car at 45 km/h facing the Schloss near 404825,5757888.48. Swing the camera a little to show the right side of the car. Keep the map and speed visible.
+Low uses `bare` and Ultra uses `built`. For the two intermediate examples, start with the Ultra shot and change only what the capture browser receives for block `404_5757_d4`. Leave the shared world files untouched.
 
-Save all four as 1600 × 900 WebP files. Export `walk` as a 1600 × 900 JPEG for `docs/schloss.jpg` and centre-crop it to 1200 × 630 for `public/share.jpg`. For the GitHub link, upload a separate 1280 × 640 crop under Settings → Social preview.
+- For `medium.webp`, omit the Marstall landmark and give its survey building the baroque style with three floors, brick walls, a stone base and a slate roof. Keep the courtyard paving.
+- For `high.webp`, serve `marstall.far.bin` in place of `marstall.bin` for the simplified façade.
+
+Unbuilt shows a grid square before survey. Polished magnifies the Ultra image to illustrate independent review. Check that the lens still centres on the arched window after any camera change.
+
+Save the images as 1600 × 900 WebP files in `public/home/`. Export `walk` as a 1600 × 900 JPEG for `docs/schloss.jpg` and centre-crop it to 1200 × 630 for `public/share.jpg`. For the GitHub link, upload a separate 1280 × 640 crop under Settings → Social preview.
 
 ## If someone complains
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { taken } from '../site/claims.ts'
+import { taskBudget } from '../site/task-cost.ts'
 import { taskIndex } from '../site/task-index.ts'
 
 const block = 'block:404_5757_c3',
@@ -84,4 +85,11 @@ test('task search combines street, district, kind, size and claims shared by a w
   assert.deepEqual(find(id, 'block', 'S', false, held), [])
   assert.deepEqual(find('Frauenstraße', '', '', true, held), [kit])
   assert.deepEqual(find('bike-parking', 'kit', 'S', true, held), [kit])
+})
+
+test('the token estimate counts each open task once, including when a size has no tasks', () => {
+  assert.deepEqual(taskBudget([]), { counts: { S: 0, M: 0, L: 0 }, total: 0 })
+  const tasks = [{ size: 'S' }, { size: 'L' }, { size: 'M' }, { size: 'S' }] as const
+  assert.deepEqual(taskBudget(tasks), { counts: { S: 2, M: 1, L: 1 }, total: 2_100_000 })
+  assert.equal(taskBudget(tasks.slice(1)).total, 1_850_000)
 })
