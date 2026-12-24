@@ -118,7 +118,28 @@ export async function shoot(shots: Shot[], o: ShotOptions = {}): Promise<ShotRes
     page.on('pageerror', e => log.push(String(e.stack ?? e).slice(0, 900)))
     await page.goto(`${url}/play/?shot=${v.join(',')}&q=${o.q ?? 'high'}${o.query ? '&' + o.query : ''}`)
     try {
-      await page.waitForFunction('window.viertel && window.viertel.ready', null, {
+      // On CPU-only runners the game can wait seconds for every half-built frame. Keep the
+      // normal streaming, exposure, light workers and ready signal. Defer just the final draw
+      // until the scene is complete, then refresh all cascades and allow three full frames.
+      if (o.software && o.strict) {
+        await page.waitForFunction('window.viertel?.composer', null, { timeout: 120000 })
+        await page.evaluate(() => {
+          const v = (window as any).viertel
+          const draw = v.composer.render.bind(v.composer)
+          let frames = 0
+          v.composer.render = (...args: unknown[]) => {
+            if (!v.ready) return
+            if (!frames) v.sky.refresh()
+            draw(...args)
+            if (++frames === 3) {
+              v.composer.render = draw
+              v.comparisonDrawn = true
+            }
+          }
+        })
+      }
+      const ready = o.software && o.strict ? 'window.viertel?.ready && window.viertel.comparisonDrawn' : 'window.viertel?.ready'
+      await page.waitForFunction(ready, null, {
         timeout: o.software ? (o.strict ? 480000 : 240000) : 60000,
       })
     } catch {
