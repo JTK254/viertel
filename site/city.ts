@@ -299,6 +299,8 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     }
     g.restore()
   }
+  // Keep the locator the same size as the map zooms in.
+  const markerRadius = () => clamp(D * 0.0105, 7, 10)
   function paint() {
     const g = ink(geo),
       px = D / cam.w,
@@ -345,18 +347,28 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       g.globalAlpha = 1
     }
     if (cam.w > 70000) {
-      const [x, y, r] = [X(mid[0]), Y(mid[1]), Math.max(7, 10500 * px)]
-      g.beginPath()
-      g.arc(x, y, r, 0, 7)
-      g.fillStyle = COLOUR.ultra
-      g.fill()
-      g.lineWidth = 5
-      g.strokeStyle = '#fff'
-      g.stroke()
-      g.lineWidth = 1
-      g.strokeStyle = COLOUR.ultra
-      g.stroke()
-      label(g, b.name, x, y - r - 12, 17, used, 800)
+      const x = X(mid[0]),
+        y = Y(mid[1]),
+        r = markerRadius(),
+        opacity = fade(250000, 550000)
+      g.save()
+      if (opacity > 0) {
+        g.globalAlpha = opacity
+        g.beginPath()
+        g.arc(x, y, r, 0, Math.PI * 2)
+        g.fillStyle = COLOUR.ultra
+        g.fill()
+        g.lineWidth = 5
+        g.strokeStyle = '#fff'
+        g.stroke()
+        g.lineWidth = 1
+        g.strokeStyle = COLOUR.ultra
+        g.stroke()
+      }
+      g.globalAlpha = 1 - near
+      // Centre the name only after the dot has faded away.
+      label(g, b.name, x, y - (r + 12) * fade(150000, 250000), 17, used, 800)
+      g.restore()
     }
     if (cam.w > 480000)
       for (const l of [...de.land].sort((a, z) => z.b - a.b))
@@ -485,7 +497,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       far = cam.w > 480000,
       some = cam.w > 70000
     pill.style.left = `${far ? Math.max(6, x - w - 14) : clamp(some ? x - w / 2 : X(E0 + side), 6, W - w - 6)}px`
-    pill.style.top = `${far ? y : some ? y + Math.max(7, (10500 / cam.w) * D) + 20 : Y(N0 + side)}px`
+    pill.style.top = `${far ? y : some ? y + markerRadius() + 20 : Y(N0 + side)}px`
   }
 
   // ---- moving
