@@ -23,10 +23,9 @@ const ago = (t: string) => {
 }
 type Kid = Node | string | null | undefined | false
 
-export function panel(b: Board, de: Germany, base: string, districtOf: (id: string) => string) {
+export function panel(b: Board, de: Germany, base: string, districtOf: (id: string) => string, assign: (key: string) => void) {
   const box = $('#panel > div'),
     hub = `https://github.com/${b.repo}`,
-    site = `https://${b.repo.split('/')[0]}.github.io/${b.repo.split('/')[1]}/`,
     spots: Spot[] = Object.entries(b.blocks).flatMap(([id, k]) =>
       (k.problems ?? []).map(([x, y, kind, text]) => ({ id, x, y, kind, text })),
     ),
@@ -68,10 +67,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       type: 'button',
       className: 'take',
       textContent: text,
-      onclick: () => {
-        $('#line').textContent = `Read ${site}join.txt and follow it. Claim ${key} and wait for confirmation before starting.`
-        $('#build').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-      },
+      onclick: () => assign(key),
     })
 
   // ---- who is building
@@ -136,7 +132,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
           h(current.name),
           el('p', { textContent: current.means }),
           !list.length && el('p', { textContent: 'No blocks have reached this level yet.' }),
-          link(hub + '/blob/main/spec/BLOCK.md#how-good-is-good-enough', 'How to reach each level'),
+          link(hub + '/blob/main/spec/QUALITY.md', 'How to reach each level'),
         ),
         ...list.map(([id, k]) =>
           item({
@@ -308,7 +304,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
           el(
             'div',
             { className: 'acts' },
-            !busy.length && task && take(place, 'Take this block'),
+            !busy.length && task && take(place, 'Choose target level'),
             link(`${base}play/?at=${e + BLOCK / 2},${m + BLOCK / 2}`, 'Walk there'),
             link(`${hub}/issues/new?template=wrong.yml&title=${encodeURIComponent(`wrong: ${id}`)}&where=${id}`, 'Report a problem'),
           ),
@@ -377,7 +373,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
             el('b', {}, el('span', { textContent: 'Next: Low' }), el('span', { className: 'win', textContent: '16 blocks' })),
             el('p', { textContent: LEVELS[1].next }),
           ),
-          el('div', { className: 'acts' }, !busy.length && take(t.key, 'Take this ground'), link('#tasks/' + t.key, 'Task details')),
+          el('div', { className: 'acts' }, !busy.length && take(t.key, 'Expand the map'), link('#tasks/' + t.key, 'Task details')),
         ),
       )
     })
@@ -438,7 +434,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
   ready = true
   overview()
   document.querySelectorAll('#rail button').forEach((q, k) => q.setAttribute('aria-pressed', String(k === stop)))
-  const search = taskSearch(b, map, districtOf, id => (b.blocks[id] ? block(id) : bare(id)))
+  const search = taskSearch(b, map, districtOf, assign, id => (b.blocks[id] ? block(id) : bare(id)))
   return {
     progress: map.progress,
     filterLevel(level: MapLevel | null) {

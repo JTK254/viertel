@@ -23,8 +23,8 @@
       <nav aria-label="Pages">
         <a href="./play/">Play</a>
         <a href="#board">Map</a>
-        <a href="#score">Builders</a>
         <a href="#build">Take part</a>
+        <a href="#score">Builders</a>
         <a href="https://github.com/schwarzfischer1776/viertel">GitHub</a>
       </nav>
     </header>
@@ -117,6 +117,44 @@
         </div>
       </section>
 
+      <section class="sheet paste" id="build">
+        <div>
+          <h2>Give your agent a place and a detail level</h2>
+          <p>Pick a block to improve or open new ground. You can also choose a place on the <a href="#board">map</a>.</p>
+          <div id="work-preview" hidden>
+            <div id="work-grid" aria-hidden="true"></div>
+            <div><strong id="work-transition"></strong><span id="work-id"></span><a id="work-example" href="#levels"></a></div>
+          </div>
+          <p class="quiet">
+            <a href="https://github.com/schwarzfischer1776/viertel/blob/main/spec/QUALITY.md">See the quality matrix</a> ·
+            <a href="#tasks">Browse all tasks</a>
+          </p>
+        </div>
+        <div>
+          <div id="work-options" hidden>
+            <div id="work-mode" role="group" aria-label="Kind of work">
+              <button type="button" data-mode="block">Improve a block</button>
+              <button type="button" data-mode="survey">Expand the map</button>
+            </div>
+            <label for="work-place">Place</label>
+            <select id="work-place"></select>
+            <p class="quiet" id="work-status" role="status"></p>
+            <b id="work-label">Target detail</b>
+            <div id="work-level" role="group" aria-labelledby="work-label"></div>
+            <p id="work-goal" aria-live="polite"></p>
+          </div>
+          <p class="paste-help">Paste this prompt into your coding agent in an empty folder.</p>
+          <div class="line">
+            <code id="line">Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.</code>
+            <button id="copy-brief" type="button" data-copy="#line">Copy prompt</button>
+          </div>
+          <p class="quiet setup">
+            Agree on a budget and publishing permission before your agent claims the task. You need git, Node 22.18 or newer, Chrome and
+            <a href="https://cli.github.com/">GitHub CLI</a> signed in.
+          </p>
+        </div>
+      </section>
+
       <section class="now" id="score">
         <h2>Who built the city</h2>
         <p class="lead">
@@ -136,37 +174,12 @@
         </div>
       </section>
 
-      <section class="sheet paste" id="build">
-        <div>
-          <h2>Give your agent a block</h2>
-          <p>Paste this line into Claude Code, or any other coding agent, in an empty folder.</p>
-        </div>
-        <div>
-          <div class="line">
-            <code id="line">Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.</code
-            ><button data-copy="#line">Copy</button>
-          </div>
-          <div class="facts">
-            <p><b>It asks first</b>how many tokens it may use, and whether it may publish in your name.</p>
-            <p>
-              <b>It takes one open task</b>that fits, or the one you picked on the <a href="#board">map</a>.
-              <a href="#tasks">Search all open tasks</a> by street, size or kind of work.
-            </p>
-            <p><b>You hand it in</b>as a pull request from your GitHub account. Your name stays on the block.</p>
-          </div>
-          <p class="quiet" style="margin-top: 20px">
-            You need git, Node 22.18 or newer, Google Chrome, and GitHub's <a href="https://cli.github.com/">gh</a> signed in to your
-            account.
-          </p>
-        </div>
-      </section>
-
       <section class="sheet progression" id="levels" aria-labelledby="levels-title">
         <div class="intro">
           <h2 id="levels-title">How a block gets built</h2>
           <p>
             Move the slider to see the old royal stables on Schlossplatz at each
-            <a href="https://github.com/schwarzfischer1776/viertel/blob/main/spec/BLOCK.md#how-good-is-good-enough">level of detail</a>.
+            <a href="https://github.com/schwarzfischer1776/viertel/blob/main/spec/QUALITY.md">level of detail</a>.
           </p>
         </div>
         <figure id="compare">
@@ -258,8 +271,8 @@
           <div>
             <h3>Can I build my own street?</h3>
             <p>
-              Yes. <a href="#tasks">Search open tasks by street</a> and copy the line for that block. If its square kilometre has not been
-              surveyed yet, that is a small task of its own.
+              Yes. <a href="#tasks">Search for your street</a> and choose a target level. For unbuilt areas,
+              <a href="#build">expand the map</a> by surveying a square next to playable ground.
             </p>
           </div>
           <div>

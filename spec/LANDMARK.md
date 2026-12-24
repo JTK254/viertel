@@ -8,6 +8,8 @@ Two examples to learn from, in the same folder: the bandstand of the palace gard
 
 **Outline first.** Compare roofs, gables and the number of storeys with a photo against the sky before you carve anything, and follow [REALISM.md](REALISM.md) all the way. The Schloss had every window and the wrong gables.
 
+Apply the [quality matrix](QUALITY.md) to the landmark and its approaches. Update the Detail check for the parent block at its actual grade.
+
 ## The file
 
 `world/<land>/<city>/<block>/landmarks/<name>.ts`, and in the block's recipe `"landmarks": [{ "src": "<name>", "replaces": ["<survey id>", …] }]`.

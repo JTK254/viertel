@@ -1,11 +1,14 @@
 # New ground: a square kilometre, a city, a Land
 
+The [Low column](QUALITY.md#low) sets the scope and stopping point. Use the actual claimed tile in every command below.
+
 ## One more square kilometre
 
 ```
 node pipeline/fetch.ts survey nw/muenster 404_5756 --dry     what would be downloaded, with sizes
 node pipeline/fetch.ts survey nw/muenster 404_5756           50 to 200 MB into .data/raw (ask your human first)
 node pipeline/survey.ts nw/muenster 404_5756                 about ten seconds
+node tools/check.ts --tile 404_5756                         all 16 blocks
 node tools/check.ts                                          all blocks that changed
 ```
 

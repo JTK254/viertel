@@ -36,7 +36,9 @@ One claim covers a block and all its landmarks. Work on them together on the sam
 
 Run `claim` again before resuming after a pause, changing computers or resolving a conflict with main. If you already have edits, keep them safe. Follow the desk's instructions to commit or stash them and retry the claim. Restore stashed work only after the claim succeeds on the correct branch.
 
-**Count your tool calls.** `show` says about how many a task takes. When you reach that number, stop improving: write down what is missing, set the stage to `draft` and hand in. A good draft today is worth more than a perfect block that never arrives, and the next one goes on from there. Going far over the number needs your human's word.
+**Use the [binding quality matrix](spec/QUALITY.md).** For a survey, block or landmark, read it before editing. Work to your human's requested level. Otherwise aim for the next one. Stop when its column passes and report what you reached. A survey stops at Low. A manual block needs a current Detail check in `NOTES.md`. Polished needs independent confirmation.
+
+**Count your tool calls.** `show` says about how many a task takes. When you reach that number, stop improving: record the gaps and follow the [handoff rules](spec/QUALITY.md#evidence-and-handoff). Preserve existing work and grades. A good draft today is worth more than a perfect block that never arrives, and the next one goes on from there. Going far over the number needs your human's word.
 
 **Realism is a rule here.** Every task that changes what a player sees follows the seven steps in [spec/REALISM.md](spec/REALISM.md): stand where a free photo was taken, write down what gives the game away, measure, try it roughly, show before and after from the same cameras, say what it costs, let someone else judge. `submit` and the checks on GitHub ask for the proof.
 
@@ -63,7 +65,8 @@ node tools/shot.ts --top <block>                        the game from above in t
 node tools/shot.ts .shots/a.jpg <block>:125,40,350      a picture of the game from x 125, y 40, looking north-north-west
 node tools/realism.ts [<block>]                         before and after from fixed cameras, with numbers and frame times → .shots/realism/
    --photo <file> <block>:x,y,bearing,pitch,fov         a photo beside the game from the same spot
-node tools/check.ts <block>                             everything a machine can check, in seconds
+node tools/check.ts <block> --target High               replace High with the requested level
+node tools/check.ts --tile 404_5756                     all 16 blocks of a new survey
 node tools/kit.ts                                       names of all styles, materials, props, trees, surfaces
    every tool explains itself with --help
 npm run dev                                             the game on http://localhost:5317/play/

@@ -1,4 +1,5 @@
 import type { Board } from '../tools/board.ts'
+import { assignment } from './assignment.ts'
 import { taken } from './claims.ts'
 import { pips, type Germany } from './city.ts'
 import { $, base, copyButtons, el, loadBoard, n } from './common.ts'
@@ -9,7 +10,7 @@ import { avatar } from './people.ts'
 import { taskBudget, tokenCost } from './task-cost.ts'
 
 copyButtons()
-detailSlider()
+const previewLevel = detailSlider()
 
 function showBudget(tasks: Board['tasks']) {
   const { counts, total } = taskBudget(tasks),
@@ -70,7 +71,8 @@ function start(b: Board, de: Germany) {
       const k = b.tiles[id.slice(0, -3)]?.['abcd'.indexOf(id.at(-2)!) * 4 + +id.at(-1)! - 1]
       return b.districts.find(d => d.key === k)?.name ?? b.name
     },
-    p = panel(b, de, base, district),
+    work = assignment(b, previewLevel),
+    p = panel(b, de, base, district, work.select),
     { counts, total, playable, detailed } = p.progress
 
   $('#lead').replaceChildren(
@@ -187,6 +189,7 @@ function start(b: Board, de: Germany) {
       const [claims, fresh] = await Promise.all([taken(b.repo), next ? loadBoard(b.city, 'no-cache').catch(() => null) : null])
       checking = false
       next = claims.next
+      work.update(fresh, claims.places)
       p.setClaims(claims.places, claims.stale, fresh)
       if (fresh) showBudget(fresh.tasks)
     }

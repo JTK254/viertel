@@ -1,6 +1,8 @@
 // Everything a machine can check before a person looks at a change.
 //   node tools/check.ts                      blocks changed since origin/main (all of them when shared code changed)
 //   node tools/check.ts 404_5757_c4 …        these blocks
+//   node tools/check.ts 405_5757_a4 --target High   verify the requested detail and its evidence
+//   node tools/check.ts --tile 404_5756       check all 16 blocks of a survey
 //   node tools/check.ts --all                every block
 //   node tools/check.ts --pr                 for CI: also says what kind of change this is and which files are out of place
 import { execFileSync, spawn } from 'node:child_process'
@@ -12,12 +14,15 @@ import { uncompared } from '../kit/compared.ts'
 import { broken, insideOut } from '../kit/lint.ts'
 import type { Packed } from '../kit/mesh.ts'
 import { validate } from '../kit/validate.ts'
+import { ALL, LEVELS } from '../site/levels.ts'
+import { levelOf } from './board.ts'
+import { evidenceProblems, tileBlocks } from './quality.ts'
 import { inspect, partsOf, slugOf } from './landmark.ts'
 import { openIssues, projectRemote } from './github.ts'
 import { checkPullClaim, editedBlocks } from './ownership.ts'
 import { vet } from './vet.ts'
 import { POSTCARD, upToDate } from './postcard.ts'
-import { BLOCK_ID, blockDirs, cities, help, recipeOf, ROOT, surveyOf } from './world.ts'
+import { BLOCK_ID, blockDirs, cities, earlierOf, help, recipeOf, ROOT, surveyOf } from './world.ts'
 
 type Result = {
   block: string
@@ -153,9 +158,20 @@ function edited(from: string | undefined) {
     return new Set<string>() // no history here, for example in a downloaded copy
   }
 }
+const requested = args.includes('--target') ? args[args.indexOf('--target') + 1] : undefined,
+  target = ALL.find(l => LEVELS[l].name.toLowerCase() === requested?.toLowerCase()),
+  tile = args.includes('--tile') ? args[args.indexOf('--tile') + 1] : undefined
+if (args.includes('--target') && (!target || args.length !== 3 || !BLOCK_ID.test(args[0]))) {
+  console.error('Use node tools/check.ts <block> --target Low|Medium|High|Ultra|Polished')
+  process.exit(1)
+}
+if (args.includes('--tile') && (args.length !== 2 || !/^\d+_\d+$/.test(tile ?? ''))) {
+  console.error('Use node tools/check.ts --tile 404_5756')
+  process.exit(1)
+}
 const every = () => cities().flatMap(c => blockDirs(c.path))
 let from: string | undefined,
-  blocks = args.filter(a => BLOCK_ID.test(a)),
+  blocks = tile ? tileBlocks(tile) : args.filter(a => BLOCK_ID.test(a)),
   failed = false
 if (args.includes('--all')) blocks = every()
 else if (!blocks.length) {
@@ -180,6 +196,14 @@ else if (!blocks.length) {
               ? 'kit: every block is checked'
               : 'engine, docs or tools'
     console.log(`Kind of change: ${kind}`)
+    for (const prefix of new Set(survey.map(f => f.replace(/_[a-d][1-4]\/survey\.json$/, '')))) {
+      if (!/^world\/[a-z]+\/[a-z-]+\/\d+_\d+$/.test(prefix)) continue
+      const missing = tileBlocks(prefix).filter(id => !fs.existsSync(`${ROOT}/${id}/survey.json`))
+      if (missing.length) {
+        console.error(`Incomplete survey. Missing ${missing.length} of 16 blocks in ${prefix} (spec/QUALITY.md#low).`)
+        failed = true
+      }
+    }
     // Merging closes the claim, so only check it on the pull request. A new city's first block
     // has no task yet. Generated surveys and changes outside block folders need no block claim.
     if (process.env.GITHUB_EVENT_NAME === 'pull_request' && editedBlocks(changed).length) {
@@ -240,7 +264,24 @@ await Promise.all(
 )
 results.sort((a, b) => a.block.localeCompare(b.block))
 const lacking = results.filter(r => r.lacks),
-  own = lacking.length ? edited(from) : new Set<string>()
+  own = edited(from)
+for (const result of results) {
+  if ((!target && !own.has(result.block)) || result.problems.length) continue
+  const city = find(result.block)!.path,
+    recipe = recipeOf(city, result.block),
+    open = recipe?.problems ?? earlierOf(city)[result.block]?.problems ?? [],
+    level = levelOf(recipe, open.length)
+  result.note += ` ${LEVELS[level].name} detail.`
+  if (target && level < target)
+    result.problems.push(`Requested ${LEVELS[target].name}, reached ${LEVELS[level].name}. See spec/QUALITY.md.`)
+  if (own.has(result.block) && level === 5 && !recipe?.problems)
+    result.problems.push('For Polished, record an explicit empty "problems" list after verifying all fixes (spec/QUALITY.md).')
+  if (level > 1) {
+    const notes = fs.readFileSync(`${ROOT}/world/${city}/${result.block}/NOTES.md`, 'utf8')
+    if (own.has(result.block) || /^## Detail check/m.test(notes)) result.problems.push(...evidenceProblems(notes, level))
+    else result.hints.unshift('Existing block predates the detail check. Add it on the next edit (spec/QUALITY.md).')
+  }
+}
 for (const r of lacking)
   if (own.has(r.block))
     r.problems.push(

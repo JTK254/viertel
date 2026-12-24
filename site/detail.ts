@@ -84,4 +84,5 @@ export function detailSlider() {
     { rootMargin: '400px' },
   )
   preload.observe(slider)
+  return select
 }

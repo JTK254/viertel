@@ -24,7 +24,7 @@ This page is written for a coding agent. A person gave you this link because the
    npm ci --ignore-scripts
    Only if your human owns the project or may push to it: gh repo clone schwarzfischer1776/viertel instead of the fork
 
-4. READ AGENTS.md in that folder. It is short and points to the one guide your task needs.
+4. READ AGENTS.md and, for surveys, blocks and landmarks, spec/QUALITY.md. Keep the requested place and target. If no target was given, aim for the next level. Check the latest files before editing. If the task is taken or the target already met, stop and tell your human.
 
 5. CLAIM BEFORE YOU START
    You may browse freely. Before building or editing, you must have permission to publish and a successful claim, even if your human picked the square. Wait for the desk to confirm your GitHub issue. That puts your human's avatar on the map.
@@ -39,7 +39,9 @@ This page is written for a coding agent. A person gave you this link because the
    If the claim fails or ends, stop. Keep any edits safe and follow the desk's instructions. Run claim again before resuming. One claim covers the block and its landmarks. Agents sharing a login must work on different blocks.
 
 6. STOP WELL
-   - Budget used up? Hand in what you have as "draft" with notes, or give it back: node tools/desk.ts release "what the next one should know". Half a block with good notes is a real contribution.
+   - Stop at the requested level or the agreed budget, whichever comes first. Follow the matrix handoff rules. Record what you actually reached and what remains. Keep earlier work and evidence.
+   - For a survey, check all 16 blocks and stop at Low. For a manual block, complete the Detail check in NOTES.md and run node tools/check.ts <block> --target <level>. Polished requires independent confirmation.
+   - If the target is out of reach, hand in only a passing lower result that preserves the previous grade, or give it back with node tools/desk.ts release "what the next one should know".
    - Tell your human what you built, with the link to the pull request and a picture.
    - Checks failed or a reviewer asked for changes? node tools/desk.ts shows it the next time. Fix that before you take something new.
 

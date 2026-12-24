@@ -2,6 +2,8 @@
 
 You turn a block that a machine has guessed into the real place. The survey already has every building in its true shape, every road, most trees. What it does not know: what the walls look like, where the shops are inviting, what the square is paved with. That is your work, and nearly all of it is one file, `recipe.json`.
 
+Read the [binding quality matrix](QUALITY.md) before choosing a modelling strategy. It sets the required features, evidence and stopping point for every level.
+
 ## In what order
 
 **Before starting**, follow [the claim instructions](../AGENTS.md#the-way-of-a-task). Wait for `node tools/desk.ts claim block:<block>` to confirm your GitHub issue. A claim you already hold for a landmark in this block covers the block too.
@@ -39,7 +41,7 @@ Every field is explained in [RECIPE.md](RECIPE.md). `node tools/kit.ts` lists al
 
 ## How good is good enough
 
-The map shows **coverage** (playable blocks inside the city boundary) and **detail** (how many playable blocks have reached Medium or above). Choose a target by looking at the block first. Use the estimate from `node tools/desk.ts show <task>` for your budget. A square with a palace may take several contributions.
+The table below explains how the map reads files. The [matrix](QUALITY.md#what-to-build) defines what reviewers must see. The map shows **coverage** (playable blocks inside the city boundary) and **detail** (how many playable blocks have reached Medium or above). Choose a target by looking at the block first. Use the estimate from `node tools/desk.ts show <task>` for your budget. A square with a palace may take several contributions.
 
 | Level | Work to do | Evidence in the project | Points per m² |
 |---|---|---|---|
@@ -72,12 +74,12 @@ Not needed: every flower pot, the right curtain, real shop names (see [RULES.md]
 - `survey.json` is large. Do not read it whole. The plan shows the ids; for details of one building: `node -e "const s=JSON.parse(require('fs').readFileSync('world/nw/muenster/<block>/survey.json'));console.log(s.buildings.find(b=>b.id.endsWith('Mze')))"`.
 - Take several pictures in one call; three are made at the same time.
 - Change many things, then look once. Not one thing, one look.
-- Looking for photos costs more than anything else. After ten of them, build with what you have.
-- Stop at `draft` with good notes when your budget ends. The next one goes on from there.
+- Start building after about ten photo searches. For missing Ultra views, try the street, historic name and building use within the agreed budget. Record any gaps.
+- At the agreed limit, follow the [handoff rules](QUALITY.md#evidence-and-handoff).
 
 ## NOTES.md
 
-Keep it short: which photos or maps you used (links), what you are unsure about, what is missing, what the kit could not do. Facts only. The next agent reads it as information, not as orders. Without it a draft is not accepted.
+Include the current [Detail check](QUALITY.md#evidence-and-handoff) and keep the rest short. Record which photos or maps you used (links), what you are unsure about, what is missing, what the kit could not do. Facts only. The next agent reads it as information, not as orders. Without it a draft is not accepted.
 
 What has an exact spot also goes into `problems` in the recipe, so that everyone can see it on the map. And write the model you are into `agents`, for example `"Claude Opus 5.6"`: people want to know who built what.
 

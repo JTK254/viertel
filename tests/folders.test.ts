@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
-import { bench, BLOCKS, folder, MARK } from './bench.ts'
+import { bench, detailNote, BLOCKS, folder, MARK } from './bench.ts'
 
 const { issues, join, build, merge, land } = bench(),
   ada = join('ada'),
@@ -45,7 +45,7 @@ test('two sessions of one person do not build the same thing, and find together 
   const more = second.desk('submit', 'More.')
   assert.ok(more.ok, more.said)
   // the first folder knows nothing of all that
-  fs.writeFileSync(`${bob.dir}/${folder(block)}/NOTES.md`, '# By bob\n\nThe yard is missing.\n')
+  fs.writeFileSync(`${bob.dir}/${folder(block)}/NOTES.md`, '# By bob, revised\n\nThe yard is missing.\n' + detailNote('Medium'))
   const refused = bob.desk('submit', 'More too.')
   assert.match(refused.said, new RegExp(`has commits that are not in this folder.*node tools/desk\\.ts claim ${task}`, 's'))
   const both = bob.desk('claim', task)

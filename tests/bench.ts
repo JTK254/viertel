@@ -67,6 +67,21 @@ function city(root: string) {
   }
 }
 
+export const detailNote = (level: string) => `## Detail check
+- Level: ${level}
+- Buildings: Matched the mill roof.
+- Ground: Compared the path to the survey.
+- Green: No hedges on the plan.
+- Street: No fixed furniture on this lane.
+- Materials: Brick in sun and shade.
+- Movement: Walked from each end.
+- Views: 100,10,0 | 30,125,90 | 125,240,180 | 200,125,270
+- Cost: No change in draw calls.
+- Remaining: None.
+- Measurements: Four bays on the 20 m wall.
+- Review: A separate reviewer walked the lane.
+`
+
 export function bench() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viertel-')),
     state = `${tmp}/github.json`,
@@ -199,7 +214,8 @@ export const card = async () => (process.env.FAKE_CARD === 'none' ? undefined : 
       const d = `${p.dir}/${folder(block)}`,
         proof = stage === 'finished' ? { compared: COMPARED } : {}
       fs.writeFileSync(`${d}/recipe.json`, JSON.stringify({ title, stage, view: [125, 125, 0], ...proof, ...more }))
-      fs.writeFileSync(`${d}/NOTES.md`, `# ${title}\n`)
+      const level = stage === 'finished' ? 'Ultra' : 'compared' in more ? 'High' : 'Medium'
+      fs.writeFileSync(`${d}/NOTES.md`, `# ${title}\n\n${detailNote(level)}`)
     },
     /** Models the tower in the first block. With a slip it still runs, but the type check complains. */
     tower(p: Person, slip = false) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
 import { SLUG } from '../tools/github.ts'
-import { bench, BLOCKS, ENGINE, folder, KIT, sh } from './bench.ts'
+import { bench, detailNote, BLOCKS, ENGINE, folder, KIT, sh } from './bench.ts'
 
 const { issues, join, change, robot, build } = bench(),
   ada = join('ada'),
@@ -34,6 +34,11 @@ test('a task goes from the claim to the pull request', () => {
   fs.writeFileSync(`${ada.dir}/${folder(block)}/NOTES.md`, '<<<<<<< HEAD\n# A test\n=======\n# A house\n>>>>>>> other\n')
   assert.match(ada.desk('submit', 'both').said, /NOTES\.md holds two versions/)
   fs.writeFileSync(`${ada.dir}/${folder(block)}/NOTES.md`, '# A test\n\nThe yard is missing.\n')
+  assert.match(ada.desk('submit', 'incomplete evidence').said, /needs one "## Detail check"/)
+  fs.appendFileSync(`${ada.dir}/${folder(block)}/NOTES.md`, detailNote('Medium'))
+  assert.match(ada.check(block, '--target', 'High').said, /Requested High, reached Medium/)
+  assert.ok(ada.check(block, '--target', 'Medium').ok)
+  assert.match(ada.desk('show', block).said, /Detail now +Medium[\s\S]*Default goal +High[\s\S]*--target High/)
   const done = ada.desk('submit', 'Roofs and walls. The yard is missing.')
   assert.ok(done.ok, done.said)
   assert.doesNotMatch(done.said, /Taking the postcard/) // what the desk itself has tidied up is no reason for a new one

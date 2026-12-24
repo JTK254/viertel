@@ -33,7 +33,9 @@ import {
 import { branchOf, describe, KINDS, openTasks, reports, TOKENS, type Task } from './tasks.ts'
 import { current, pulls, taskOn, valid, checkScope, editedBlocks } from './ownership.ts'
 import { fitting, looks, markdown } from './proof.ts'
-import { BLOCK_ID, cities, recipeOf, ROOT } from './world.ts'
+import { goalOf, LEVELS } from '../site/levels.ts'
+import { levelOf } from './board.ts'
+import { BLOCK_ID, cities, earlierOf, recipeOf, ROOT } from './world.ts'
 
 const args = process.argv.slice(2),
   opt = (k: string) => {
@@ -190,12 +192,14 @@ const SHARED = [
 ]
 const DONE: Record<string, string[]> = {
   block: [
+    'Follow the requested column in spec/QUALITY.md. Stop at that level or the agreed budget. Complete the Detail check in NOTES.md.',
     'Every larger building has the right style, wall and roof colour and number of storeys, compared with a photo or the aerial picture.',
     'Ground, hedges, walls, trees, street furniture and parked cars are plausible; nothing floats, sticks into something else or blocks a door or a road.',
     'You looked at your own pictures from at least four street-level views.',
     'node tools/check.ts <block> passes, postcard.webp shows the block from its best side.',
     'For Medium or High, use "draft" with open points in NOTES.md. High includes a ground-level photo comparison in "compared" (spec/BLOCK.md).',
-    'For Ultra, use "finished" with at least two views put beside free photos and written into "compared" (spec/REALISM.md).',
+    'For Ultra, follow the Schloss method in spec/QUALITY.md. Use "finished" and record at least two matched cameras in "compared".',
+    'For Polished, clear every recorded problem and obtain independent confirmation on the final revision.',
   ],
   landmark: [
     'People from here recognise it at a glance: outline, proportions, materials, the details everyone knows.',
@@ -254,18 +258,28 @@ async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Is
   node tools/shot.ts .shots/a.jpg ${t.block}:125,40,350    … and from x 125 y 40, looking north-north-west
   node tools/realism.ts --photo <file> ${t.block}:125,40,350    … and beside a photo that was taken there`)
   }
+  if (t.kind === 'block' && t.block && t.city) {
+    const recipe = recipeOf(t.city, t.block),
+      problems = recipe?.problems ?? earlierOf(t.city)[t.block]?.problems ?? [],
+      current = levelOf(recipe, problems.length),
+      next = LEVELS[goalOf(current)]
+    say(`Detail now    ${LEVELS[current].name} · ${problems.length} recorded problems`)
+    if (current < 5) say(`Default goal  ${next.name} · ${next.next}`)
+    for (const [x, y, kind, text] of problems) say(`  ${kind} at ${x},${y} (observation only)    ${text}`)
+    say(`  node tools/check.ts ${t.block} --target ${next.name}    use the agreed level if different`)
+  }
   if (t.kind === 'landmark')
     say(`  Your file: world/${t.city}/${t.key.split(':')[1].replace('/', '/landmarks/')}.ts, named in the block's recipe under "landmarks"`)
   if (t.kind === 'survey') {
     const T = t.key.split(':')[1]
     say(
-      `Do\n  node pipeline/fetch.ts survey ${t.city} ${T}      downloads 50 to 200 MB of open data into .data/ (ask your human first)\n  node pipeline/survey.ts ${t.city} ${T}`,
+      `Do\n  node pipeline/fetch.ts survey ${t.city} ${T}      downloads 50 to 200 MB of open data into .data/ (ask your human first)\n  node pipeline/survey.ts ${t.city} ${T}\n  node tools/check.ts --tile ${T}    stop at Low`,
     )
   }
   const read = {
-    block: ['spec/REALISM.md', 'spec/BLOCK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
-    landmark: ['spec/REALISM.md', 'spec/LANDMARK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
-    survey: ['spec/SURVEY.md'],
+    block: ['spec/QUALITY.md', 'spec/REALISM.md', 'spec/BLOCK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
+    landmark: ['spec/QUALITY.md', 'spec/REALISM.md', 'spec/LANDMARK.md', 'spec/RECIPE.md', 'spec/SURFACES.md'],
+    survey: ['spec/QUALITY.md', 'spec/SURVEY.md'],
     kit: ['spec/REALISM.md', 'spec/ENGINE.md'],
     engine: ['spec/REALISM.md', 'spec/ENGINE.md'],
   }[t.kind]
@@ -500,6 +514,8 @@ async function submit() {
     ].map(s => s.split(' '))
   if (!changed.length) throw new Stop('Nothing has changed yet.')
   if (authored.length) checkScope(c.key, changed)
+  if (k === 'survey' && !node('tools/check.ts', '--tile', c.key.slice(7)))
+    throw new Stop('A survey needs all 16 playable blocks. See spec/QUALITY.md#low.')
   const code = changed.filter(f => /\.(ts|css|html)$/.test(f) && fs.existsSync(`${ROOT}/${f}`))
   if (code.length) node('node_modules/prettier/bin/prettier.cjs', '--log-level', 'warn', '--write', '--', ...code)
   if (k === 'block' || k === 'landmark') {

@@ -27,7 +27,7 @@ The [map](https://schwarzfischer1776.github.io/viertel/#board) also shows Unbuil
 
 ## Point your agent at it
 
-Open Claude Code (or any other coding agent) in an empty folder and paste:
+Choose a [place and target detail](https://schwarzfischer1776.github.io/viertel/#build) and copy the prompt. The [quality matrix](spec/QUALITY.md) tells your agent what to build and when to stop. To let the agent choose, open it in an empty folder and paste:
 
 ```
 Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.

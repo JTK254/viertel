@@ -1,3 +1,4 @@
+import { brief } from './brief.ts'
 import { taskIndex } from './task-index.ts'
 import type { Board } from '../tools/board.ts'
 import { BLOCK, blockOrigin, tileOf } from '../pipeline/geo.ts'
@@ -12,7 +13,13 @@ const kinds = { block: 'Block', landmark: 'Landmark', survey: 'New ground', kit:
 const sizes = { S: 'Small', M: 'Medium', L: 'Large' }
 const locationOf = (t: Task) => t.block ?? (t.kind === 'survey' ? t.key.slice(7) : undefined)
 
-export function taskSearch(b: Board, map: ReturnType<typeof livingMap>, district: (id: string) => string, showBlock: (id: string) => void) {
+export function taskSearch(
+  b: Board,
+  map: ReturnType<typeof livingMap>,
+  district: (id: string) => string,
+  assign: (key: string) => void,
+  showBlock: (id: string) => void,
+) {
   const search = $<HTMLInputElement>('#query'),
     kind = $<HTMLSelectElement>('#task-kind'),
     size = $<HTMLSelectElement>('#task-size'),
@@ -22,8 +29,7 @@ export function taskSearch(b: Board, map: ReturnType<typeof livingMap>, district
     list = $('#list'),
     detail = $('#detail'),
     panel = $('#panel'),
-    status = $('#activity'),
-    site = `https://${b.repo.split('/')[0]}.github.io/${b.repo.split('/')[1]}/`
+    status = $('#activity')
   let claims: Map<string, Taken> | null = null,
     stale = false,
     current: Task | undefined,
@@ -108,18 +114,31 @@ export function taskSearch(b: Board, map: ReturnType<typeof livingMap>, district
         ),
       )
     detail.append(...rich(t.text))
-    if (!c || isQuiet(c.last))
+    if (!c || isQuiet(c.last)) {
+      if (level !== undefined && level < 5)
+        detail.append(
+          el('button', {
+            type: 'button',
+            className: 'choose-target',
+            textContent: level === 0 ? 'Expand the map' : 'Choose target level',
+            onclick: () => {
+              close()
+              assign(t.key)
+            },
+          }),
+        )
       detail.append(
         el(
           'div',
           { className: 'line' },
           el('code', {
             id: 'task-line',
-            textContent: `Read ${site}join.txt and follow it. Claim ${t.key} and wait for confirmation before starting.`,
+            textContent: brief(b.repo, t.key, level !== undefined && level < 5 ? goalOf(level) : undefined),
           }),
           el('button', { type: 'button', textContent: 'Copy', data: { copy: '#task-line' } }),
         ),
       )
+    }
   }
   function show(t?: Task) {
     current = t

@@ -4,6 +4,8 @@
 
 The aim: put a picture of the game beside a photo from the same spot, and the first thing you notice is not "that one is a game".
 
+Use these steps with the [quality matrix](QUALITY.md). The working views are for comparison during modelling. The number of views recorded in the recipe depends on the achieved level. For Ultra, follow the [Schloss method](QUALITY.md#the-schloss-method).
+
 ## The seven steps
 
 ### 1. Stand where a photo was taken

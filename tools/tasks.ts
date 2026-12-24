@@ -1,5 +1,5 @@
 // Works out what is open, from nothing but the files in this repository. Nobody keeps a list by hand, so nothing can go stale.
-//   block      every surveyed block whose recipe is missing or not finished, or finished and not yet put beside real photos (spec/REALISM.md)
+//   block      every surveyed block whose recipe is missing or not finished, or still awaiting photos or repairs (spec/QUALITY.md)
 //   landmark   world/<city>/landmarks.json, minus the ones that have been modelled
 //   survey     every square kilometre of a city that touches surveyed ground
 //   kit engine tasks/*.md; the pull request that finishes one deletes its file
@@ -8,7 +8,7 @@ import { uncompared } from '../kit/compared.ts'
 import { blockOrigin, BLOCK } from '../pipeline/geo.ts'
 import type { Issue } from '../site/claims.ts'
 import { tokenCost } from '../site/task-cost.ts'
-import { blockDirs, cities, districtsOf, recipeOf, ROOT, surveyOf, type City } from './world.ts'
+import { blockDirs, cities, districtsOf, earlierOf, recipeOf, ROOT, surveyOf, type City } from './world.ts'
 
 export type Kind = 'block' | 'landmark' | 'survey' | 'kit' | 'engine'
 export type Size = 'S' | 'M' | 'L'
@@ -128,23 +128,32 @@ function cityTasks(c: City, issues: Issue[]): Task[] {
   const out: Task[] = [],
     far = (e: number, n: number) => Math.round(Math.hypot(e - c.seed[0], n - c.seed[1])),
     dirs = blockDirs(c.path),
+    earlier = earlierOf(c.path),
     tiles = new Set(c.tiles)
   for (const b of dirs) {
     const r = recipeOf(c.path, b),
       stage = r?.stage ?? 'raw',
       why = uncompared(r),
       told = stage === 'finished' && !why ? issues.filter(i => reports(i, b)) : []
-    if (stage === 'finished' && !why && !told.length) continue
+    const pending = r?.problems ?? earlier[b]?.problems ?? []
+    if (stage === 'finished' && !why && !told.length && !pending.length) continue
     const d = describe(c.path, b),
       [e, n] = middle(b),
       where = r?.title ?? (d.streets.slice(0, 2).join(', ') || d.names[0] || d.places[0] || `a corner of ${district(c.path, b)}`),
-      more = again(why, told, where)
+      more =
+        again(why, told, where) ??
+        (stage === 'finished'
+          ? {
+              title: `Polish ${where}`,
+              text: ' Check the recorded problems on the map. Fix what the block can address. Leave unresolved problems visible and request independent confirmation only when all are cleared (spec/QUALITY.md).',
+            }
+          : undefined)
     out.push({
       key: `block:${b}`,
       kind: 'block',
       size: size(d.weight),
       title: more?.title ?? `${stage === 'raw' ? 'Build' : 'Finish'} ${where}`,
-      text: `${d.large.length} larger buildings, ${d.trees} trees${d.names.length ? `. Known here: ${d.names.slice(0, 6).join(', ')}` : ''}.${stage === 'draft' ? ' Read the existing recipe and NOTES.md. Follow the next detail step in spec/BLOCK.md.' : ''}${more?.text ?? ''}`,
+      text: `${d.large.length} larger buildings, ${d.trees} trees${d.names.length ? `. Known here: ${d.names.slice(0, 6).join(', ')}` : ''}.${stage === 'draft' ? ' Read the existing recipe and NOTES.md. Follow the requested detail column in spec/QUALITY.md.' : ''}${more?.text ?? ''}`,
       city: c.path,
       block: b,
       far: far(e, n),
