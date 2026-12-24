@@ -27,6 +27,28 @@ These are suggestions. [Issue #12](https://github.com/schwarzfischer1776/viertel
 - **Roof colour from open aerials** ([`kit:roof-colours`](https://schwarzfischer1776.github.io/viertel/map/#kit:roof-colours)). Sample inside each roof outline on the Geobasis NRW orthophoto. Exclude trees, solar panels, deep shadow and roof edges. Compare the median colour with neighbouring roofs. Offer a suggestion with its source and uncertainty for human review. Keep hand-tuned colours and skip poor samples.
 - **Depth across the skyline** ([`engine:skyline-depth`](https://schwarzfischer1776.github.io/viertel/map/#engine:skyline-depth)). Compare the same distant tower from the street and above the roofs. Try a gentle loss of contrast with distance. Keep the near brickwork crisp and check that the tower still separates from the sky.
 
+## Visual history
+
+Open [Visual history](https://schwarzfischer1776.github.io/viertel/reports/) and choose an update and a view. Drag across the image or use the arrow keys on the divider. The address follows your selection. **Before** and **After** show the original framing at full width. The commit link opens the code changes. The game link opens the camera on today's live site.
+
+- **Pull requests** that change the world or how it renders get a **Visual comparison** run. Download the `comparison` artifact, unzip it and open `index.html`. The images are embedded, so the file works offline. The preview compares GitHub's test merge with its first parent.
+- **Updates to main** compare the previous tip with the pushed commit. Each successful run adds its images and metadata to the [visual-history branch](https://github.com/schwarzfischer1776/viertel/tree/visual-history). The viewer loads only the selected update. Preview artifacts expire after 14 days. The branch keeps the merged comparisons. The first two reports cover older changes captured locally.
+- **Shared changes** use the four views below and a residential control on Hoyastraße. **Block edits** use the new recipe's camera on both revisions. A batch has room for ten views in total. The report lists omitted recipe blocks. New survey coverage has no matching past view and triggers the shared checks. A fixed camera can miss a change elsewhere, so also walk the affected route.
+- **Changed pixels** measure the fraction of uncompressed pixels with a difference of at least 16 in any 8-bit RGB channel. The viewer shows compressed WebP images. Render counts include shadows. Compare numbers within one pair. Small differences can arise from rendering variation. Check frame time separately.
+- **Failures** leave the last good report intact. Check [the workflow log](https://github.com/schwarzfischer1776/viertel/actions/workflows/visuals.yml) for a timeout or a scene error. Rerun the failed workflow to keep its original revision pair. A manual run on main compares its first parent. An existing archived commit is never replaced.
+
+### Run locally
+
+Use two trusted checkouts of the project. From the checkout you want to test, with its dependencies installed, run the following. Substitute the base commit for `origin/main` if needed.
+
+```sh
+git worktree add --detach ../viertel-before origin/main
+npm ci --ignore-scripts --prefix ../viertel-before
+node tools/compare.ts ../viertel-before
+```
+
+Open `.shots/comparison/index.html` after success. Both checkouts run their own game servers. The local default is Best at 1280 × 720. Add `--software` for the CI setting of Balanced at 960 × 540 with SwiftShader. Commit or stage new files so the camera selection sees them.
+
 ## Four repeatable views
 
 Open a fixed view in the published game, or capture all four locally from the [repository root](../../README.md#run-it-yourself). The commands run one at a time so each view has time to load.
@@ -56,7 +78,7 @@ Walk through the scene on Fast and Best to spot flicker and abrupt changes. For 
 1. **Survey the shape.** Compare `node tools/look.ts <block>` and `node tools/shot.ts --top <block>` on their shared grid. Check roof outlines, paths, surface boundaries and adjoining blocks. Record discrepancies in the block notes.
 2. **Describe the street.** Use [recipes](../../spec/RECIPE.md) for recurring building types and individual variations. Compare materials and window spacing against Wikimedia Commons, KartaView, Mapillary or your own photos. Cite the references in `NOTES.md` and distinguish estimates from observations.
 3. **Model the exceptions.** Use a [landmark](../../spec/LANDMARK.md) for a distinctive building the recipe cannot express. When the same problem turns up on several streets, [propose a shared task](../../tasks/README.md) with two examples.
-4. **Automate the comparison.** A useful next tool would run the fixed cameras on two revisions, pair each view side by side and flag missing shots, visual seams and performance regressions. Have someone walk the changed route and judge the result.
+4. **Automate the comparison.** Use the [visual history](#visual-history) to check seams and changes in draw calls or triangles. Have someone walk the changed route and judge the result.
 
 ## Improve this guide
 

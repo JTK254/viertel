@@ -8,6 +8,7 @@ For whoever owns the repository. It is made so that little is left to do by hand
 |---|---|
 | `check.yml` | checks every pull request. It has no secrets and may only read |
 | `claims.yml` | keeps claims in order: one person per block, three unfinished tasks per person, ends after 24 silent hours. Works with issues only |
+| `visuals.yml` | renders [matched views](visual-realism/README.md#visual-history) for visual pull requests and updates to main. Only the separate archive job on main can write to the `visual-history` branch |
 | `pages.yml` | builds and publishes the website after every merge into `main` |
 
 Which tasks are open is worked out from the files. There is no list to keep.

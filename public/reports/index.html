@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Visual history · Viertel</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color: #1e322e;
+        background: #f7f6f1;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        --green: #006552;
+        --line: #d6dbd3;
+      }
+      body {
+        margin: 0;
+      }
+      main,
+      nav {
+        max-width: 1220px;
+        margin: auto;
+        padding: 0 4vw;
+      }
+      nav,
+      header,
+      .bar,
+      .modes,
+      .meta,
+      .numbers,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      nav,
+      header,
+      footer,
+      .bar {
+        justify-content: space-between;
+      }
+      nav {
+        height: 68px;
+        border-bottom: 1px solid var(--line);
+      }
+      nav strong {
+        font-size: 23px;
+        letter-spacing: -0.06em;
+      }
+      nav a {
+        font-size: 14px;
+      }
+      a {
+        color: var(--green);
+        text-underline-offset: 3px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font:
+          normal clamp(38px, 5vw, 62px)/1.1 Georgia,
+          serif;
+        letter-spacing: -0.04em;
+      }
+      header {
+        margin: 26px 0 16px;
+      }
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        background: transparent;
+        border: 0;
+      }
+      select {
+        max-width: 100%;
+        border: 1px solid #b1bdb7;
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 14px;
+        background: #fff;
+      }
+      label {
+        min-width: 0;
+        max-width: 100%;
+      }
+      header label {
+        width: min(535px, 100%);
+      }
+      small {
+        display: block;
+        color: #546861;
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .meta,
+      footer {
+        font-size: 14px;
+        color: #51645f;
+      }
+      .meta {
+        margin-bottom: 20px;
+        gap: 7px 14px;
+      }
+      .bar {
+        margin: 12px 0;
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: -0.03em;
+      }
+      .modes {
+        gap: 2px;
+        background: #e6e9e3;
+        padding: 3px;
+        border-radius: 9px;
+      }
+      .modes button {
+        padding: 6px 12px;
+        border-radius: 7px;
+        font-size: 14px;
+      }
+      button[aria-pressed='true'] {
+        background: var(--green);
+        color: white;
+      }
+      figure {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 1fr;
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #152924;
+        isolation: isolate;
+      }
+      figure div {
+        position: relative;
+        grid-area: 1/1;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/9;
+        object-fit: contain;
+      }
+      figure span {
+        position: absolute;
+        top: 12px;
+        padding: 4px 10px;
+        background: #11201edf;
+        color: white;
+        border-radius: 5px;
+        font-size: 12px;
+      }
+      #old span {
+        left: 12px;
+      }
+      #new span {
+        right: 12px;
+      }
+      .split #old {
+        clip-path: inset(0 calc(100% - var(--x)) 0 0);
+        z-index: 1;
+      }
+      .split #new {
+        clip-path: inset(0 0 0 var(--x));
+      }
+      .pair {
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+      }
+      .pair div {
+        grid-area: auto;
+      }
+      figure:not(.split) input,
+      figure:not(.split) b,
+      .before #new,
+      .after #old {
+        display: none;
+      }
+      input {
+        cursor: ew-resize;
+        opacity: 0;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        z-index: 4;
+        touch-action: pan-y;
+      }
+      figure b {
+        position: absolute;
+        pointer-events: none;
+        left: var(--x);
+        height: 100%;
+        width: 2px;
+        background: white;
+        transform: translateX(-50%);
+        z-index: 2;
+        box-shadow: 0 0 4px #0006;
+      }
+      figure b:after {
+        content: '↔';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 38px;
+        line-height: 38px;
+        text-align: center;
+        border-radius: 50%;
+        background: white;
+        font-size: 21px;
+        box-shadow: 0 2px 6px #0003;
+      }
+      figure:focus-within {
+        outline: 3px solid var(--green);
+        outline-offset: 3px;
+      }
+      .numbers {
+        margin: 12px 0 18px;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        gap: 6px 22px;
+      }
+      .numbers strong {
+        color: var(--green);
+      }
+      #scenes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(150px, 45%), 1fr));
+        gap: 10px;
+      }
+      #scenes button {
+        font-size: 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        text-align: left;
+        padding: 0;
+        overflow: hidden;
+      }
+      #scenes img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+      }
+      #scenes span {
+        display: block;
+        margin: 7px 10px;
+        overflow-wrap: anywhere;
+      }
+      #scenes small {
+        letter-spacing: 0;
+        text-transform: none;
+        color: inherit;
+        margin: 0;
+        font-weight: 400;
+      }
+      footer {
+        padding: 18px 0 30px;
+        border-top: 1px solid var(--line);
+        margin-top: 22px;
+      }
+      #subject {
+        font-weight: 550;
+        margin-bottom: 4px;
+        overflow-wrap: anywhere;
+      }
+      @media (min-width: 900px) {
+        #subject {
+          display: none;
+        }
+      }
+      #status {
+        margin-top: 12px;
+      }
+      #status:empty {
+        display: none;
+      }
+      @media (max-width: 640px) {
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        .modes button {
+          padding: 6px 9px;
+        }
+        nav {
+          height: 54px;
+        }
+        .meta {
+          gap: 5px 9px;
+        }
+        header {
+          margin-top: 18px;
+        }
+        figure b:after {
+          width: 30px;
+          line-height: 30px;
+        }
+        #scenes {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav><strong>Viertel</strong><a href="https://schwarzfischer1776.github.io/viertel/play/">Walk through Münster ↗</a></nav>
+    <main>
+      <header>
+        <h1>Visual history</h1>
+        <label
+          ><small>Update</small
+          ><select id="updates" disabled aria-label="Choose a comparison"></select
+        ></label>
+      </header>
+      <p id="status" role="status">Loading the archive…</p>
+      <section id="report" hidden>
+        <p id="subject"></p>
+        <div class="meta"><a id="diff"></a><span id="settings"></span><span id="omitted"></span></div>
+        <div class="bar">
+          <h2 id="place"></h2>
+          <div class="modes" role="group" aria-label="Comparison mode">
+            <button data-mode="split" aria-pressed="true">Slide</button><button data-mode="pair">Side by side</button
+            ><button data-mode="before">Before</button><button data-mode="after">After</button>
+          </div>
+        </div>
+        <figure class="split" style="--x: 50%">
+          <div id="new"><img alt="After" /><span>After</span></div>
+          <div id="old"><img alt="Before" /><span>Before</span></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Reveal the previous view" />
+          <b aria-hidden="true"></b>
+        </figure>
+        <div class="numbers" aria-live="polite"><strong id="pixels"></strong><span id="calls"></span><span id="triangles"></span></div>
+        <div id="scenes" role="group" aria-label="Camera location"></div>
+        <footer>
+          <span>Changed pixels differ by 16 or more in any RGB channel. Shadows count towards rendering totals.</span>
+          <a id="camera">Open this view in the latest game ↗</a>
+        </footer>
+      </section>
+    </main>
+    <script type="application/json" id="embedded">
+      <!--REPORT-->
+    </script>
+    <script>
+      const $ = q => document.querySelector(q)
+      const raw = 'https://raw.githubusercontent.com/schwarzfischer1776/viertel/visual-history/'
+      const embedded = $('#embedded').textContent.trim()
+      const updates = $('#updates'),
+        statusLine = $('#status'),
+        box = $('figure'),
+        slider = $('input')
+      const valid = id => /^[0-9a-f]{40}$/.test(id)
+      const src = v => 'data:image/webp;base64,' + v.src
+      let version = 0
+      slider.oninput = () => box.style.setProperty('--x', slider.value + '%')
+      for (const button of document.querySelectorAll('[data-mode]'))
+        button.onclick = () => {
+          box.className = button.dataset.mode
+          for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b === button))
+        }
+      function show(data, id) {
+        const { before, after, scenes, skipped, quality, width, height } = data
+        if (!valid(before.sha) || !valid(after.sha) || !scenes.length) throw Error('Invalid comparison')
+        $('#subject').textContent = after.title
+        $('#diff').href = 'https://github.com/schwarzfischer1776/viertel/compare/' + before.sha + '...' + after.sha
+        $('#diff').textContent = [before, after].map(r => r.sha.slice(0, 7) + (r.dirty ? ' + local edits' : '')).join(' → ') + ' ↗'
+        $('#settings').textContent =
+          width + ' × ' + height + ' · ' + ({ medium: 'Balanced', high: 'Best', low: 'Fast' }[quality] || quality)
+        $('#omitted').textContent = skipped.length ? 'Unpaired blocks · ' + skipped.join(', ') : ''
+        const group = $('#scenes')
+        group.replaceChildren()
+        function pick(v) {
+          $('#place').textContent = v.name
+          $('#old img').src = src(v.before)
+          $('#new img').src = src(v.after)
+          $('#pixels').textContent = v.percent.toFixed(2) + '% of pixels changed'
+          const metric = (key, fmt) => (v.before[key] && v.after[key] ? [fmt(v.before[key]), fmt(v.after[key])].join(' → ') : '')
+          $('#calls').textContent = metric('calls', n => n) + ' draw calls'
+          $('#triangles').textContent = metric('triangles', n => (n / 1e6).toFixed(2) + 'M') + ' triangles'
+          $('#calls').hidden = !v.before.calls || !v.after.calls
+          $('#triangles').hidden = !v.before.triangles || !v.after.triangles
+          $('#camera').href =
+            'https://schwarzfischer1776.github.io/viertel/play/?shot=' + encodeURIComponent(v.view) + '&q=' + encodeURIComponent(quality)
+          for (const b of group.children) b.setAttribute('aria-pressed', String(b.dataset.camera === v.id))
+          if (!embedded.startsWith('{')) history.replaceState(null, '', '#' + after.sha + '/' + v.id)
+        }
+        for (const v of scenes) {
+          const button = document.createElement('button'),
+            img = new Image(),
+            label = document.createElement('span'),
+            count = document.createElement('small')
+          button.dataset.camera = v.id
+          img.src = src(v.after)
+          img.alt = ''
+          label.textContent = v.name
+          count.textContent = v.percent.toFixed(2) + '% changed'
+          label.append(count)
+          button.append(img, label)
+          button.onclick = () => pick(v)
+          group.append(button)
+        }
+        pick(scenes.find(v => v.id === id) || scenes[0])
+        $('#report').hidden = false
+        statusLine.textContent = ''
+      }
+      async function read(path) {
+        const r = await fetch(raw + path)
+        if (!r.ok) throw Error('HTTP ' + r.status)
+        return r.json()
+      }
+      function failure(e) {
+        statusLine.textContent = 'Could not load this comparison. ' + e.message + ' — reload or choose another update.'
+      }
+      async function load(id) {
+        const request = ++version
+        $('#report').hidden = true
+        statusLine.textContent = 'Loading images…'
+        try {
+          const data = await read(updates.value + '.json')
+          if (request === version) show(data, id)
+        } catch (e) {
+          if (request === version) failure(e)
+        }
+      }
+      function option(r) {
+        if (valid(r.sha)) updates.add(new Option(r.date.slice(0, 10) + ' · ' + r.sha.slice(0, 7) + ' · ' + r.title, r.sha))
+      }
+      async function init() {
+        if (embedded.startsWith('{')) {
+          const data = JSON.parse(embedded)
+          option(data.after)
+          show(data)
+          return
+        }
+        const [sha, camera] = location.hash.slice(1).split('/')
+        const entries = await read('index.json')
+        for (const entry of entries) option(entry)
+        if (!updates.length) throw Error('No reports yet.')
+        if (valid(sha) && entries.some(e => e.sha === sha)) updates.value = sha
+        updates.disabled = false
+        updates.onchange = () => load()
+        await load(camera)
+      }
+      init().catch(failure)
+    </script>
+  </body>
+</html>

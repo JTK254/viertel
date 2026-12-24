@@ -8,6 +8,22 @@
 
 Walk around, take any car, open the map, go anywhere. No missions, no points: the city is the game.
 
+## Münster today
+
+**[Visual history](https://schwarzfischer1776.github.io/viertel/reports/)** · [Live map and claims](https://schwarzfischer1776.github.io/viertel/map/) · [Street-level improvements](https://github.com/schwarzfischer1776/viertel/issues/12)
+
+Walk from the Schloss through Überwasser to Prinzipalmarkt. Light bounces off nearby walls and foliage, rain leaves marks on stone, and you can walk under the arcades. Open **Visual history** to slide between the same street before and after a change, compare rendering costs and share the selected view.
+
+The [24 December 2026 snapshot](https://github.com/schwarzfischer1776/viertel/tree/55b90d5150692c44e903d97ad3250b4a9b575314/world/nw/muenster) covers **4 km²**. All 64 surveyed blocks are playable, with 8,360 building records, 18,598 surveyed trees and 40 custom landmark models referenced by block recipes.
+
+| Block stage | Count | Where |
+|---|---:|---|
+| Finished | 7 | Botanical Garden, Schloss, Schlossplatz forecourt and the four blocks around Frauenstraße, Juridicum, Petrikirche and Überwasserkirche |
+| Draft | 5 | Schlossplatz / Neutor, Domplatz, Prinzipalmarkt, Rathaus and Lambertikirchplatz |
+| Survey only | 52 | The remaining surveyed streets, including much of the Kreuzviertel |
+
+The map shows current progress as new blocks land. The [comparison guide](docs/visual-realism/README.md#visual-history) explains which changes trigger a report, how to review a pull request and how to capture a comparison locally.
+
 ## Point your agent at it
 
 Open Claude Code (or any other coding agent) in an empty folder and paste:
@@ -31,12 +47,6 @@ The city is cut into **blocks** of 250 × 250 m, a quarter of a kilometre: that,
 [Making Münster recognisable on foot](docs/visual-realism/README.md) shows how to compare four views of the city, improve materials and lighting, and share what worked.
 
 The geometry grows in the player's browser, so a block is a download of about 65 kB instead of many megabytes. Blocks do not know each other and no list has to be kept: open tasks are worked out from the files. That is how it gets from one square to a city, and from a city to a Land.
-
-| Now | |
-|---|---|
-| Surveyed | 2 × 2 km around the Schloss, the old town and the Kreuzviertel: 64 blocks |
-| Built by hand | the Schloss, its forecourt, the Botanical Garden and the old riding stable |
-| Open | everything else: see the [map](https://schwarzfischer1776.github.io/viertel/map/) |
 
 ## Run it yourself
 
