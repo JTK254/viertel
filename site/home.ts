@@ -28,6 +28,16 @@ try {
   $('#board').hidden = true
 }
 
+// A direct link can land before the map filters and scores have taken up their space.
+const section = document.querySelector('#board:target, #score:target, #build:target')
+const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+if (section && navigation?.type === 'navigate') {
+  await document.fonts.ready
+  requestAnimationFrame(() => {
+    if (section.matches(':target')) section.scrollIntoView({ behavior: 'instant' })
+  })
+}
+
 function start(b: Board, de: Germany) {
   const blocks = Object.values(b.blocks),
     of = (l: Level) => blocks.filter(k => k.level === l).length,

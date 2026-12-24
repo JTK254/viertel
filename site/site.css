@@ -3,6 +3,7 @@
 @import '@fontsource/archivo/latin-800.css';
 :root {
   color-scheme: light;
+  scroll-padding-top: 66px;
   --ink: #1d1f20;
   --red: #c4604a;
   --red-deep: #9c3f2b;
@@ -67,6 +68,10 @@ p {
 }
 
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -98,6 +103,7 @@ p {
   font-size: 16px;
 }
 .top nav a {
+  white-space: nowrap;
   color: var(--ink);
   text-decoration: none;
   padding: 6px 0;
@@ -444,20 +450,25 @@ th:last-child {
     font-size: 15px;
   }
 }
-@media (max-width: 440px) {
+@media (max-width: 520px) {
+  :root {
+    scroll-padding-top: 90px;
+  }
   .top {
-    padding-inline: 16px;
-    gap: 10px 14px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 12px 10px;
   }
   .top nav {
-    gap: 4px 14px;
+    width: 100%;
+    justify-content: space-evenly;
+    gap: 4px 8px;
+    font-size: clamp(14px, 4vw, 16px);
   }
   .brand img {
     width: 24px;
     height: 24px;
   }
-}
-@media (max-width: 520px) {
   .line {
     flex-direction: column;
   }
@@ -1116,9 +1127,6 @@ a.item:hover {
   }
 }
 @media (max-width: 700px) {
-  .top .roomy-only {
-    display: none;
-  }
   .ladder {
     grid-template-columns: 1fr;
   }
@@ -1185,7 +1193,6 @@ body.map {
 }
 .map .top {
   grid-column: 1 / -1;
-  padding: 11px 20px;
 }
 .map main {
   position: relative;

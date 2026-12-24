@@ -564,11 +564,12 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     if (home) cam = { e: o.e, n: o.n, w: o.w }
     draw()
   }).observe(map)
+  // With reduced motion, lay out the final panel before the browser jumps to a section below it.
+  if (calm.matches) cam = { e: stops[0].e, n: stops[0].n, w: stops[0].w }
   sync(true)
   void document.fonts?.ready.then(draw)
   void drawModel($<HTMLCanvasElement>('canvas', world), b, base).catch(e => console.error(e))
-  if (calm.matches) fly(0)
-  else {
+  if (!calm.matches) {
     // Begins with all of Germany and flies down to the first streets, once the map can be seen: so the aim needs no words.
     const io = new IntersectionObserver(
       l => {
