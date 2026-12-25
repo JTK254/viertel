@@ -455,7 +455,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   }
 
   // ---- who is building: GitHub pictures on their blocks, one label for all of them from afar
-  let faces: { box: HTMLElement; e: number; n: number }[] = [],
+  let faces: { box: HTMLElement; e: number; n: number; survey: boolean }[] = [],
     pill: HTMLElement | null = null
   function setClaims(l: Taken[], old: boolean) {
     claims = l
@@ -478,7 +478,8 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
           avatar(c.user),
         )
       box.setAttribute('aria-label', text)
-      return [{ box, e: e + (id ? 212 : BLOCK), n: m + (id ? 42 : BLOCK) }]
+      const half = id ? BLOCK / 2 : BLOCK
+      return [{ box, e: e + half, n: m + half, survey: !!tile }]
     })
     const busy = claims.filter(live)
     pill = busy.length
@@ -494,19 +495,31 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   }
   function people() {
     const close = cam.w < 9000
-    for (const { box, e, n: m } of faces) {
+    const px = (BLOCK * D) / cam.w
+    for (const { box, e, n: m, survey } of faces) {
       box.hidden = !close
-      box.style.left = `${X(e)}px`
-      box.style.top = `${Y(m)}px`
+      if (!close) continue
+      // Keep each avatar and its click target inside the block, even on a phone.
+      const size = Math.min(32, px * (survey ? 2 : 0.6))
+      const offset = survey ? 0 : Math.max(0, Math.min(px * 0.34, (px - size) / 2 - 2))
+      box.style.transform = `translate(-50%, -50%) scale(${size / 32})`
+      box.style.left = `${X(e) + offset}px`
+      box.style.top = `${Y(m) + offset}px`
     }
     if (!pill) return
     pill.hidden = close
     if (close) return
+    // At city scale the entire grid is selectable. Dock the summary below the caption.
+    if (cam.w < 70000) {
+      const caption = $('#board .caption')
+      pill.style.left = 'var(--pad)'
+      pill.style.top = `${caption.offsetTop + caption.offsetHeight + 28}px`
+      return
+    }
     const [x, y, w] = [X(mid[0]), Y(mid[1]), pill.offsetWidth],
-      far = cam.w > 480000,
-      some = cam.w > 70000
-    pill.style.left = `${far ? Math.max(6, x - w - 14) : clamp(some ? x - w / 2 : X(E0 + side), 6, W - w - 6)}px`
-    pill.style.top = `${far ? y : some ? y + markerRadius() + 20 : Y(N0 + side)}px`
+      far = cam.w > 480000
+    pill.style.left = `${far ? Math.max(6, x - w - 14) : clamp(x - w / 2, 6, W - w - 6)}px`
+    pill.style.top = `${far ? y : y + markerRadius() + 20}px`
   }
 
   // ---- moving

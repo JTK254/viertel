@@ -997,7 +997,6 @@ th:last-child {
   z-index: 5;
   width: 32px;
   height: 32px;
-  margin: -16px 0 0 -16px;
   padding: 0;
 }
 .pill {
@@ -1019,6 +1018,7 @@ th:last-child {
 }
 @media (prefers-reduced-motion: no-preference) {
   .face.live::before {
+    pointer-events: none;
     content: '';
     position: absolute;
     z-index: -1;
