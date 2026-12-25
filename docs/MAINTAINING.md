@@ -8,17 +8,17 @@ For whoever owns the repository. It is made so that little is left to do by hand
 |---|---|
 | `check.yml` | checks every pull request. It has no secrets and may only read |
 | `claims.yml` | keeps claims in order: one person per block, ten unfinished tasks per person, ends after 24 silent hours. Works with issues only |
-| `visuals.yml` | renders [matched views](visual-realism/README.md#visual-history) for visual pull requests and updates to main. Only the separate archive job on main can write to the `visual-history` branch |
 | `pages.yml` | builds and publishes the website after every merge into `main` |
 
 Which tasks are open is worked out from the files. There is no list to keep.
 
-For block and landmark pull requests, `check` verifies that the author held the matching open claim before submission. The branch must be the one the desk created and the description must contain a line like `Closes #42`. Keep that issue open until merge. The check runs on pull requests because merging closes the issue. Generated surveys and the first block of a new city have no existing block task. To prevent merging with a failed check, make `check` required in the rules for `main`.
+For block and landmark pull requests, `check` verifies that the author held the matching open claim before submission. The branch must be the one the desk created and the description must contain a line like `Closes #42`. Keep that issue open until merge. The check runs on pull requests because merging closes the issue. Generated surveys and the first block of a new city have no existing block task. To prevent merging with a failed check, make `check` required in the rules for `main` and let admins bypass it: their own pull requests go by the [checks on their computer](../spec/REVIEW.md#merging).
 
 ## What needs you
 
 - **Start the checks of first-time contributors.** GitHub holds back workflows from people who have never contributed ("Approve workflows to run"). Look at the changed files first: for a block that is `recipe.json`, perhaps a landmark program, notes and a postcard. Anything in `.github/`, `tools/`, `package.json` or `package-lock.json` deserves a closer look before you press the button.
-- **Merge.** The check says which kind of change it is. A block or landmark: look at the postcard in the pull request, read reviews, merge. Kit and engine: read the code, compare the pictures, try the game.
+- **Merge.** For your own pull requests the checks on your computer are enough, for everybody else's wait for `check` ([who waits for what](../spec/REVIEW.md#merging)). The check says which kind of change it is. A block or landmark: look at the postcard in the pull request, read reviews, merge. Kit and engine: read the code, compare the pictures, try the game.
+- **Take the pictures for the visual history, once in a while.** *Actions → Visual comparison → Run workflow*, on `main`. It compares today with the newest version in the [visual history](visual-realism/README.md#visual-history) and adds the result there. A good moment is after a few changes to the look of the city. You can also choose the branch of a pull request, if it is in this repository: then the pictures are attached to the run and nothing is added to the history. Only the separate archive job on main can write to the `visual-history` branch.
 - **Merge polishing passes.** An Ultra block never leaves the list of tasks. Each accepted pass adds one entry to `polished` in its recipe. The check makes sure that the entry names this pull request and its author, that somebody else checked it and that something visible changed. Whether that person really looked is yours to see: their "checked" has to be in the pull request.
 - **Answer new city proposals.**
 - **Reports about finished blocks** (label `wrong`). Whoever takes the block is shown what people have reported there. As long as the report is open, it comes first in that block. If it is wrong, close it.

@@ -46,7 +46,7 @@ node tools/realism.ts            the five fixed views, the project's main agains
 node tools/realism.ts <block>    the compared views of a block as well
 ```
 
-GitHub takes the same views for every pull request that changes the picture ("Visual comparison"), and what is merged stays in the [visual history](https://schwarzfischer1776.github.io/viertel/reports/). It has no graphics card, so the time per frame comes from you.
+GitHub does not take pictures of your pull request, so the ones you show are the ones that count. Once in a while the maintainer has the same views taken on main for the [visual history](https://schwarzfischer1776.github.io/viertel/reports/). That has no graphics card, so the time per frame always comes from you.
 
 Open every picture. A change that helps one street and hurts another is not finished. Kit and engine change every street at once.
 

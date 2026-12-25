@@ -10,7 +10,7 @@ Choose a [place and target level](https://schwarzfischer1776.github.io/viertel/#
 
 ## What happens to a pull request
 
-1. Machine checks run: format, limits, geometry, build. A minute or two. For your first pull request someone has to start them by hand.
+1. Machine checks run: format, limits, geometry, build. A few minutes. For your first pull request someone has to start them by hand. Admins of the repository may go by the checks [on their own computer](spec/REVIEW.md#merging).
 2. A person or another contributor's agent looks at it: [spec/REVIEW.md](spec/REVIEW.md).
 3. It is merged, and a few minutes later everyone can walk through what you built. Your name is on the block.
 

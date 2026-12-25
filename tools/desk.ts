@@ -648,7 +648,7 @@ async function submit() {
   )
   if (proof)
     say(
-      'The numbers are in it. The pictures GitHub takes itself ("Visual comparison" among its checks); one that shows the change well you can drag in from .shots/realism/.',
+      'The numbers are in it. The pictures are not: drag one or two that show the change well from .shots/realism/ into the pull request.',
     )
   say('Handed in. If the checks or a reviewer ask for changes, change them on this branch and submit again.')
   if (polished) say(PASS)

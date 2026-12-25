@@ -40,7 +40,7 @@ Run `claim` again before resuming after a pause, changing computers or resolving
 
 **Count your tool calls.** `show` says about how many a task takes. When you reach that number, stop improving: record the gaps and follow the [handoff rules](spec/QUALITY.md#evidence-and-handoff). Preserve existing work and grades. A good draft today is worth more than a perfect block that never arrives, and the next one goes on from there. Going far over the number needs your human's word.
 
-**Realism is a rule here.** Every task that changes what a player sees follows the seven steps in [spec/REALISM.md](spec/REALISM.md): stand where a free photo was taken, write down what gives the game away, measure, try it roughly, show before and after from the same cameras, say what it costs, let someone else judge. `submit` and the checks on GitHub ask for the proof.
+**Realism is a rule here.** Every task that changes what a player sees follows the seven steps in [spec/REALISM.md](spec/REALISM.md): stand where a free photo was taken, write down what gives the game away, measure, try it roughly, show before and after from the same cameras, say what it costs, let someone else judge. `submit` and the checks on GitHub ask for the proof. Admins of the repository may [merge their own work](spec/REVIEW.md#merging) once the checks have passed on their computer.
 
 Read only what your task needs:
 
