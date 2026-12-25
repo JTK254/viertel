@@ -3,10 +3,13 @@
   "stage": "finished",
   "by": ["schwarzfischer1776"],
   "agents": ["GPT-6"],
+  "polished": [
+    { "date": "2026-12-25", "by": "schwarzfischer1776", "agent": "GPT-6", "pr": 101, "what": "Recessed the Amtsgericht arches, laid radial bricks and red courses, and joined the stonework around the corner." }
+  ],
   "about": "From the yellow brick arches by Schlossplatz, a glazed bridge crosses Badestraße. The street bends back along the old institute roofs to the trees by the water.",
   "view": [285.19, 206.97, 230.59, 10.63, 33.5, 2.7],
   "compared": [
-    { "view": [285.19, 206.97, 230.59, 10.63, 31.5], "photo": "https://commons.wikimedia.org/wiki/File:Muenster_Amtsgericht_04.jpg", "by": "J.-H. Janßen, CC BY-SA 4.0", "differs": "The east wall catches stronger sun, the brick relief is shallower and leafed-out crowns obscure more of the north wing than in March 2019. The plinth is continuous where access details have been omitted." },
+    { "view": [285.19, 206.97, 230.59, 10.63, 31.5], "photo": "https://commons.wikimedia.org/wiki/File:Muenster_Amtsgericht_04.jpg", "by": "J.-H. Janßen, CC BY-SA 4.0", "differs": "The east return is sunnier and the north wall darker than in March 2019. The stepped reveals, red courses and sill projections are estimates. The carved panels are plain, summer foliage covers more of the middle and the closed plinth omits access details." },
     { "view": [69.31, 204.41, 356, 1, 53], "photo": "https://commons.wikimedia.org/wiki/File:Stra%C3%9Fenschild_H%C3%BCfferstra%C3%9Fe_mit_Erkl%C3%A4rung.jpg", "by": "Christian Alexander Otto, CC BY 4.0", "differs": "Compare a square crop. The enamel is darker and small explanatory type is reduced to lines. The far kerb sits lower, with a red cycle crossing and dense summer leaves in place of the bare January branches." }
   ],
   "problems": [
@@ -14,7 +17,8 @@
     [208.9, 192.6, "green", "Foliage hides more of the buff brick wing than in the March view. These crown shapes and species are estimates."],
     [130.17, 108.7, "outline", "The institute roof is surveyed but its courtyard glazing and the small roof vents are inferred. Check with an open ground photo."],
     [219.33, 91.51, "near", "The stepped brick offices have simplified roof joints and repeated rear windows where trees obscure the lower rows."],
-    [36.1, 209.76, "ground", "The west bridge approach still has a visible change of paving tone. Joint spacing and rail feet are estimated."]
+    [36.1, 209.76, "ground", "The west bridge approach still has a visible change of paving tone. Joint spacing and rail feet are estimated."],
+    [249.1, 177.46, "light", "The shaded bays are darker than in March. Check glints along the recessed arches and the depth of the moulded brick under overcast light."]
   ],
   "landmarks": [
     { "src": "amtsgericht", "replaces": ["UUID_5153b165-0c00-4092-b4af-71b20532d1bc", "UUID_99690cc4-5110-44f3-a696-352bee7155a9", "UUID_8e2d3495-7924-42bf-be76-59bf3133b0d8", "UUID_88b31070-d1ae-46d6-9987-ea68755a4200", "UUID_3385a888-be6f-46bb-9e22-9c037aa3c109", "UUID_b44aadc6-fa31-4201-8246-5eaa8e8a5574", "UUID_cdae90f6-1c37-4a68-bcc1-44a093b8b395", "UUID_e68f31a7-2bd7-4a26-a213-0602fa5be12c"] },
