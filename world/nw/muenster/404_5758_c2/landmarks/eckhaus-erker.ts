@@ -30,7 +30,23 @@ export default landmark({
     const out = new Part(),
       m = out.m,
       n = 5,
-      win = stoneWindow({ w: 0.62, h: 1.95, sashes: 1, transom: 0.68, bars: [1, 1], frame: '#4a3a2e', fw: 0.06, deep: 0.13, room: 'home', surround: 0.1, trim: STONE, proud: 0.03 }, fine)
+      win = stoneWindow(
+        {
+          w: 0.62,
+          h: 1.95,
+          sashes: 1,
+          transom: 0.68,
+          bars: [1, 1],
+          frame: '#4a3a2e',
+          fw: 0.06,
+          deep: 0.13,
+          room: 'home',
+          surround: 0.1,
+          trim: STONE,
+          proud: 0.03,
+        },
+        fine,
+      )
     for (const u of ORIELS) {
       const bow: V2[] = Array.from({ length: n + 1 }, (_, i) => {
         const a = ((i / n - 0.5) * Math.PI * 172) / 180
@@ -39,11 +55,51 @@ export default landmark({
       for (let i = 0; i < n; i++) {
         const [a, b] = [bow[i], bow[i + 1]],
           L = Math.hypot(b[0] - a[0], b[1] - a[1])
-        wall(out, a, b, FOOT, TOP, PLASTER, i === 0 || i === n - 1 ? [] : FLOORS.map(z => ({ u: L / 2, v: z + 0.75, part: win, ring: holeOf(0.62, 1.95) })), fine)
-        m.face([[...b, TOP], [u - HALF, 0.05, TOP + 0.5], [...a, TOP]].reverse() as V3[], LEAD)
+        wall(
+          out,
+          a,
+          b,
+          FOOT,
+          TOP,
+          PLASTER,
+          i === 0 || i === n - 1 ? [] : FLOORS.map(z => ({ u: L / 2, v: z + 0.75, part: win, ring: holeOf(0.62, 1.95) })),
+          fine,
+        )
+        m.face(
+          [
+            [...a, TOP],
+            [u - HALF, 0.05, TOP + 0.5],
+            [...b, TOP],
+          ] as V3[],
+          LEAD,
+        )
       }
-      sweep(m, bow, [[-0.9, -1.15], [-0.62, -0.95], [-0.36, -0.55], [-0.1, -0.3], [0, 0]], FOOT, STONE)
-      for (const z of [FOOT, ...FLOORS.slice(1).map(z => z + 0.35), TOP - 0.3]) sweep(m, bow, [[0, 0], [0.1, 0.05], [0.13, 0.2], [0, 0.26]], z, STONE)
+      sweep(
+        m,
+        bow,
+        [
+          [-0.9, -1.15],
+          [-0.62, -0.95],
+          [-0.36, -0.55],
+          [-0.1, -0.3],
+          [0, 0],
+        ],
+        FOOT,
+        STONE,
+      )
+      for (const z of [FOOT, ...FLOORS.slice(1).map(z => z + 0.35), TOP - 0.3])
+        sweep(
+          m,
+          bow,
+          [
+            [0, 0],
+            [0.1, 0.05],
+            [0.13, 0.2],
+            [0, 0.26],
+          ],
+          z,
+          STONE,
+        )
     }
     const balcony = ironBalcony(1.75, 0.8, 0.95, fine, STONE)
     for (const u of BALCONIES) for (const z of FLOORS) out.put(balcony, [u - HALF, 0, z])

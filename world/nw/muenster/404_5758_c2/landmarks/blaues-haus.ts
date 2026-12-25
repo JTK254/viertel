@@ -48,7 +48,23 @@ export default landmark({
       m = out.m,
       f = new Face([-HALF, 0, 0], [0, -1, 0])
     const win = (w: number, h: number, more = {}) =>
-      stoneWindow({ w, h, sashes: 2, transom: 0.74, bars: [1, 1], frame: '#e2e1db', fw: 0.07, deep: 0.17, room: 'home', surround: 0.2, trim: LIGHT, ...more }, fine)
+      stoneWindow(
+        {
+          w,
+          h,
+          sashes: 2,
+          transom: 0.74,
+          bars: [1, 1],
+          frame: '#e2e1db',
+          fw: 0.07,
+          deep: 0.17,
+          room: 'home',
+          surround: 0.2,
+          trim: LIGHT,
+          ...more,
+        },
+        fine,
+      )
     const two = win(0.95, 2.1),
       three = win(1.5, 2.1, { sashes: 3 }),
       shop = win(2.15, 2.75, { sashes: 1, transom: 0.72, room: 'shop', surround: 0.12, trim: FRAME, fw: 0.09 }),
@@ -71,25 +87,46 @@ export default landmark({
       fine,
     )
     if (fine) {
-      for (const [a, b] of [[1.75, 2.45], [4.95, 5.85], [7.6, 8.75], [11.25, W]] as const) banded(m, f, a, 0.35, b, 3.75, 0.55, 0.045, DEEP)
+      for (const [a, b] of [
+        [1.75, 2.45],
+        [4.95, 5.85],
+        [7.6, 8.75],
+        [11.25, W],
+      ] as const)
+        banded(m, f, a, 0.35, b, 3.75, 0.55, 0.045, DEEP)
       for (const u of [3.7, 10]) f.block(m, u - 1.15, 3.95, u + 1.15, 4.4, 0, 0.07, LIGHT)
       // panels between the floors, with little bars like a balustrade
-      for (const [u, w] of [[1.7, 0.95], [3.45, 0.95], [10.4, 1.5]] as const) {
+      for (const [u, w] of [
+        [1.7, 0.95],
+        [3.45, 0.95],
+        [10.4, 1.5],
+      ] as const) {
         f.block(m, u - w / 2 - 0.2, 8.35, u + w / 2 + 0.2, 9.52, 0, 0.05, WHITE)
         f.block(m, u - w / 2 - 0.2, 4.95, u + w / 2 + 0.2, 5.57, 0, 0.05, WHITE)
         const n = Math.round(w / 0.16)
-        for (let i = 0; i < n; i++) f.block(m, u - w / 2 + ((i + 0.3) * w) / n, 8.75, u - w / 2 + ((i + 0.75) * w) / n, 9.35, 0.05, 0.09, LIGHT)
+        for (let i = 0; i < n; i++)
+          f.block(m, u - w / 2 + ((i + 0.3) * w) / n, 8.75, u - w / 2 + ((i + 0.75) * w) / n, 9.35, 0.05, 0.09, LIGHT)
       }
     }
     // blue strips beside the oriel and at both ends
-    for (const [a, b] of [[4.5, 5.15], [8.3, 8.95]] as const)
+    for (const [a, b] of [
+      [4.5, 5.15],
+      [8.3, 8.95],
+    ] as const)
       if (fine) banded(m, f, a, SHOP, b, EAVES, 0.62, 0.12, LIGHT)
       else f.block(m, a, SHOP, b, EAVES, 0, 0.12, LIGHT)
-    for (const [a, b] of [[0, 0.22], [W - 0.22, W]] as const) f.block(m, a, SHOP, b, EAVES, 0, 0.07, LIGHT)
+    for (const [a, b] of [
+      [0, 0.22],
+      [W - 0.22, W],
+    ] as const)
+      f.block(m, a, SHOP, b, EAVES, 0, 0.07, LIGHT)
     f.block(m, 0.22, 11.98, 4.5, 12.5, 0, 0.04, WHITE)
     f.block(m, 8.95, 11.98, W - 0.22, 12.5, 0, 0.04, WHITE)
     // doors: house door on the left, shop door in the middle
-    for (const [u, w, h, p] of [[1.05, 1.05, 3.2, WOOD], [6.73, 1.25, 3.45, FRAME]] as const) {
+    for (const [u, w, h, p] of [
+      [1.05, 1.05, 3.2, WOOD],
+      [6.73, 1.25, 3.45, FRAME],
+    ] as const) {
       f.panel(m, u - w / 2, 0.12, u + w / 2, h, 0.02, p)
       if (!fine) continue
       f.block(m, u - w / 2 - 0.2, 0, u - w / 2, h + 0.18, 0, 0.12, WHITE)
@@ -114,9 +151,36 @@ export default landmark({
         g = wall(out, bay[i], bay[i + 1], 5.0, 12.3, WHITE, [set(p, L / 2, 5.95, w, 2.1), set(p, L / 2, 9.75, w, 2.1)], fine)
       if (fine) for (const u of [0.02, L - 0.24]) g.block(m, u, 9.45, u + 0.22, 11.95, 0, 0.05, LIGHT)
     }
-    sweep(m, bay, [[-0.75, -0.75], [-0.35, -0.5], [0, -0.1], [0.12, 0]], 5.0, WHITE)
-    for (const [z, p] of [[8.35, LIGHT], [9.25, LIGHT], [5.65, LIGHT], [12.3, LIGHT]] as const)
-      sweep(m, bay, [[0, 0], [0.12, 0.05], [0.12, 0.14], [0, 0.2]], z, p)
+    sweep(
+      m,
+      bay,
+      [
+        [-0.75, -0.75],
+        [-0.35, -0.5],
+        [0, -0.1],
+        [0.12, 0],
+      ],
+      5.0,
+      WHITE,
+    )
+    for (const [z, p] of [
+      [8.35, LIGHT],
+      [9.25, LIGHT],
+      [5.65, LIGHT],
+      [12.3, LIGHT],
+    ] as const)
+      sweep(
+        m,
+        bay,
+        [
+          [0, 0],
+          [0.12, 0.05],
+          [0.12, 0.14],
+          [0, 0.2],
+        ],
+        z,
+        p,
+      )
     const crown: V3[] = [
       [5.75 - HALF, 0.02, 13.25],
       [6.05 - HALF, -0.25, 13.25],
@@ -126,9 +190,41 @@ export default landmark({
     for (let i = 0; i < 3; i++) m.face([[...bay[i], 12.5], [...bay[i + 1], 12.5], crown[i + 1], crown[i]] as V3[], LEAD)
     m.face(crown, LEAD)
     // string course over the shops and the cornice
-    sweep(m, [[-HALF, 0], [HALF, 0]], [[0, 0], [0.12, 0.06], [0.16, 0.2], [0, 0.26]], SHOP - 0.05, LIGHT)
-    for (const [a, b] of [[-HALF, 4.6 - HALF], [8.85 - HALF, HALF]] as const)
-      sweep(m, [[a, 0], [b, 0]], [[0, 0], [0.12, 0.05], [0.3, 0.22], [0.34, 0.34], [0, 0.4]], EAVES - 0.3, LIGHT)
+    sweep(
+      m,
+      [
+        [-HALF, 0],
+        [HALF, 0],
+      ],
+      [
+        [0, 0],
+        [0.12, 0.06],
+        [0.16, 0.2],
+        [0, 0.26],
+      ],
+      SHOP - 0.05,
+      LIGHT,
+    )
+    for (const [a, b] of [
+      [-HALF, 4.6 - HALF],
+      [8.85 - HALF, HALF],
+    ] as const)
+      sweep(
+        m,
+        [
+          [a, 0],
+          [b, 0],
+        ],
+        [
+          [0, 0],
+          [0.12, 0.05],
+          [0.3, 0.22],
+          [0.34, 0.34],
+          [0, 0.4],
+        ],
+        EAVES - 0.3,
+        LIGHT,
+      )
     // the curved gable; its outline from left to right
     const edge: V2[] = [
       [4.6, EAVES],
@@ -146,28 +242,86 @@ export default landmark({
       [8.83, 13.35],
       [8.85, EAVES],
     ]
-    const ring = [f.at(8.85, EAVES, 0.03), ...[...edge].reverse().slice(1, -1).map(q => f.at(q[0], q[1], 0.03)), f.at(4.6, EAVES, 0.03)]
+    const ring = [
+      f.at(8.85, EAVES, 0.03),
+      ...[...edge]
+        .reverse()
+        .slice(1, -1)
+        .map(q => f.at(q[0], q[1], 0.03)),
+      f.at(4.6, EAVES, 0.03),
+    ]
     m.face([...ring].slice(0), WHITE, fine ? [hole(f, 6.73, 13.75, 0.9, 1.4).map(q => [q[0], -0.03, q[2]] as V3)] : [])
-    m.face([...ring].reverse().map(q => [q[0], 0.3, q[2]] as V3), WHITE)
+    m.face(
+      [...ring].reverse().map(q => [q[0], 0.3, q[2]] as V3),
+      WHITE,
+    )
     for (let i = 0; i + 1 < edge.length; i++) {
       const [a, b] = [edge[i], edge[i + 1]]
       m.face([f.at(a[0], a[1], 0.03), f.at(b[0], b[1], 0.03), f.at(b[0], b[1], -0.3), f.at(a[0], a[1], -0.3)], LEAD)
     }
     out.on(f, win(0.9, 1.4, { bars: [1, 1], transom: 0.6 }), 6.73, 13.75)
-    if (fine) mould(m, f, edge, [[0.03, -0.26], [0.1, -0.26], [0.1, -0.02], [0.03, 0]], LIGHT)
+    if (fine)
+      mould(
+        m,
+        f,
+        edge,
+        [
+          [0.03, -0.26],
+          [0.1, -0.26],
+          [0.1, -0.02],
+          [0.03, 0],
+        ],
+        LIGHT,
+      )
     // mansard, broken by the gable, with three dormers
-    for (const [a, b] of [[-HALF, 4.7 - HALF], [8.75 - HALF, HALF]] as const)
-      m.face([[a, 0, EAVES + 0.1], [b, 0, EAVES + 0.1], [b, SLOPE, TOP], [a, SLOPE, TOP]] as V3[], ROOF)
-    for (const [a, turn] of [[4.7 - HALF, 1], [8.75 - HALF, -1]] as const) {
-      const cheek: V3[] = [[a, 0, EAVES], [a, SLOPE, EAVES], [a, SLOPE, TOP], [a, 0, EAVES + 0.1]]
+    for (const [a, b] of [
+      [-HALF, 4.7 - HALF],
+      [8.75 - HALF, HALF],
+    ] as const)
+      m.face(
+        [
+          [a, 0, EAVES + 0.1],
+          [b, 0, EAVES + 0.1],
+          [b, SLOPE, TOP],
+          [a, SLOPE, TOP],
+        ] as V3[],
+        ROOF,
+      )
+    for (const [a, turn] of [
+      [4.7 - HALF, 1],
+      [8.75 - HALF, -1],
+    ] as const) {
+      const cheek: V3[] = [
+        [a, 0, EAVES],
+        [a, SLOPE, EAVES],
+        [a, SLOPE, TOP],
+        [a, 0, EAVES + 0.1],
+      ]
       m.face(turn > 0 ? cheek : cheek.reverse(), ROOF)
     }
-    m.face([[5.4 - HALF, 0.3, 16], [8 - HALF, 0.3, 16], [8 - HALF, SLOPE, TOP], [5.4 - HALF, SLOPE, TOP]] as V3[], ROOF)
+    m.face(
+      [
+        [5.4 - HALF, 0.3, 16],
+        [8 - HALF, 0.3, 16],
+        [8 - HALF, SLOPE, TOP],
+        [5.4 - HALF, SLOPE, TOP],
+      ] as V3[],
+      ROOF,
+    )
     for (const u of [1.8, 3.4, 10.35]) {
       const x = u - HALF,
         g = new Face([x - 0.55, 0.28, 13.3], [0, -1, 0])
       box(m, [x, 0.28 + 0.9, 13.2], 1.1, 1.8, 1.65, 0, FRAME)
-      out.panes.add(new Face([x - 0.36, 0.26, 13.42], [0, -1, 0]), 0, 0, 0.72, 1.25, 0, { ...GLASS, sashes: 2, transom: 0.62, room: 'home' }, u / 11)
+      out.panes.add(
+        new Face([x - 0.36, 0.26, 13.42], [0, -1, 0]),
+        0,
+        0,
+        0.72,
+        1.25,
+        0,
+        { ...GLASS, sashes: 2, transom: 0.62, room: 'home' },
+        u / 11,
+      )
       // a small pediment and two falls of lead
       m.face([g.at(-0.12, 1.55, 0.12), g.at(1.22, 1.55, 0.12), g.at(0.55, 1.95, 0.12)], FRAME)
       m.face([g.at(1.22, 1.55, 0.12), g.at(1.22, 1.55, -1.9), g.at(0.55, 1.95, -1.9), g.at(0.55, 1.95, 0.12)], LEAD)
@@ -177,7 +331,10 @@ export default landmark({
     // sides, yard wall and lid
     for (let i = 0; i + 1 < YARD.length; i++) {
       const [a, b] = [YARD[i], YARD[i + 1]],
-        foot: V3[] = [[...a, 0], [...b, 0]] as V3[]
+        foot: V3[] = [
+          [...a, 0],
+          [...b, 0],
+        ] as V3[]
       if (i === 0) m.face([...foot, [...b, TOP], [a[0], SLOPE, TOP], [...a, EAVES]] as V3[], BACK)
       else if (i === YARD.length - 2) m.face([...foot, [...b, EAVES], [b[0], SLOPE, TOP], [...a, TOP]] as V3[], BACK)
       else {
@@ -193,5 +350,21 @@ export default landmark({
     return out
   },
 })
-const GLASS = { w: 1, h: 2.95, sill: 0, sashes: 1, transom: 0.75, bars: [1, 1] as [number, number], frame: '#e2e1db', fw: 0.08, deep: 0, arch: 0, room: 'shop' as const }
-const plain = (fine: boolean) => stoneWindow({ w: 1.05, h: 1.6, sashes: 2, transom: 0, bars: [1, 1], frame: '#e2e1db', fw: 0.07, deep: 0.14, room: 'home', surround: 0, trim: BACK }, fine)
+const GLASS = {
+  w: 1,
+  h: 2.95,
+  sill: 0,
+  sashes: 1,
+  transom: 0.75,
+  bars: [1, 1] as [number, number],
+  frame: '#e2e1db',
+  fw: 0.08,
+  deep: 0,
+  arch: 0,
+  room: 'shop' as const,
+}
+const plain = (fine: boolean) =>
+  stoneWindow(
+    { w: 1.05, h: 1.6, sashes: 2, transom: 0, bars: [1, 1], frame: '#e2e1db', fw: 0.07, deep: 0.14, room: 'home', surround: 0, trim: BACK },
+    fine,
+  )

@@ -24,7 +24,7 @@ const glass = (sashes: number, transom: number, arch: number) => ({
 
 export default landmark({
   title: 'Gables of Grevener Straße 9 and 11',
-  at: AT,
+  at: [AT[0], AT[1]],
   bearing: 180,
   sources: [
     'https://commons.wikimedia.org/wiki/File:Grevener_Stra%C3%9Fe_09_Wohnhaus_A_IMG_2796.jpg (RoxFuchs, CC BY-SA 4.0)',
@@ -47,11 +47,41 @@ export default landmark({
       f.block(m, u - w / 2 - t - 0.1, v - 0.14, u + w / 2 + t + 0.1, v, 0, 0.16, STONE)
     }
     const pane = (f: Face, u: number, v: number, w: number, h: number, sashes: number, transom: number, arch = 0) =>
-      out.panes.add(new Face(f.at(u - w / 2, v, 0.025), f.n), 0, 0, w, h, 0, glass(sashes, transom, arch), u / 10)
+      out.panes.add(new Face(f.at(u - w / 2, v, 0.025), f.n), 0, 0, w, h, 0, { w, h, ...glass(sashes, transom, arch) }, u / 10)
     /** Small stepped cornice, the plinth moulding, and the line that climbs in steps under the roof. */
     const lines = (f: Face, L: number, cornice: number, eaves: number, ridge: number) => {
-      mould(m, f, [[-0.04, cornice], [L + 0.04, cornice]], [[0, 0], [0.08, 0.05], [0.12, 0.18], [0.24, 0.26], [0.24, 0.34], [0, 0.4]], STONE)
-      mould(m, f, [[0, 1.78], [L, 1.78]], [[0, 0], [0.09, 0.03], [0.09, 0.13], [0, 0.2]], STONE)
+      mould(
+        m,
+        f,
+        [
+          [-0.04, cornice],
+          [L + 0.04, cornice],
+        ],
+        [
+          [0, 0],
+          [0.08, 0.05],
+          [0.12, 0.18],
+          [0.24, 0.26],
+          [0.24, 0.34],
+          [0, 0.4],
+        ],
+        STONE,
+      )
+      mould(
+        m,
+        f,
+        [
+          [0, 1.78],
+          [L, 1.78],
+        ],
+        [
+          [0, 0],
+          [0.09, 0.03],
+          [0.09, 0.13],
+          [0, 0.2],
+        ],
+        STONE,
+      )
       if (!fine) return
       const up = (u: number, less: number) => eaves + ((ridge - eaves) * u) / (L / 2) - less,
         half: V2[] = [
@@ -62,7 +92,24 @@ export default landmark({
           [3.02, up(3.02, 0.5)],
           [L / 2, ridge - 0.72],
         ]
-      mould(m, f, [...half, ...half.slice(0, -1).reverse().map(q => [L - q[0], q[1]] as V2)], [[0, -0.05], [0.05, -0.05], [0.05, 0.05], [0, 0.05]], STONE)
+      mould(
+        m,
+        f,
+        [
+          ...half,
+          ...half
+            .slice(0, -1)
+            .reverse()
+            .map(q => [L - q[0], q[1]] as V2),
+        ],
+        [
+          [0, -0.05],
+          [0.05, -0.05],
+          [0.05, 0.05],
+          [0, 0.05],
+        ],
+        STONE,
+      )
     }
     {
       // no. 11: painted brick, straight caps over the windows
@@ -86,7 +133,21 @@ export default landmark({
       // no. 9: smooth plaster, round windows above, fluted pilasters between the lower ones
       const { L, f } = front([167.12, 120.28], [168.31, 129.93])
       lines(f, L, 6.12, 7.27, 11.02)
-      mould(m, f, [[0, 2.42], [L, 2.42]], [[0, 0], [0.12, 0.04], [0.12, 0.12], [0, 0.18]], STONE)
+      mould(
+        m,
+        f,
+        [
+          [0, 2.42],
+          [L, 2.42],
+        ],
+        [
+          [0, 0],
+          [0.12, 0.04],
+          [0.12, 0.12],
+          [0, 0.18],
+        ],
+        STONE,
+      )
       for (const u of [3.89, 5.97]) {
         const w = 0.92,
           r = w / 2 + 0.07,
@@ -97,7 +158,18 @@ export default landmark({
         f.block(m, u + w / 2, v, u + w / 2 + 0.15, spring, 0, 0.07, STONE)
         f.block(m, u - w / 2 - 0.27, v - 0.14, u + w / 2 + 0.27, v, 0, 0.16, STONE)
         const n = fine ? 12 : 5
-        mould(m, f, Array.from({ length: n + 1 }, (_, i) => [u - Math.cos((i / n) * Math.PI) * r, spring + Math.sin((i / n) * Math.PI) * r] as V2), [[0, -0.07], [0.08, -0.07], [0.08, 0.1], [0, 0.1]], STONE)
+        mould(
+          m,
+          f,
+          Array.from({ length: n + 1 }, (_, i) => [u - Math.cos((i / n) * Math.PI) * r, spring + Math.sin((i / n) * Math.PI) * r] as V2),
+          [
+            [0, -0.07],
+            [0.08, -0.07],
+            [0.08, 0.1],
+            [0, 0.1],
+          ],
+          STONE,
+        )
       }
       for (const u of [2.27, 7.6]) {
         pane(f, u, 6.95, 0.55, 0.55, 1, 0)
