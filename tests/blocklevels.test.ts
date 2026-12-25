@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import type { Pass, Problem, Recipe } from '../kit/types.ts'
 import { validate } from '../kit/validate.ts'
 import {
+  buildLabel,
   contributors,
   gainOf,
   goalOf,
@@ -96,6 +97,10 @@ test('map credit follows block points and keeps every past contributor once', ()
     { name: 'cy', points: 0 },
   ])
   assert.deepEqual(contributors({ area: 1000, level: 1 }), [])
+})
+
+test('the action stays Polish after every completed pass', () => {
+  assert.deepEqual(MAP_LEVELS.map(buildLabel), ['Build', 'Upgrade', 'Upgrade', 'Upgrade', 'Polish', 'Polish'])
 })
 
 test('Polished is a count, and the next pass is always one more', () => {

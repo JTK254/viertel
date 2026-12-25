@@ -79,7 +79,7 @@ export const STEPS = [1, 2, 3, 4] as const
 /** What one accepted pass earns its author, as a share of the block's points at Ultra. The builders keep all of theirs. */
 export const POLISH = 0.1
 export const goalOf = (l: MapLevel) => Math.min(5, l + 1) as Level
-export const buildLabel = (level: MapLevel) => ['Build', 'Upgrade', 'Upgrade', 'Upgrade', 'Polish', 'Polish again'][level]
+export const buildLabel = (level: MapLevel) => ['Build', 'Upgrade', 'Upgrade', 'Upgrade', 'Polish', 'Polish'][level]
 /** "High", or "Polished ×3" after three passes. */
 export const levelName = (level: MapLevel, passes = 0) => LEVELS[level].name + (level === 5 && passes ? ` ×${passes}` : '')
 /** What comes next: "Ultra", "Polished ×1", "Polished ×4". */
