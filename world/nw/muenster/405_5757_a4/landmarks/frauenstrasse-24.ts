@@ -4,13 +4,16 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, prism, sweep, tube } from '../../../../../kit/shapes.ts'
 
-const BLUE: Paint = { mat: 'plaster', tint: '#627991' },
+const BLUE: Paint = { mat: 'plaster', tint: '#6c86a0' },
   DARK: Paint = { mat: 'paint', tint: '#242731' },
-  EDGE: Paint = { mat: 'paint', tint: '#3f5269' },
-  CERAMIC: Paint = { mat: 'brick-fine', tint: '#fff5dc', uv: 1.18 },
+  EDGE: Paint = { mat: 'paint', tint: '#455c76' },
+  CERAMIC: Paint = { mat: 'lacquer', tint: '#e8e2cb' },
+  JOINT: Paint = { mat: 'plain', tint: '#a9a48f' },
+  CARVED: Paint = { mat: 'stone', tint: '#ddd5c2' },
   CREAM: Paint = { mat: 'paint', tint: '#ede3cd' },
   BRICK: Paint = { mat: 'brick', tint: '#964632' },
-  ROOF: Paint = { mat: 'roof-tile', tint: '#484648' }
+  ROOF: Paint = { mat: 'roof-tile', tint: '#484648' },
+  TILE: Paint = { mat: 'roof-tile', tint: '#a4593c' } // away from the street the tiles are orange (aerial picture)
 const WIDTH = 12.52,
   EAVE = 12.42,
   RIDGE = 17.4
@@ -221,6 +224,28 @@ export default landmark({
       f.block(m, x - w / 2, -0.4, x + w / 2, 3.54, 0, 0.13, BLUE)
       if (fine) f.block(m, x - w / 2 - 0.04, 3.29, x + w / 2 + 0.04, 3.52, 0.13, 0.18, CREAM)
     }
+    // folding tables of wood and black boxes to sit on
+    if (fine) {
+      const table = new Part(),
+        wood: Paint = { mat: 'wood', tint: '#8a5a38' },
+        black: Paint = { mat: 'wood', tint: '#2b2725' }
+      for (let i = 0; i < 5; i++) box(table.m, [0, -0.28 + i * 0.14, 0.72], 1.15, 0.13, 0.03, 0, wood)
+      for (const y of [-0.24, 0.24])
+        for (const s of [-1, 1])
+          tube(
+            table.m,
+            [
+              [-0.36 * s, y, 0.01],
+              [0.36 * s, y, 0.72],
+            ],
+            0.014,
+            5,
+            DARK,
+          )
+      for (const y of [-0.62, 0.6]) for (const x of [-0.32, 0.32]) box(table.m, [x, y, 0], 0.5, 0.34, 0.45, 0, black)
+      box(table.hit, [0, 0, 0], 1.15, 1.3, 0.74)
+      for (const x of [7.55, 9.05, 10.55, 12]) out.put(table, [x, -1.15, 0.02])
+    }
     f.block(m, 0, 3.52, WIDTH, 4.32, 0, 0.14, { mat: 'plaster', tint: '#bbb6ab' })
     f.block(m, 0, 3.48, WIDTH, 3.56, 0, 0.21, EDGE)
     f.block(m, 0, 4.28, WIDTH, 4.47, 0, 0.23, BLUE)
@@ -282,6 +307,22 @@ export default landmark({
       [2, 9.78, 11.11].flatMap(x => [lower(x, 5.28), top(x, 9.16)]),
       fine,
     )
+    // Glazed bricks are smooth, so their joints are drawn: courses of 8.3 cm, stretchers of 26 cm.
+    if (fine)
+      for (const [a, b, z0, z1] of [
+        [0.42, 3.74, 4.62, 5.15],
+        [0.42, 1.2, 5.15, 11.42],
+        [2.8, 3.74, 5.15, 11.42],
+        [8.73, 12.1, 4.62, 5.15],
+        [8.73, 8.99, 5.15, 11.42],
+        [11.91, 12.1, 5.15, 11.42],
+      ])
+        for (let k = Math.ceil(z0 / 0.083); k * 0.083 < z1; k++) {
+          const z = k * 0.083
+          outer.panel(m, a, z, b, z + 0.009, 0.004, JOINT)
+          for (let x = Math.ceil((a - (k % 2) * 0.13) / 0.26) * 0.26 + (k % 2) * 0.13; x < b; x += 0.26)
+            outer.panel(m, x, z, x + 0.008, z + 0.083, 0.004, JOINT)
+        }
     // The glazed white brickwork ends in narrow horizontal blue bands.
     for (const z of [11.42, 11.55, 11.68, 11.81, 11.94]) {
       for (const [a, b] of [
@@ -292,23 +333,79 @@ export default landmark({
       ])
         outer.block(m, a, z, b, z + 0.105, 0, 0.026, BLUE)
     }
-    const bracket = new Part()
+    // Carved half figures in front of a shell, garlands under them, and small pointed trophies one storey lower. The shapes are
+    // simplified: a turned head, a body that narrows downwards and leaves made of lumps.
+    const figure = new Part(),
+      trophy = new Part()
     if (fine) {
-      const plane = front()
-      for (const [w, z, d] of [
-        [0.19, 0.02, 0.1],
-        [0.25, 0.1, 0.16],
-        [0.27, 0.17, 0.19],
+      const q = figure.m
+      for (let i = 0; i <= 10; i++) {
+        const a = (Math.PI * i) / 10
+        tube(
+          q,
+          [
+            [0.05 * Math.cos(a), -0.02, 1.2 + 0.05 * Math.sin(a)],
+            [0.215 * Math.cos(a), -0.05, 1.2 + 0.235 * Math.sin(a)],
+          ],
+          0.024,
+          5,
+          CARVED,
+          true,
+        )
+      }
+      lump(q, [0, -0.13, 1.2], 0.092, CARVED, 1.25, 3, 9)
+      lump(q, [0, -0.09, 0.98], 0.145, CARVED, 0.95, 5, 9)
+      lump(q, [0, -0.1, 0.8], 0.115, CARVED, 1.1, 7, 9)
+      for (const s of [-1, 1]) {
+        lump(q, [s * 0.13, -0.08, 1.0], 0.06, CARVED, 1.2, 9 + s)
+        tube(
+          q,
+          [
+            [s * 0.14, -0.09, 0.98],
+            [s * 0.17, -0.1, 0.8],
+            [s * 0.05, -0.17, 0.72],
+          ],
+          0.036,
+          6,
+          CARVED,
+          true,
+        )
+      }
+      const g = front()
+      for (let i = 0; i < 5; i++)
+        g.block(q, -0.13 + i * 0.013, 0.1 + (4 - i) * 0.13, 0.13 - i * 0.013, 0.23 + (4 - i) * 0.13, 0, 0.11 - i * 0.008, CARVED)
+      g.block(q, -0.17, 0.02, 0.17, 0.1, 0, 0.14, CARVED)
+      // mask and garland
+      lump(q, [0, -0.06, -0.3], 0.13, CARVED, 1.1, 13, 9)
+      for (const [x, z, r] of [
+        [-0.13, -0.22, 0.06],
+        [0.13, -0.22, 0.06],
+        [-0.09, -0.46, 0.065],
+        [0.09, -0.46, 0.065],
+        [0, -0.56, 0.075],
+        [0, -0.7, 0.055],
+        [0, -0.81, 0.038],
       ])
-        plane.block(bracket.m, -w, z, w, z + 0.08, 0, d, CREAM)
-      plane.block(bracket.m, -0.115, -0.58, 0.115, 0.02, 0, 0.068, CREAM)
-      for (const x of [-0.16, 0, 0.16]) plane.block(bracket.m, x - 0.025, -0.37, x + 0.025, 0.05, 0, 0.095, CREAM)
+        lump(q, [x, -0.05, z], r, CARVED, 1.1, 20 + Math.round(z * 10))
+      const w = trophy.m
+      g.block(w, -0.16, 0, 0.16, 0.1, 0, 0.12, CARVED)
+      g.block(w, -0.12, 0.1, 0.12, 0.34, 0, 0.08, CARVED)
+      g.block(w, -0.16, 0.34, 0.16, 0.42, 0, 0.13, CARVED)
+      for (const [x, z, r] of [
+        [-0.11, 0.52, 0.075],
+        [0.11, 0.52, 0.075],
+        [0, 0.55, 0.1],
+        [-0.06, 0.7, 0.065],
+        [0.06, 0.7, 0.065],
+        [0, 0.83, 0.06],
+        [0, 0.96, 0.036],
+      ])
+        lump(w, [x, -0.05, z], r, CARVED, 1.15, 40 + Math.round(z * 10))
     }
     for (const x of [0.21, 3.95, 8.52, 12.31]) {
       if (fine) {
-        for (const z of [5.52, 10.03]) out.put(bracket, [x, -0.128, z])
-        outer.block(m, x - 0.158, 10.26, x + 0.158, 11.564, 0.13, 0.177, CREAM)
-        for (const z of [10.26, 11.557]) outer.block(m, x - 0.186, z, x + 0.186, z + 0.083, 0.13, 0.205, CREAM)
+        out.put(figure, [x, -0.128, 10.3])
+        out.put(trophy, [x, -0.128, 5.3])
       }
       outer.block(m, x - 0.21, 4.43, x + 0.21, EAVE, 0, 0.13, BLUE)
       for (const z of [4.47, 11.86]) outer.block(m, x - 0.26, z, x + 0.26, z + 0.18, 0.13, 0.21, BLUE)
@@ -379,6 +476,46 @@ export default landmark({
       )
     if (fine) {
       m.face(bay.map(([x, y]): V3 => [x, y, 4.31]).reverse(), EDGE)
+      // the gilded shell that seems to carry the bay
+      const shell: Paint = { mat: 'stone', tint: '#b9a274' }
+      for (let i = 0; i <= 16; i++) {
+        const s = i / 8 - 1,
+          x = 6.25 + s * 1.9,
+          y = Math.abs(s) < 0.55 ? -0.72 : -0.72 * (1 - (Math.abs(s) - 0.55) / 0.5)
+        tube(
+          m,
+          [
+            [6.25 + s * 0.25, -0.16, 3.58],
+            [6.25 + s * 1.15, -0.2 + y * 0.45, 3.78 - 0.05 * Math.abs(s)],
+            [x, Math.min(-0.2, y), 4.24],
+          ],
+          0.07,
+          6,
+          shell,
+          true,
+        )
+        if (i % 2 === 0) lump(m, [x, Math.min(-0.22, y - 0.02), 4.2], 0.08, shell, 0.8, i + 3)
+      }
+      lump(m, [6.25, -0.3, 3.66], 0.2, shell, 0.9, 5, 9)
+      // small carved brackets at both ends of the two name boards
+      for (const x of [3.95, 8.52, 0.25, 12.2]) {
+        f.block(m, x - 0.24, 4.14, x + 0.24, 4.22, 0.14, 0.27, CARVED)
+        for (let i = 0; i < 5; i++) {
+          const a = ((i - 2) * Math.PI) / 9
+          tube(
+            m,
+            [
+              [x + 0.24 * Math.sin(a), -0.21, 4.12],
+              [x + 0.09 * Math.sin(a), -0.17, 3.72],
+            ],
+            0.04,
+            5,
+            CARVED,
+            true,
+          )
+        }
+        lump(m, [x, -0.2, 3.76], 0.075, CARVED, 1.1, 7)
+      }
       for (const x of [5.71, 6.79]) out.put(flowers, [x, -0.82, 9.07])
       for (const x of [0.13, 12.4])
         tube(
@@ -400,6 +537,18 @@ export default landmark({
     const attic = wall(out, [3.79, -0.07], [8.71, -0.07], 12.09, 15.28, BLUE, [loft(2.46, 12.59)], fine)
     out.put(ironBalcony(4.96, 0.98, 0.89, fine, BLUE), [6.25, -0.07, 12.39])
     box(m, [6.25, 1.8, 15.28], 5.14, 4.02, 0.15, 0, EDGE, true)
+    // its own low roof: a hip to the street, two slopes that run into the main one
+    {
+      const [a, b]: V3[] = [
+          [3.7, -0.19, 15.43],
+          [8.8, -0.19, 15.43],
+        ],
+        top: V3 = [6.25, 2.2, 16.6],
+        back: V3 = [6.25, 5.9, 17.0]
+      m.face([a, b, top], ROOF)
+      m.face([b, [8.8, 4.1, 15.43], back, top], TILE)
+      m.face([[3.7, 4.1, 15.43], a, top, back], TILE)
+    }
     for (const x of [3.79, 8.71]) box(m, [x, 1.97, 12.44], 0.11, 3.94, 2.84, 0, BLUE)
     if (fine) {
       const arch = Array.from({ length: 21 }, (_, i): V2 => [0.5 + i * 0.196, 14.18 + 0.68 * Math.sin((i * Math.PI) / 20)])
@@ -436,6 +585,29 @@ export default landmark({
       for (const x of [0.23, 4.69]) {
         attic.block(m, x - 0.095, 12.48, x + 0.095, 15.27, 0, 0.19, CREAM)
         out.on(attic, end, x, 12.493)
+        out.on(attic, figure, x, 13.65, 0.19)
+        // the scroll that leads down to the eaves
+        const s = x < 1 ? -1 : 1
+        tube(
+          m,
+          Array.from({ length: 30 }, (_, i): V3 => {
+            const a = i * 0.36,
+              r = 0.42 * (1 - i / 34)
+            return attic.at(x + s * (0.38 + r * Math.cos(a) * 0.9), 12.95 + r * Math.sin(a), 0.1)
+          }),
+          0.075,
+          7,
+          CARVED,
+          true,
+        )
+        tube(
+          m,
+          [attic.at(x + s * 0.72, 13.02, 0.1), attic.at(x + s * 0.42, 13.6, 0.1), attic.at(x + s * 0.14, 14.3, 0.1)],
+          0.085,
+          7,
+          CARVED,
+          true,
+        )
       }
       const border: V2[] = [
         [0.448, 14.18],
@@ -457,6 +629,14 @@ export default landmark({
         ],
         CREAM,
       )
+      // shell and leaves over the arch
+      for (let i = 0; i <= 8; i++) {
+        const a = Math.PI * (0.1 + 0.1 * i)
+        tube(m, [attic.at(2.46, 14.82, 0.1), attic.at(2.46 + 0.3 * Math.cos(a), 14.84 + 0.36 * Math.sin(a), 0.14)], 0.035, 5, CARVED, true)
+      }
+      for (let i = 1; i < 6; i++)
+        for (const s of [-1, 1])
+          lump(m, attic.at(2.46 + s * (0.25 + i * 0.13), 14.94 - i * 0.035, 0.1), 0.1 - i * 0.01, CARVED, 0.8, i * 3 + s)
       // Pale iron handrail edging and the small boxed sections between uprights.
       f.block(m, 3.728, 13.255, 8.772, 13.3, 1.036, 1.084, CREAM)
       f.block(m, 3.728, 12.528, 8.772, 12.56, 1.036, 1.084, CREAM)
@@ -511,7 +691,7 @@ export default landmark({
     const apexL: V3 = [-0.2, 5.82, RIDGE],
       apexR: V3 = [12.4, 6.02, RIDGE]
     m.face([[0, 0, EAVE], [WIDTH, 0, EAVE], apexR, apexL], ROOF)
-    m.face([apexL, apexR, [...right, EAVE], [...left, EAVE]], ROOF)
+    m.face([apexL, apexR, [...right, EAVE], [...left, EAVE]], TILE)
     m.face([[WIDTH, 0, EAVE], [...right, EAVE], apexR], BRICK)
     m.face([[...left, EAVE], [0, 0, EAVE], apexL], BRICK)
     box(m, [0.32, 5.47, 16.42], 0.61, 0.71, 1.5, 0, BRICK)
