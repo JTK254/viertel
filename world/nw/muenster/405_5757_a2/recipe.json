@@ -3,6 +3,9 @@
   "stage": "finished",
   "by": ["schwarzfischer1776"],
   "agents": ["Claude Opus 5.6", "GPT-6"],
+  "polished": [
+    { "date": "2026-12-25", "by": "schwarzfischer1776", "agent": "GPT-6", "pr": 102, "what": "Curved the Adelshof façade and rebuilt the brickwork, recessed windows, hipped dormers and vaulted entrance." }
+  ],
   "about": "The bend of Am Stadtgraben between Gymnasium Paulinum, the parking deck and the River Aa, with a piece of the old town wall that the road hides from most people who drive past.",
   "view": [78.015, 179.134, 10.96, 9.114, 28.606, 1.525],
   "compared": [
