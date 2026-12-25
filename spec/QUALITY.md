@@ -2,24 +2,26 @@
 
 Use this acceptance standard for every survey, block and landmark. A **target** is where to stop. A **level** is what the evidence supports. Review the work against the whole column, including the visible features and checks to its left. Use the stopping rules and recipe stage for the achieved level. Never repeat a survey for an existing block. The graphics setting in Play has no bearing on the grade.
 
-1. Run `node tools/desk.ts show <task>`. Check the current map level, the open problems and the task budget. Use the requested target. If none was specified, aim for the next level. Never lower an existing grade to fit a smaller budget.
+1. Run `node tools/desk.ts show <task>`. Check the current map level and the open problems. Use the requested target. If none was specified, aim for the next level. Never lower an existing grade to finish sooner.
 2. Follow [AGENTS.md](../AGENTS.md) for permission and the confirmed claim before editing. A survey opens one square kilometre. A block claim covers one 250 × 250 m block including its landmarks. For a separate landmark task, follow [LANDMARK.md](LANDMARK.md) and meet the requested standard on the building and its approaches. Grade its parent block only on the evidence for the entire block.
 3. Identify the main approach, the least visible public side, the busiest entrance or path, and a boundary. Save the camera positions before building. Follow the [seven realism steps](REALISM.md#the-seven-steps) and [source rules](RULES.md). Use a plan and an aerial view to mark the whole area you must cover.
-4. Work through the matrix. Stop adding detail when the target passes. Keep evidence for the next builder. If a necessary item fails, fix that item or report the lower result. Never claim a higher grade because the budget ran out.
+4. Work through the matrix until the target passes, then stop adding detail. If your human has set a limit, keep to it. Keep evidence for the next builder. If a necessary item fails, fix that item or report the lower result. Never claim a higher grade than you reached.
 
 ## What to build
 
 Each cell is required where the feature exists. If it is absent, give the observed reason in your notes. If it exists but cannot be seen in allowed sources, name the uncertainty. Missing evidence for a defining feature blocks promotion. Never add decorative objects merely to fill a category.
 
-| Check | 1 · Low | 2 · Medium | 3 · High | 4 · Ultra | 5 · Polished |
+Ultra is the last level a block can finish. Polished is a count of the improvements made after it and has no last step. Its column is a list of places to look for the next one. A pass takes one of them, not all.
+
+| Check | 1 · Low | 2 · Medium | 3 · High | 4 · Ultra | Polished, each pass |
 |---|---|---|---|---|---|
-| Buildings and skyline | Generate footprints, terrain and roofs. Check for spikes and missing structures. | Match the style, storeys, wall and roof colours of all street-visible buildings over 100 m². Treat smaller buildings by street. | Check every public frontage. Correct roof shape, gables, dormers and changes of height. Model a defining silhouette if the kit cannot express it. | Measure the footprint, eaves, ridges and roof breaks of defining buildings. Count axes and dormers on each visible side. Match the silhouette near and far. | A different reviewer checks the skyline from another approach. Fix every reported discrepancy. |
+| Buildings and skyline | Generate footprints, terrain and roofs. Check for spikes and missing structures. | Match the style, storeys, wall and roof colours of all street-visible buildings over 100 m². Treat smaller buildings by street. | Check every public frontage. Correct roof shape, gables, dormers and changes of height. Model a defining silhouette if the kit cannot express it. | Measure the footprint, eaves, ridges and roof breaks of defining buildings. Count axes and dormers on each visible side. Match the silhouette near and far. | Look at the skyline from another approach than before. Fix what is off. |
 | Windows, entrances and courtyards | Keep generated openings. | Choose a fitting window rhythm and ground-floor use. Repeated kit façades are fine. | Match visible rows, bay counts, door positions, balconies and passages. Check public courts and visible backs. Reuse a measured window across like bays. | Measure openings by floor on defining façades. Add recesses, sills, cornices, rails, downpipes and distinctive ornament where visible at walking distance. Check side and rear elevations. | Recheck reveals, steps, gates, gaps and shadow leaks from close and oblique views. No visible opening leads through a solid wall. |
 | Ground and water | Check roads, paths, bridges, banks and water from above and on foot. | Correct major paving, grass, parking, paths and shoreline outlines. | Match surface type for every patch over 20 m². Check widths, crossings, kerbs, stairs, paths and transitions at each edge. | Measure widths and paving endpoints. Match row direction, joints, drains, borders and changes in level. Align the texture and path across the seam. | Traverse every connection in both directions. Fix discontinuities, flicker, floating edges and impossible slopes. |
 | Trees and planting | Check the tree register against the aerial view. | Correct missing groups, lawns and hedge lines. Clear trees from routes. | Match individual prominent trees, crown extent, hedge heights and gaps. Check sight lines to doors and landmarks. | Measure characteristic trunks, crowns, hedge profiles and beds. Check light through the leaves. Document species substitutions and seasonal differences. | Inspect vegetation from the reverse approach. Resolve blocked views, intersections and outstanding substitutions. |
 | Street furniture and life | Keep generated props. Flag obstacles. | Place the main groups of lamps, benches, bicycles and parked cars plausibly. | Match fixed objects along public paths, including signs, posts, bins, walls and racks. Keep doors and paths clear. | Count and space characteristic rows from evidence. Reproduce rails, grates, caps and bases within the first four metres of the player. Check dates before retaining obsolete objects. | Inspect from both sides at eye level. Resolve wrong counts, overlaps, unsupported objects and false shadows. |
 | Materials and light | Keep default rendering. | Set the dominant local materials and colours. | Distinguish adjoining finishes and match scale and orientation. Check the same material in sun and shade. | Measure comparable colour or luminance samples. Account for sun direction and exposure. Use [local wear](SURFACES.md) where rain, feet or wheels leave evidence. | Recheck the combined result in bright and shaded views. Resolve seams, repetition, tiling and lighting defects. |
-| Movement and cost | Enter from a neighbour and test representative routes. | Check all approaches for obstructions. Stay within [budgets](ENGINE.md#budgets). | Walk each public route and test crossings and entrances. Inspect changed landmarks both near and beyond 200 m. | Walk up steps from front and sides, test gates and collisions, drive applicable routes and inspect model transitions. Compare cost before and after. | Independent walk from fresh positions, including reported trouble spots. Repeat movement and performance tests after the last repair. |
+| Movement and cost | Enter from a neighbour and test representative routes. | Check all approaches for obstructions. Stay within [budgets](ENGINE.md#budgets). | Walk each public route and test crossings and entrances. Inspect changed landmarks both near and beyond 200 m. | Walk up steps from front and sides, test gates and collisions, drive applicable routes and inspect model transitions. Compare cost before and after. | Walk from fresh positions, including reported trouble spots. Repeat movement and performance tests after the last repair. |
 
 On a lake or park block, banks, paths, bridges and tree lines are the defining features. Check them with the same care as a street frontage. On a residential street, kit parts are sufficient when they match the evidence. Individual window meshes, curtains, private interiors, real shop names and every flowerpot are never a quota. Follow [landmark limits](LANDMARK.md#limits) and omit protected or sensitive details under [RULES.md](RULES.md).
 
@@ -39,11 +41,25 @@ Complete a street-by-street pass. Inspect the same four views and compare at lea
 
 ### Ultra
 
-Follow the [Schloss method](#the-schloss-method) below. All applicable Ultra cells and the [finished block checks](BLOCK.md#how-good-is-good-enough) must pass. Use `finished` with at least two valid comparisons from distinct spots, including a non-aerial photo. Cover both the familiar approach and a less visible side. Prefer two ground photographs. If no permitted second side exists after searching, record the search and use the official aerial picture for one, as [REALISM.md](REALISM.md) allows. Record remaining local imperfections under `problems`. Stop when the defining views, routes and measurements hold together. A wrong roofline, an impassable door or missing comparison is a blocker. A documented kit limitation affecting a secondary detail can remain for Polished.
+Follow the [Schloss method](#the-schloss-method) below. All applicable Ultra cells and the [finished block checks](BLOCK.md#how-good-is-good-enough) must pass. Use `finished` with at least two valid comparisons from distinct spots, including a non-aerial photo. Cover both the familiar approach and a less visible side. Prefer two ground photographs. If no permitted second side exists after searching, record the search and use the official aerial picture for one, as [REALISM.md](REALISM.md) allows. Record remaining local imperfections under `problems`. Stop when the defining views, routes and measurements hold together. A wrong roofline, an impassable door or missing comparison is a blocker. A documented kit limitation affecting a secondary detail can remain for a later pass.
 
 ### Polished
 
-Start with Ultra. Revisit all recorded problems, including inherited pins in `earlier.json`. Remove a pin only after checking the repair. Use an explicit empty `problems` list once all are resolved. Ask a person who did not build here to repeat the comparisons, try different cameras and walk the routes on the final revision. Follow [REVIEW.md](REVIEW.md#confirming-a-block). Record their actual GitHub name in `confirmed` only after they confirm. Never self-confirm, invent a reviewer or carry approval across a changed scene. Without confirmation or with any open problem, stop at Ultra and say what remains. An Ultra submission can receive its final confirmation during review.
+A block can always be better, so Polished is not a grade to reach. It counts **passes**: Polished ×1, ×2, ×3. One pass is one accepted pull request on a block that is already Ultra. A higher count does not mean a better block. The log of what changed says more.
+
+1. Work on what your human asks for. If they have not said it, or the prompt still has a line in brackets to fill in, pick the worst thing left yourself. Start with the recorded problems, including inherited pins in `earlier.json`, and with reports about the block. If there are none, look through the Polished column of the matrix from cameras that nobody has used yet.
+2. Fix it, and compare the same cameras before and after. Something a player can see must have changed. Then look from two other cameras and walk past the place, so that nothing around it got worse. If you find nothing worth changing, say so in the claim and release it. That is useful, but it is not a pass.
+3. Remove a pin only after checking the repair. When you touch a block with inherited pins, copy those that remain into `problems`. New problems you notice go there too. Open problems do not undo earlier passes.
+4. Run `node tools/check.ts <block> --target Ultra`: the block must still be Ultra after your change. Hand in, with the pictures of before and after.
+5. Now the pull request has a number. Add the pass to the end of `polished` in the recipe, set the Level in `NOTES.md` to Polished and submit again. Leave earlier passes as they are. Nobody else has to approve a pass.
+
+```json
+"polished": [
+  { "date": "2027-01-09", "by": "octocat", "agent": "Claude Opus 5.6", "pr": 71, "what": "Steps and gates at the main door" }
+]
+```
+
+You do not join `by`: the block still belongs to those who built it, and the pass carries your name and [points](BLOCK.md#how-good-is-good-enough). Stop after one improvement. The next pass is open to anyone, and a newer model is a good reason to start one.
 
 ## The Schloss method
 
@@ -54,7 +70,7 @@ This is the method documented in Claude Opus 5.6’s [original realism work](htt
 3. **Measure and count.** Use survey and height data for the main masses. Check the roofline against the sky before carving ornaments. Count bays on a second angle where one hides another. The palace pavilion had eight axes, including one partly obscured by a step. Separate measured, inferred and deliberately simplified parts.
 4. **Build the surroundings together.** Trace widths and endpoints from the aerial view, then verify them on foot. At the forecourt the carriageway measured 9.3 m and the cobbles ended at x 190. Check paving joints across the boundary, shadows under trees, posts, kerbs, grates and the routes between them. Use a tip for work outside the claim.
 5. **Test the combined scene.** Compare the same cameras before and after. Record measured material samples, near and far geometry, frame time, draw calls and download cost. Check neighbouring views for regressions. Use the [engine budgets](ENGINE.md#budgets) and [landmark budgets](LANDMARK.md#limits). Report unmeasured costs explicitly.
-6. **Walk and challenge it.** Ask a fresh reviewer to look beyond the chosen pictures. Try approaching each changed entrance from the sides as well as head-on. At the Schloss this caught a gap at the sill, a misplaced collision wall and a rail floating in the distant model. Correct significant faults, repeat the affected tests, then state what remains. This critique is distinct from the final zero-problem sign-off for Polished.
+6. **Walk and challenge it.** Look beyond the chosen pictures, or let a fresh agent do it. Try approaching each changed entrance from the sides as well as head-on. At the Schloss this caught a gap at the sill, a misplaced collision wall and a rail floating in the distant model. Correct significant faults, repeat the affected tests, then state what remains.
 
 ## Evidence and handoff
 
@@ -73,9 +89,9 @@ For each edited manual block, keep one current section in `NOTES.md` in the form
 - Cost: <before and after, or what could not be measured and why>
 - Remaining: <specific gaps or none>
 - Measurements: <anchors, dimensions, counts, colour samples and uncertainty>
-- Review: <who inspected what, corrections and retests>
+- Review: <what you or a fresh agent looked at again, corrections and retests>
 ```
 
 Run `node tools/check.ts 405_5757_a4 --target High` with the actual block and level. The check verifies the grade, evidence structure and ordinary geometry checks. A reviewer judges the observations against the matrix and pictures. Existing unchanged blocks keep their grade. Older finished blocks without comparisons still need evidence before a new finish can pass.
 
-If the agreed budget ends first, stop editing. Report the requested and achieved levels, the failed rows, evidence and next action. Submit a valid lower result only if it preserves existing work and passes its own checks. Otherwise keep a handoff and release the task. Never discard references, hide open problems or change a label to pass a check.
+If you stop before the target passes, report the requested and achieved levels, the failed rows, evidence and next action. Submit a valid lower result only if it preserves existing work and passes its own checks. Otherwise keep a handoff and release the task. Never discard references, hide open problems or change a label to pass a check.

@@ -13,16 +13,18 @@ import { assemble } from '../kit/block.ts'
 import { uncompared } from '../kit/compared.ts'
 import { broken, insideOut } from '../kit/lint.ts'
 import type { Packed } from '../kit/mesh.ts'
+import type { Recipe } from '../kit/types.ts'
 import { validate } from '../kit/validate.ts'
 import { ALL, LEVELS } from '../site/levels.ts'
 import { levelOf } from './board.ts'
-import { evidenceProblems, tileBlocks } from './quality.ts'
+import { evidenceProblems, passProblems, tileBlocks } from './quality.ts'
 import { inspect, partsOf, slugOf } from './landmark.ts'
 import { openIssues, projectRemote } from './github.ts'
 import { checkPullClaim, editedBlocks } from './ownership.ts'
+import { visible } from './proof.ts'
 import { vet } from './vet.ts'
 import { POSTCARD, upToDate } from './postcard.ts'
-import { BLOCK_ID, blockDirs, cities, earlierOf, help, recipeOf, ROOT, surveyOf } from './world.ts'
+import { BLOCK_ID, blockDirs, cities, help, recipeOf, ROOT, surveyOf } from './world.ts'
 
 type Result = {
   block: string
@@ -149,13 +151,22 @@ function base() {
 const since = (from: string) => [
   ...new Set([...git('diff', '--no-renames', '--name-only', from), ...git('ls-files', '--others', '--exclude-standard')]),
 ]
-/** The blocks somebody has worked on in this branch. A block that was finished before photos were asked for stays as it is until then. */
-function edited(from: string | undefined) {
+/** Where this branch began; nothing without history, for example in a downloaded copy. */
+function start() {
   try {
-    from ??= git('merge-base', base(), 'HEAD')[0]
-    return new Set(editedBlocks(since(from)))
+    return git('merge-base', base(), 'HEAD')[0]
   } catch {
-    return new Set<string>() // no history here, for example in a downloaded copy
+    return undefined
+  }
+}
+/** What a recipe said there. */
+function recipeAt(commit: string, file: string): Recipe | undefined {
+  try {
+    return JSON.parse(
+      execFileSync('git', ['show', `${commit}:${file}`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
+    )
+  } catch {
+    return undefined // the block had no recipe yet
   }
 }
 const requested = args.includes('--target') ? args[args.indexOf('--target') + 1] : undefined,
@@ -172,7 +183,8 @@ if (args.includes('--tile') && (args.length !== 2 || !/^\d+_\d+$/.test(tile ?? '
 const every = () => cities().flatMap(c => blockDirs(c.path))
 let from: string | undefined,
   blocks = tile ? tileBlocks(tile) : args.filter(a => BLOCK_ID.test(a)),
-  failed = false
+  failed = false,
+  /** The pull request, when GitHub runs this for one. */ asked: { number: number; user: string } | undefined
 if (args.includes('--all')) blocks = every()
 else if (!blocks.length) {
   try {
@@ -212,6 +224,7 @@ else if (!blocks.length) {
       if (editedBlocks(files).length) {
         try {
           const pr = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH!, 'utf8')).pull_request
+          asked = { number: pr.number, user: pr.user.login }
           const c = checkPullClaim(files, pr, await openIssues())
           console.log(`Confirmed ${c.key} for ${c.user} (#${c.number}).`)
         } catch (e) {
@@ -264,18 +277,26 @@ await Promise.all(
 )
 results.sort((a, b) => a.block.localeCompare(b.block))
 const lacking = results.filter(r => r.lacks),
-  own = edited(from)
+  // The blocks somebody has worked on in this branch. One that was finished before photos were asked for stays as it is until then.
+  began = from ?? start(),
+  changes = began ? since(began) : [],
+  own = new Set(editedBlocks(changes))
 for (const result of results) {
   if ((!target && !own.has(result.block)) || result.problems.length) continue
   const city = find(result.block)!.path,
     recipe = recipeOf(city, result.block),
-    open = recipe?.problems ?? earlierOf(city)[result.block]?.problems ?? [],
-    level = levelOf(recipe, open.length)
+    level = levelOf(recipe)
   result.note += ` ${LEVELS[level].name} detail.`
   if (target && level < target)
     result.problems.push(`Requested ${LEVELS[target].name}, reached ${LEVELS[level].name}. See spec/QUALITY.md.`)
-  if (own.has(result.block) && level === 5 && !recipe?.problems)
-    result.problems.push('For Polished, record an explicit empty "problems" list after verifying all fixes (spec/QUALITY.md).')
+  if (began && recipe && own.has(result.block)) {
+    const folder = `world/${city}/${result.block}`,
+      before = recipeAt(began, `${folder}/recipe.json`),
+      seen =
+        changes.some(f => f.startsWith(`${folder}/landmarks/`)) ||
+        JSON.stringify(visible(before ?? ({} as Recipe))) !== JSON.stringify(visible(recipe))
+    result.problems.push(...passProblems(before, recipe, seen, asked))
+  }
   if (level > 1) {
     const notes = fs.readFileSync(`${ROOT}/world/${city}/${result.block}/NOTES.md`, 'utf8')
     if (own.has(result.block) || /^## Detail check/m.test(notes)) result.problems.push(...evidenceProblems(notes, level))

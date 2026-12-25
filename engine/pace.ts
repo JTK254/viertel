@@ -7,6 +7,8 @@ export const PACE: Record<Who, Pace> = {
   man: { walk: 1.5, run: 5, fast: 8 },
   woman: { walk: 1.55, run: 5.3, fast: 8.5 },
 }
+/** The same on a bicycle: rolling along beside somebody on foot, on the way to work, and as if the lecture had begun. That is 45 km/h. */
+export const RIDE: Pace = { walk: 3, run: 8, fast: 12.5 }
 /** A stick asks by how far it is pushed: a walk, a run, and right at its edge as fast as possible. */
 export function stickPace(p: Pace, push: number): number {
   const part = (a: number, b: number) => Math.min(1, Math.max(0, (push - a) / (b - a)))

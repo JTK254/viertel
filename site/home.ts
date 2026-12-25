@@ -4,7 +4,7 @@ import { taken } from './claims.ts'
 import { type Germany } from './city.ts'
 import { $, base, copyButtons, el, loadBoard, n } from './common.ts'
 import { detailSlider } from './detail.ts'
-import { ALL, COLOUR, gainOf, LEVELS, MAP_LEVELS, pointsOf, scores, type MapLevel } from './levels.ts'
+import { ALL, COLOUR, FINISHED, gainOf, levelName, LEVELS, MAP_LEVELS, pointsOf, scores, type MapLevel } from './levels.ts'
 import { panel } from './panel.ts'
 import { avatar } from './people.ts'
 import { taskBudget, tokenCost } from './task-cost.ts'
@@ -12,7 +12,9 @@ import { taskBudget, tokenCost } from './task-cost.ts'
 copyButtons()
 const previewLevel = detailSlider()
 
-function showBudget(tasks: Board['tasks']) {
+function showBudget(open: Board['tasks']) {
+  // Polishing never runs out, so there is no sum for it.
+  const tasks = open.filter(t => !t.polish)
   const { counts, total } = taskBudget(tasks),
     names = { S: 'Small', M: 'Medium', L: 'Large' },
     bars = $('.shares'),
@@ -148,7 +150,9 @@ function start(b: Board, de: Germany) {
           ),
         ),
         el('small', {
-          textContent: `${s.blocks} block${s.blocks > 1 ? 's' : ''}: ${parts.map(l => `${LEVELS[l].name} ${n(Math.round(s.levels[l]!))}`).join(', ')}`,
+          textContent:
+            (s.blocks ? `${s.blocks} block${s.blocks > 1 ? 's' : ''}: ` : '') +
+            parts.map(l => `${levelName(l, s.passes)} ${n(Math.round(s.levels[l]!))}`).join(', '),
         }),
       )
     }),
@@ -167,7 +171,7 @@ function start(b: Board, de: Germany) {
   const quarters = new Map<string, [number, number]>()
   for (const [id, k] of Object.entries(b.blocks)) {
     const q = quarters.get(district(id)) ?? [0, 0]
-    quarters.set(district(id), [q[0] + pointsOf(k), q[1] + k.area * LEVELS[5].worth])
+    quarters.set(district(id), [q[0] + pointsOf(k), q[1] + k.area * LEVELS[FINISHED].worth])
   }
   const ranked = [...quarters].map(([name, [is, most]]) => ({ name, part: is / most })).sort((x, y) => y.part - x.part),
     zero = ranked.filter(q => !q.part).map(q => q.name)
@@ -185,7 +189,7 @@ function start(b: Board, de: Germany) {
       ),
     el('p', {
       className: 'quiet',
-      textContent: `${zero.length ? `Still at zero: ${zero.join(', ')}. ` : ''}100% means every playable block in the quarter is Polished.`,
+      textContent: `${zero.length ? `Still at zero: ${zero.join(', ')}. ` : ''}100% means every playable block in the quarter has reached Ultra.`,
     }),
   )
 

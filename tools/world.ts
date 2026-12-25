@@ -1,6 +1,8 @@
 // Reads the world folder: which cities and blocks exist, and the bundle the game downloads for each.
 import fs from 'node:fs'
 import path from 'node:path'
+import { hasGroundView, uncompared } from '../kit/compared.ts'
+import type { Level } from '../site/levels.ts'
 import type { Problem, Recipe, Survey } from '../kit/types.ts'
 export const ROOT = path.resolve(import.meta.dirname, '..')
 /** Prints the comment at the top of a tool when it is started with --help, or whenever `now` is set. */
@@ -69,11 +71,18 @@ export const recipeOf = (city: string, b: string) => {
     throw new Error(`world/${city}/${b}/recipe.json is not valid JSON: ${(e as Error).message}`)
   }
 }
+/** How real a block is. Worked out from its files, so nobody has to keep a list and nobody can simply claim a level. */
+export function levelOf(r: Pick<Recipe, 'stage' | 'compared' | 'polished'> | undefined): Level {
+  if (!r || r.stage === 'raw') return 1
+  if (r.stage === 'draft') return hasGroundView(r.compared) ? 3 : 2
+  if (uncompared(r)) return 3
+  return r.polished?.length ? 5 : 4 // a new problem does not undo a pass: it is what the next one is for
+}
 export function indexOf(city: City) {
-  const blocks: Record<string, { stage: string; title?: string; by?: string[] }> = {}
+  const blocks: Record<string, { stage: string; level: Level; title?: string; by?: string[] }> = {}
   for (const b of blockDirs(city.path)) {
     const r = recipeOf(city.path, b)
-    blocks[b] = r ? { stage: r.stage, title: r.title, by: r.by } : { stage: 'raw' }
+    blocks[b] = { stage: r?.stage ?? 'raw', level: levelOf(r), title: r?.title, by: r?.by }
   }
   return { id: city.id, name: city.name, seed: city.seed, spawn: city.spawn, tiles: city.tiles, blocks }
 }

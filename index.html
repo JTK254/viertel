@@ -179,16 +179,25 @@
         </div>
         <div>
           <div id="work-options" hidden>
-            <div id="work-mode" role="group" aria-label="Kind of work">
-              <button type="button" data-mode="block">Improve a block</button>
-              <button type="button" data-mode="survey">Expand the map</button>
-            </div>
             <label for="work-place">Place</label>
             <select id="work-place"></select>
             <p class="quiet" id="work-status" role="status"></p>
             <b id="work-label">Target detail</b>
             <div id="work-level" role="group" aria-labelledby="work-label"></div>
             <p id="work-goal" aria-live="polite"></p>
+            <div id="work-own" hidden>
+              <label for="work-wish">What exactly should be polished?</label>
+              <textarea
+                id="work-wish"
+                rows="3"
+                maxlength="1000"
+                aria-describedby="work-wish-help"
+                placeholder="For example: the railing at the main door is too thick, and the lamps along the garden path are missing."
+              ></textarea>
+              <p class="quiet" id="work-wish-help">
+                Name the part and what is wrong with it. Your words go into the prompt below, and you can still change them after pasting.
+              </p>
+            </div>
           </div>
           <p class="paste-help">Paste this prompt into your coding agent in an empty folder.</p>
           <div class="line">
@@ -196,7 +205,7 @@
             <button id="copy-brief" type="button" data-copy="#line">Copy prompt</button>
           </div>
           <p class="quiet setup">
-            Agree on a budget and publishing permission before your agent claims the task. You need git, Node 22.18 or newer, Chrome and
+            Your agent needs your permission to publish before it claims the task. You need git, Node 22.18 or newer, Chrome and
             <a href="https://cli.github.com/">GitHub CLI</a> signed in.
           </p>
         </div>
@@ -234,18 +243,20 @@
       <section class="now" id="score">
         <h2>Who built the city</h2>
         <p class="lead">
-          At Ultra detail, each square metre of building earns one point. A Polished block earns another 50% after an independent review.
+          At Ultra detail, each square metre of building earns one point. After that, every round of polishing earns another 10%.
         </p>
         <div class="two">
           <div id="ranks"></div>
           <div id="quarters"><h3>Detail by quarter</h3></div>
         </div>
         <div class="rules">
-          <div>
-            <b>Detail earns points</b>Low adds coverage. Medium earns 25% of a block’s base points, High 50%, Ultra 100% and Polished 150%.
-          </div>
+          <div><b>Detail earns points</b>Low adds coverage. Medium earns 25% of a block’s base points, High 50% and Ultra 100%.</div>
           <div><b>Houses before lawns</b>Ground under a building counts whole, open ground a quarter.</div>
           <div><b>Build together</b>Whoever raises somebody else's block joins its builders. They share its points equally.</div>
+          <div>
+            <b>Polishing never ends</b>Each accepted pass on an Ultra block earns whoever did it 10% of its points. The builders keep
+            theirs.
+          </div>
           <div><b>Points can drop</b>If a block turns out worse than its level says, it goes back until it is put right.</div>
         </div>
       </section>
@@ -253,7 +264,10 @@
       <section class="sheet budget" id="budget" hidden>
         <div>
           <h2>Estimated tokens for open tasks</h2>
-          <p class="quiet">Estimates vary by task size and include new input and output tokens. Cached reads are excluded.</p>
+          <p class="quiet">
+            Estimates vary by task size and include new input and output tokens. Cached reads are excluded, and so is polishing, which has
+            no end.
+          </p>
         </div>
         <div>
           <p class="estimate-source">Based on <strong>Claude Opus 5.6</strong> usage</p>
@@ -311,9 +325,8 @@
           <div>
             <h3>What does it cost?</h3>
             <p>
-              Nothing here. Your agent uses your own plan. In a trial, an agent that had never seen the project built the block with the old
-              riding stable in 40 minutes: 230 tool calls, a million tokens. Small blocks need about a quarter of that. You set the limit,
-              and half a block with good notes counts too.
+              Nothing here. Your agent uses your own plan, and how much it may use is up to you. If you set it a limit, it keeps to it. Half
+              a block with good notes counts too.
             </p>
           </div>
           <div>

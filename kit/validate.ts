@@ -191,13 +191,21 @@ const compared: Rule = (v, at, bad) => {
     bad(at, 'needs "by": who took the photo, and its licence, for example "Octo Cat, CC BY-SA 4.0"')
 }
 const person = is(v => /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(v), 'must be a GitHub name'),
-  problem = row(x, x, one(PROBLEMS), text(160))
+  problem = row(x, x, one(PROBLEMS), text(160)),
+  day = is(v => /^\d{4}-\d\d-\d\d$/.test(v) && new Date(`${v}T00:00:00Z`).toJSON()?.slice(0, 10) === v, 'must be a day like "2027-01-09"'),
+  pass = obj({
+    date: day,
+    by: person,
+    agent: text(40),
+    pr: is(v => Number.isInteger(v) && v > 0, 'must be the number of a pull request'),
+    what: text(120),
+  })
 const recipe = obj(
   { title: text(60), stage: one(['raw', 'draft', 'finished']) },
   {
     by: list(person, 40),
     agents: list(text(40), 12),
-    confirmed: list(person, 12),
+    polished: list(pass, 500),
     problems: list(problem, 40),
     about: text(400),
     view,
@@ -291,8 +299,12 @@ export function validate(r: Recipe, s: Survey): string[] {
   for (const id in r.buildings ?? {}) known(id, 'buildings')
   for (const id of r.hide ?? []) known(id, 'hide')
   for (const l of r.landmarks ?? []) for (const id of l.replaces ?? []) known(id, `landmarks "${l.src}"`)
-  for (const n of r.confirmed ?? [])
-    if (r.by?.some(b => b.toLowerCase() === n.toLowerCase())) bad('confirmed', `names ${n}, who built here. Somebody else has to look`)
+  for (const [i, p] of (r.polished ?? []).entries()) {
+    const at = `polished[${i}]`,
+      earlier = r.polished!.slice(0, i)
+    if (earlier.some(q => q.pr === p.pr)) bad(at, `names pull request ${p.pr} again. One pull request is one pass`)
+    if (i && p.date < earlier[i - 1].date) bad(at, 'is older than the one before it. New passes go to the end')
+  }
   if (r.stage !== 'raw' && !r.by?.length) bad('by', 'must name at least one GitHub user once the stage is not raw')
   return out
 }

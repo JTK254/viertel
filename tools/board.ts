@@ -1,13 +1,13 @@
 // What the website knows about a city: its districts, the state of every block, and all open tasks.
 import fs from 'node:fs'
-import { hasGroundView, uncompared } from '../kit/compared.ts'
-import type { Problem, Recipe, Survey } from '../kit/types.ts'
+import type { Pass, Problem, Survey } from '../kit/types.ts'
 import { blockOrigin } from '../pipeline/geo.ts'
 import { pointsArea, type Level } from '../site/levels.ts'
 import { SLUG } from './github.ts'
-import { KINDS, openTasks, TOKENS, type Task } from './tasks.ts'
+import { KINDS, openTasks, type Task } from './tasks.ts'
 import { cities, districtsOf, earlierOf, indexOf, recipeOf, ROOT, surveyOf, type City, type Districts } from './world.ts'
 
+export { levelOf } from './world.ts'
 export type Board = {
   repo: string
   city: string
@@ -26,20 +26,13 @@ export type Board = {
       /** The models that did the work. */ agents?: string[]
       about?: string
       problems?: Problem[]
+      /** Rounds of polishing, oldest first. */ polished?: Pass[]
       card?: boolean
     }
   >
   tasks: Omit<Task, 'city' | 'far'>[]
   kinds: typeof KINDS
-  tokens: typeof TOKENS
 } & Districts
-/** How real a block is. Worked out from its files, so nobody has to keep a list and nobody can simply claim a level. */
-export function levelOf(r: Pick<Recipe, 'stage' | 'compared' | 'confirmed'> | undefined, problems = 0): Level {
-  if (!r || r.stage === 'raw') return 1
-  if (r.stage === 'draft') return hasGroundView(r.compared) ? 3 : 2
-  if (uncompared(r)) return 3
-  return r.confirmed?.length && !problems ? 5 : 4
-}
 const ringArea = (p: number[]) => {
   let a = 0
   for (let i = 0; i < p.length; i += 2) {
@@ -69,11 +62,11 @@ export function boardOf(c: City): Board {
           id,
           {
             ...b,
-            level: levelOf(r, problems.length),
             area: pointsArea(footprintOf(surveyOf(c.path, id))),
             ...(r?.about ? { about: r.about } : {}),
             ...(agents?.length ? { agents } : {}),
             ...(problems.length ? { problems } : {}),
+            ...(r?.polished?.length ? { polished: r.polished } : {}),
             ...(fs.existsSync(`${ROOT}/world/${c.path}/${id}/postcard.webp`) ? { card: true } : {}),
           },
         ]
@@ -81,24 +74,31 @@ export function boardOf(c: City): Board {
     ),
     tasks: openTasks()
       .filter(t => !t.city || t.city === c.path)
-      .map(({ key, kind, size, title, text, block }) => ({ key, kind, size, title, text, block })),
+      .map(({ key, kind, size, title, text, block, polish }) => ({ key, kind, size, title, text, block, polish })),
     kinds: KINDS,
-    tokens: TOKENS,
     ...d,
   }
 }
 /** Everyone who has built something, with what they built. */
-export function buildersOf(): { name: string; blocks: string[]; landmarks: number }[] {
-  const m = new Map<string, { name: string; blocks: string[]; landmarks: number }>()
+export type Builder = { name: string; blocks: string[]; landmarks: number; passes: number }
+export function buildersOf(): Builder[] {
+  const m = new Map<string, Builder>(),
+    of = (name: string) => m.get(name) ?? { name, blocks: [], landmarks: 0, passes: 0 }
   for (const c of cities())
-    for (const [id, b] of Object.entries(indexOf(c).blocks))
+    for (const [id, b] of Object.entries(indexOf(c).blocks)) {
       for (const name of b.by ?? []) {
-        const e = m.get(name) ?? { name, blocks: [], landmarks: 0 }
+        const e = of(name)
         e.blocks.push(b.title ?? id)
         const dir = `${ROOT}/world/${c.path}/${id}/landmarks`
         if (b.by![0] === name && fs.existsSync(dir)) e.landmarks += fs.readdirSync(dir).filter(f => f.endsWith('.ts')).length
         m.set(name, e)
       }
+      for (const { by } of recipeOf(c.path, id)?.polished ?? []) {
+        const e = of(by)
+        e.passes++
+        m.set(by, e)
+      }
+    }
   return [...m.values()].sort((a, b) => b.blocks.length - a.blocks.length)
 }
 
@@ -110,13 +110,11 @@ export function modelOf(c: City): Model {
     E = Math.min(...T.map(t => t[0])),
     N = Math.min(...T.map(t => t[1])),
     km = Math.max(...T.map(t => Math.max(t[0] - E, t[1] - N))) + 1,
-    earlier = earlierOf(c.path),
     houses: Model['houses'] = [],
     tint = (v: unknown): string | 0 => (v as { tint?: string } | undefined)?.tint || 0
-  for (const id of Object.keys(indexOf(c).blocks)) {
+  for (const [id, { level }] of Object.entries(indexOf(c).blocks)) {
     const s = surveyOf(c.path, id),
       r = recipeOf(c.path, id),
-      level = levelOf(r, (r?.problems ?? earlier[id]?.problems ?? []).length),
       [e, n] = blockOrigin(id),
       hide = new Set(r?.hide)
     for (const b of s.buildings) {

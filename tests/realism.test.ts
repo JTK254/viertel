@@ -11,7 +11,7 @@ import { measure, VIEWS } from '../tools/realism.ts'
 import { formatRecipe } from '../tools/format.ts'
 import { looks, markdown, type Look, type Report } from '../tools/proof.ts'
 import { ROOT, surveyOf } from '../tools/world.ts'
-import { bench, BLOCKS, COMPARED, ENGINE, KIT } from './bench.ts'
+import { bench, BLOCKS, folder, COMPARED, ENGINE, KIT } from './bench.ts'
 
 const survey = surveyOf('nw/muenster', '404_5757_d4'),
   /** … as it would be read from a file, where nothing is undefined. */
@@ -225,17 +225,15 @@ test('a block that was finished before photos were asked for goes on working, an
   assert.doesNotMatch(issues().at(-1).body, /Before and after/) // a block does not change what the others look like
   merge(bob, `block/${block}`)
 })
-test('a finished block is open again when somebody reports something there', () => {
+test('what somebody reports about a finished block comes first there', () => {
   const block = BLOCKS[1],
-    task = `block:${block}`,
-    no = ada.desk('claim', task)
-  assert.ok(!no.ok)
-  assert.match(no.said, new RegExp(`Block ${block} is finished.*desk\\.ts tip ${block}`))
+    task = `block:${block}`
   const tip = ada.deskWith({ FAKE_LAG: '3' }, ['tip', block, 'The mill has four sails.'])
-  assert.match(tip.said, new RegExp(`it is open again.*desk\\.ts claim ${task}`))
+  assert.match(tip.said, new RegExp(`comes first in that block.*desk\\.ts claim ${task}`))
   const wrong = issues().at(-1)
   assert.equal(wrong.title, `wrong: ${block}`)
   ada.git('switch', '-q', 'main')
+  ada.git('fetch', '-q', 'upstream')
   ada.git('merge', '-q', '--ff-only', 'upstream/main')
   assert.match(ada.desk('next', '--all').said, new RegExp(`${task} +Look at The old mill again`))
   assert.match(ada.desk('show', task).said, new RegExp(`${wrong.html_url}.*"Closes #${wrong.number}"`))
@@ -243,6 +241,47 @@ test('a finished block is open again when somebody reports something there', () 
   assert.ok(yes.ok, yes.said)
   const mine = issues().at(-1).number
   assert.ok(!robot().includes(mine))
+  assert.ok(ada.desk('release', 'Later.').ok)
+})
+test('a finished block is polished by somebody else, and stays with those who built it', () => {
+  const block = BLOCKS[1],
+    task = `block:${block}`,
+    file = `${ada.dir}/${folder(block)}/recipe.json`,
+    recipe = () => JSON.parse(fs.readFileSync(file, 'utf8')),
+    change = (more: object) => fs.writeFileSync(file, JSON.stringify({ ...recipe(), ...more })),
+    notes = `${ada.dir}/${folder(block)}/NOTES.md`
+  assert.ok(ada.desk('claim', task).ok)
+  assert.match(ada.desk('show', task).said, /Detail now +Ultra .*Default goal +Polished ×1/s)
+  const { by } = recipe()
+  assert.ok(!by.includes('ada'))
+  const pass = { date: '2027-01-09', by: 'ada', agent: 'by hand', pr: 71, what: 'A bench by the mill' }
+
+  // written down without having changed anything
+  change({ polished: [pass] })
+  fs.writeFileSync(notes, fs.readFileSync(notes, 'utf8').replace('Level: Ultra', 'Level: Polished'))
+  const nothing = ada.check(block)
+  assert.ok(!nothing.ok)
+  assert.match(nothing.said, /nothing a player can see has changed/)
+
+  change({ polished: undefined, removeProps: [[10, 10, 1]] })
+  fs.writeFileSync(notes, fs.readFileSync(notes, 'utf8').replace('Level: Polished', 'Level: Ultra'))
+  const first = ada.desk('submit', 'A bench by the mill.')
+  assert.ok(first.ok, first.said)
+  assert.match(first.said, /To count it, add the pass to "polished".*number of this pull request/s)
+  assert.deepEqual(recipe().by, by)
+
+  change({ polished: [pass] })
+  fs.writeFileSync(notes, fs.readFileSync(notes, 'utf8').replace('Level: Ultra', 'Level: Polished'))
+  const second = ada.desk('submit', 'The pass is written down.')
+  assert.ok(second.ok, second.said)
+  assert.doesNotMatch(second.said, /To count it/)
+  assert.deepEqual(recipe().by, by)
+  merge(ada, `block/${block}`)
+  bob.git('switch', '-q', 'main')
+  bob.git('fetch', '-q', 'upstream')
+  bob.git('merge', '-q', '--ff-only', 'upstream/main')
+  // merged, and open for the next one
+  assert.match(bob.desk('show', task).said, /Polished ×1 .*Default goal +Polished ×2.*polished 2027-01-09 by ada with by hand \(#71\)/s)
 })
 
 test('kit and engine are handed in with a picture of before and after', () => {

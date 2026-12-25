@@ -4,6 +4,7 @@ import { MeshBVH } from 'three-mesh-bvh'
 import type { Instances } from '../kit/block.ts'
 import type { Columns } from '../kit/columns.ts'
 import { MAP_CELLS, SURFACE_CODE } from '../kit/ground.ts'
+import type { Level } from '../site/levels.ts'
 import type { Done } from './worker.ts'
 import { surfaceGeometry } from './surface.ts'
 import { stainGeometry } from './wear.ts'
@@ -26,7 +27,7 @@ export type CityIndex = {
   seed: [number, number]
   spawn: { at: [number, number]; bearing: number }
   /** Square kilometres with a map picture. */ tiles: string[]
-  blocks: Record<string, { stage: string; title?: string; by?: string[] }>
+  blocks: Record<string, { stage: string; level: Level; title?: string; by?: string[] }>
 }
 type Shell = { group: THREE.Group; inst: Instances; dispose: () => void }
 export type Block = {

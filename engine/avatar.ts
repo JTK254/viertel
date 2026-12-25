@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { Cyclist, type Cycling } from './cyclist.ts'
 import { backOf, Driver, type Ride } from './driver.ts'
 import { Feet, solesOf } from './feet.ts'
 import { CALM, DARK, HAIR, PACKED, patched, SOFT } from './looks.ts'
@@ -102,6 +103,7 @@ export class Avatar {
   private sitting!: Track
   private hands: Hand[] = []
   private driver!: Driver
+  /** On a bicycle. */ cyclist!: Cyclist
   private feet!: Feet
   private tail?: Tail
   private w = { idle: 1, g: [] as number[] }
@@ -164,6 +166,7 @@ export class Avatar {
         joint = mesh.skeleton.bones.map(b => list.indexOf(b)),
         corner = (i: number, p: THREE.Vector3) => (p.fromBufferAttribute(position, i), joint[skinIndex.getX(i)])
       this.driver = new Driver(rig, this.hands, backOf(rig, position.count, corner))
+      this.cyclist = new Cyclist(rig, this.hands)
       this.feet = new Feet(rig, solesOf(rig, position.count, corner))
     })
     this.faceless = false
@@ -177,22 +180,24 @@ export class Avatar {
       h.mesh.visible = !yes || h.neck > 0
     }
   }
-  /** `speed` in m/s over the ground; `air`: how fast somebody rises or falls who has no ground under the feet; `ride`: behind the wheel of a car. */
-  update(dt: number, speed: number, air: number | false = false, ride?: Ride) {
+  /** `speed` in m/s over the ground; `air`: how fast somebody rises or falls who has no ground under the feet; `ride`: behind the wheel of a car
+   *  or on a bicycle. */
+  update(dt: number, speed: number, air: number | false = false, ride?: Ride | Cycling) {
     const rig = this.rig,
       G = this.gaits
     if (!rig) return
+    const car = ride && 'seat' in ride
     dt = Math.min(dt, 0.1)
     this.t += dt
     rig.clear()
-    this.model.scale.setScalar(ride ? 0.01 * this.driver.size : 0.01)
+    this.model.scale.setScalar(car ? 0.01 * this.driver.size : 0.01)
     this.root.updateWorldMatrix(true, false)
     const world = this.model.matrixWorld
     if (ride) {
       rig.add(this.sitting, this.t / this.sitting.dur, 1)
       rig.done()
       this.model.rotation.set(0, 0, 0)
-      this.driver.sit(dt, ride)
+      'seat' in ride ? this.driver.sit(dt, ride) : this.cyclist.sit(dt, ride)
       this.feet.reset()
       this.w.idle = 1
       this.w.g.fill(0)
@@ -217,9 +222,14 @@ export class Avatar {
       this.nod = (rig.p[head].y - rig.rp[head].y) * 0.004
     }
     this.lids(dt)
-    this.tail?.swing(dt, world, !!ride)
+    this.tail?.swing(dt, world, car)
     this.bones.forEach((b, i) => b.quaternion.copy(rig.q[i]))
     this.bones[0].position.copy(rig.hip)
+  }
+  /** Between the eyes, in the world. */
+  eyes(out: THREE.Vector3) {
+    const { rig } = this
+    return out.addVectors(rig.p[rig.id('LEye')], rig.p[rig.id('REye')]).multiplyScalar(0.5).applyMatrix4(this.model.matrixWorld)
   }
   /** Shares out the gaits by speed and moves the step on by the ground covered. */
   private stride(dt: number, speed: number, air: number | false) {

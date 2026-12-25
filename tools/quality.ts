@@ -1,5 +1,7 @@
 // The files can establish evidence and level. Fidelity itself is reviewed against spec/QUALITY.md.
-import { LEVELS, type Level } from '../site/levels.ts'
+import type { Recipe } from '../kit/types.ts'
+import { FINISHED, LEVELS, type Level } from '../site/levels.ts'
+import { levelOf } from './board.ts'
 
 const rows = ['Buildings', 'Ground', 'Green', 'Street', 'Materials', 'Movement', 'Cost', 'Remaining']
 
@@ -34,6 +36,25 @@ export function evidenceProblems(notes: string, level: Level): string[] {
   }
   if (views.size < 4) problems.push('Detail check needs four distinct Views in this block (x,y,bearing separated by |).')
   return problems
+}
+
+/** What is wrong with the passes a change adds. `seen` says whether a player sees any difference, `pr` is known on GitHub only. */
+export function passProblems(before: Recipe | undefined, after: Recipe, seen: boolean, pr?: { number: number; user: string }): string[] {
+  const old = before?.polished ?? [],
+    now = after.polished ?? [],
+    added = now.slice(old.length),
+    out: string[] = []
+  if (JSON.stringify(now.slice(0, old.length)) !== JSON.stringify(old))
+    out.push('Leave earlier entries in "polished" as they are and add yours at the end (spec/QUALITY.md#polished).')
+  if (!added.length || out.length) return out
+  if (added.length > 1) out.push(`Adds ${added.length} passes. One pull request is one pass.`)
+  if (levelOf(before) < FINISHED) out.push('A pass starts from Ultra. Hand that in first, then polish in the next pull request.')
+  if (levelOf(after) < FINISHED) out.push('A polished block has to stay at Ultra. Keep "finished" and both comparisons.')
+  if (!seen) out.push('Adds a pass, but nothing a player can see has changed. A look without a change does not count as one.')
+  if (pr && added.some(p => p.pr !== pr.number)) out.push(`The new pass has to name this pull request: "pr": ${pr.number}.`)
+  if (pr && added.some(p => p.by.toLowerCase() !== pr.user.toLowerCase()))
+    out.push(`The new pass has to name who did it: "by": "${pr.user}".`)
+  return out
 }
 
 export const tileBlocks = (tile: string) => [...'abcd'].flatMap(c => [1, 2, 3, 4].map(i => `${tile}_${c}${i}`))

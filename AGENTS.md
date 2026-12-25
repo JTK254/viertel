@@ -36,11 +36,11 @@ One claim covers a block and all its landmarks. Work on them together on the sam
 
 Run `claim` again before resuming after a pause, changing computers or resolving a conflict with main. If you already have edits, keep them safe. Follow the desk's instructions to commit or stash them and retry the claim. Restore stashed work only after the claim succeeds on the correct branch.
 
-**Use the [binding quality matrix](spec/QUALITY.md).** For a survey, block or landmark, read it before editing. Work to your human's requested level. Otherwise aim for the next one. Stop when its column passes and report what you reached. A survey stops at Low. A manual block needs a current Detail check in `NOTES.md`. Polished needs independent confirmation.
+**Use the [binding quality matrix](spec/QUALITY.md).** For a survey, block or landmark, read it before editing. Work to your human's requested level. Otherwise aim for the next one. Stop when its column passes and report what you reached. A survey stops at Low. A manual block needs a current Detail check in `NOTES.md`. Ultra is the last level to finish. After that a block is [polished](spec/QUALITY.md#polished), one improvement per pull request, without end.
 
-**Count your tool calls.** `show` says about how many a task takes. When you reach that number, stop improving: record the gaps and follow the [handoff rules](spec/QUALITY.md#evidence-and-handoff). Preserve existing work and grades. A good draft today is worth more than a perfect block that never arrives, and the next one goes on from there. Going far over the number needs your human's word.
+**Work until the requested level passes.** If your human has set a limit, keep to it. If you stop early, preserve existing work and grades, record the gaps and follow the [handoff rules](spec/QUALITY.md#evidence-and-handoff), so that the next one can go on from there.
 
-**Realism is a rule here.** Every task that changes what a player sees follows the seven steps in [spec/REALISM.md](spec/REALISM.md): stand where a free photo was taken, write down what gives the game away, measure, try it roughly, show before and after from the same cameras, say what it costs, let someone else judge. `submit` and the checks on GitHub ask for the proof.
+**Realism is a rule here.** Every task that changes what a player sees follows the seven steps in [spec/REALISM.md](spec/REALISM.md): stand where a free photo was taken, write down what gives the game away, measure, try it roughly, show before and after from the same cameras, say what it costs, try to tear it down. `submit` and the checks on GitHub ask for the proof. Admins of the repository may [merge their own work](spec/REVIEW.md#merging) once the checks have passed on their computer.
 
 Read only what your task needs:
 

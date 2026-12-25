@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { evidenceProblems, tileBlocks } from '../tools/quality.ts'
-import { brief, targets } from '../site/brief.ts'
-import { detailNote } from './bench.ts'
+import type { Pass, Recipe } from '../kit/types.ts'
+import { evidenceProblems, passProblems, tileBlocks } from '../tools/quality.ts'
+import { BLANK, brief, targets } from '../site/brief.ts'
+import { COMPARED, detailNote } from './bench.ts'
 
 test('quality handoff distinguishes a first pass from measured and reviewed work', () => {
   for (const [i, name] of ['Medium', 'High', 'Ultra', 'Polished'].entries())
@@ -18,17 +19,50 @@ test('quality handoff distinguishes a first pass from measured and reviewed work
   assert.match(evidenceProblems(detailNote('High').repeat(2), 3).join(), /one "## Detail check"/)
 })
 
+test('a polishing prompt carries the words of its human, or a line that nobody can overlook', () => {
+  const polish = (wish?: string) => brief('owner/project', 'block:405_5757_a4', 5, wish)
+  assert.ok(polish('  The railing is too thick.\n').endsWith('\n\nWhat to polish: The railing is too thick.'))
+  assert.ok(!polish('The railing is too thick.').includes(BLANK))
+  for (const nothing of [undefined, '', ' \n ']) assert.ok(polish(nothing).endsWith(BLANK))
+  // only polishing asks for it
+  assert.doesNotMatch(brief('owner/project', 'block:405_5757_a4', 4, 'The railing.'), /railing|What to polish/)
+})
+
+test('a change adds one honest pass at most, and only to a block that is already Ultra', () => {
+  const pass = (pr: number): Pass => ({ date: '2027-01-09', by: 'bob', agent: 'by hand', pr, what: 'Steps' }),
+    block = (polished?: Pass[], more = {}) =>
+      ({ title: 'Mill', stage: 'finished', by: ['ada'], compared: COMPARED, polished, ...more }) as unknown as Recipe,
+    me = { number: 8, user: 'Bob' },
+    said = (...a: Parameters<typeof passProblems>) => passProblems(...a).join(' ')
+  assert.equal(said(block(), block([pass(8)]), true, me), '')
+  assert.equal(said(block([pass(7)]), block([pass(7), pass(8)]), true, me), '')
+  assert.equal(said(block([pass(7)]), block([pass(7)]), false, me), '') // notes alone are fine
+  assert.match(said(block(), block([pass(8)]), false), /nothing a player can see/)
+  assert.match(said(block(), block([pass(7), pass(8)]), true), /Adds 2 passes/)
+  assert.match(said(block([pass(7)]), block([pass(8)]), true), /Leave earlier entries/)
+  assert.match(said(block([pass(7)]), block(), true), /Leave earlier entries/)
+  assert.match(said(undefined, block([pass(8)]), true), /starts from Ultra/)
+  assert.match(said(block(), block([pass(8)], { stage: 'draft' }), true), /has to stay at Ultra/)
+  assert.match(said(block(), block([pass(7)]), true, me), /"pr": 8/)
+  assert.match(said(block(), block([pass(8)]), true, { number: 8, user: 'eve' }), /"by": "eve"/)
+})
+
 test('the assignment offers only reachable upgrades and uses the survey tile for Low', () => {
   assert.deepEqual(targets(0), [1])
-  assert.deepEqual(targets(1), [2, 3, 4, 5])
-  assert.deepEqual(targets(3), [4, 5])
-  assert.deepEqual(targets(5), [])
+  assert.deepEqual(targets(1), [2, 3, 4])
+  assert.deepEqual(targets(3), [4])
+  // polishing starts from Ultra and never ends
+  assert.deepEqual(targets(4), [5])
+  assert.deepEqual(targets(5), [5])
   assert.equal(new Set(tileBlocks('404_5756')).size, 16)
   const survey = brief('owner/project', 'survey:404_5756', 1)
   assert.match(survey, /Claim survey:404_5756 .*Low.*--tile 404_5756/)
   assert.doesNotMatch(survey, /--target/)
   const high = brief('owner/project', 'block:405_5757_a4', 3)
   assert.match(high, /owner.github.io\/project\/join.txt.*Claim block:405_5757_a4 .*spec\/QUALITY.md.*405_5757_a4 --target High/)
-  assert.match(brief('owner/project', 'block:405_5757_a4', 5), /independent confirmation/)
+  assert.match(
+    brief('owner/project', 'block:405_5757_a4', 5),
+    /join\.txt and follow it\. Claim block:405_5757_a4 and polish it once, following spec\/QUALITY\.md#polished\./,
+  )
   assert.doesNotMatch(brief('owner/project', 'engine:rain'), /--target/)
 })

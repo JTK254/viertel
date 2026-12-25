@@ -1,40 +1,7 @@
 name: Visual comparison
+# Rendering takes up to half an hour, so nobody waits for it: start it by hand once in a while (docs/MAINTAINING.md).
+# Whoever changes the picture still brings a comparison from their own computer (spec/REALISM.md).
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'engine/**'
-      - 'kit/**'
-      - 'play/**'
-      - 'pipeline/**'
-      - 'public/**'
-      - '!public/reports/**'
-      - '!public/home/**'
-      - '!public/join.txt'
-      - 'world/**/recipe.json'
-      - 'world/**/survey.json'
-      - 'world/**/landmarks/**/*.ts'
-      - 'tools/landmark.ts'
-      - 'vite.config.ts'
-      - 'package-lock.json'
-  pull_request:
-    paths:
-      - 'engine/**'
-      - 'kit/**'
-      - 'play/**'
-      - 'pipeline/**'
-      - 'public/**'
-      - '!public/reports/**'
-      - '!public/home/**'
-      - '!public/join.txt'
-      - 'world/**/recipe.json'
-      - 'world/**/survey.json'
-      - 'world/**/landmarks/**/*.ts'
-      - 'tools/landmark.ts'
-      - 'vite.config.ts'
-      - 'package-lock.json'
-      - 'tools/compare.ts'
-      - '.github/workflows/visuals.yml'
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -49,14 +16,26 @@ jobs:
           path: after
           fetch-depth: 0
           persist-credentials: false
-      - name: Choose the actual parent of the tested merge or the previous tip of main
+      - name: Choose what to compare with
         id: base
         working-directory: after
         env:
-          # A PR synchronize event's before is the old topic head, not the base of the merge.
-          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+          ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
         run: |
-          echo "sha=$(git rev-parse --verify "${BEFORE:-HEAD^1}^{commit}")" >> "$GITHUB_OUTPUT"
+          base=
+          if [ "$ON_MAIN" = true ]; then
+            # Go on from the newest version in the archive, so that nothing between two runs is left out.
+            for sha in $(git show origin/visual-history:index.json | jq -r '.[].sha'); do
+              if [ "$sha" != "$(git rev-parse HEAD)" ] && git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then
+                base=$sha
+                break
+              fi
+            done
+          else
+            # Another branch is compared with where it left main.
+            base=$(git merge-base origin/main HEAD)
+          fi
+          echo "sha=$(git rev-parse --verify "${base:-HEAD^1}^{commit}")" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           ref: ${{ steps.base.outputs.sha }}
@@ -87,7 +66,7 @@ jobs:
 
   # Only this fresh runner can write. No game code or artifact is executed here.
   archive:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: compare
     runs-on: ubuntu-latest
     permissions:

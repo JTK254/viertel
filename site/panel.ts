@@ -5,7 +5,7 @@ import { BLOCK, blockOrigin, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, placeOf, type Taken } from './claims.ts'
 import { inNrw, livingMap, pips, type Germany, type Spot } from './city.ts'
 import { $, el, n } from './common.ts'
-import { buildLabel, gainOf, goalOf, LEVELS, type MapLevel } from './levels.ts'
+import { buildLabel, gainOf, goalOf, levelName, LEVELS, nextName, type MapLevel } from './levels.ts'
 import { avatar } from './people.ts'
 import { taskSearch } from './tasks.ts'
 
@@ -21,6 +21,7 @@ const ago = (t: string) => {
   const min = Math.max(0, Math.round((Date.now() - +new Date(t)) / 6e4))
   return min < 60 ? `${min} min ago` : min < 48 * 60 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} days ago`
 }
+const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
 type Kid = Node | string | null | undefined | false
 
 export function panel(b: Board, de: Germany, base: string, districtOf: (id: string) => string, assign: (key: string) => void) {
@@ -113,6 +114,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       goal = goalOf(k.level),
       place = `block:${id}`,
       here = spots.filter(q => q.id === id),
+      passes = k.polished ?? [],
       task = b.tasks.find(t => t.key === place)
     single(() => {
       const busy = claims?.filter(c => placeOf(c.key) === place) ?? []
@@ -131,12 +133,19 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
           'div',
           { className: 'about' },
           el('h3', { textContent: k.title ?? task?.title.replace(/^Build (.)/, (_, c: string) => c.toUpperCase()) ?? id }),
-          el('p', { className: 'place-meta' }, pips(k.level), el('b', { textContent: LEVELS[k.level].name }), ' · ', code(id)),
+          el(
+            'p',
+            { className: 'place-meta' },
+            pips(k.level, passes.length),
+            el('b', { textContent: levelName(k.level, passes.length) }),
+            ' · ',
+            code(id),
+          ),
           ...busy.map(person),
           el(
             'div',
             { className: 'acts' },
-            !busy.length && task && k.level < 5 && take(place, buildLabel(k.level)),
+            !busy.length && task && take(place, buildLabel(k.level)),
             link(`${base}play/?at=${e + BLOCK / 2},${m + BLOCK / 2}`, 'Teleport there'),
           ),
           el(
@@ -155,18 +164,30 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
                 !!k.agents?.length && `with ${k.agents.join(', ')}`,
               ),
             k.about && el('p', { textContent: k.about }),
-            k.level < 5 &&
-              el(
-                'div',
-                { className: 'next' },
+            passes.length > 0 && h('Polished so far'),
+            // Newest first. What changed says more than how often.
+            ...passes
+              .toReversed()
+              .map((p, i) =>
                 el(
-                  'b',
-                  {},
-                  el('span', { textContent: `Next: ${LEVELS[goal].name}` }),
-                  el('span', { className: 'win', textContent: `+${n(Math.round(gainOf(k)))} points` }),
+                  'a',
+                  { className: 'item pass', href: `${hub}/pull/${p.pr}` },
+                  el('i', { textContent: `${passes.length - i}` }),
+                  el('b', { textContent: p.what }),
+                  el('small', { textContent: `${day(p.date)} · ${p.agent} · @${p.by}` }),
                 ),
-                el('p', { textContent: LEVELS[goal].next }),
               ),
+            el(
+              'div',
+              { className: 'next' },
+              el(
+                'b',
+                {},
+                el('span', { textContent: `Next: ${nextName(k.level, passes.length)}` }),
+                el('span', { className: 'win', textContent: `+${n(Math.round(gainOf(k)))} points` }),
+              ),
+              el('p', { textContent: LEVELS[goal].next }),
+            ),
             ...b.tasks
               .filter(t => t.block === id)
               .map(t =>

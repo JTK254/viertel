@@ -80,14 +80,14 @@ test('after a merge the newer version wins, whoever wrote it', () => {
   build(bob, block, 'finished', 'Fourth')
   assert.ok(bob.desk('submit', 'Done.').ok)
   merge(bob, `block/${block}`)
-  // now it is finished, whatever ada's old branch says
+  // now it is finished, whatever ada's old branch says, and from here on it is there to be polished
   const over = ada.desk('claim', task)
-  assert.ok(!over.ok)
-  assert.match(over.said, new RegExp(`Block ${block} is finished.*desk\\.ts tip ${block}.*folder is older than the project`, 's'))
+  assert.ok(over.ok, over.said)
   assert.equal(ada.git('branch', '--show-current'), `block/${block}`)
-  assert.match(ada.desk('next', '--all').said, new RegExp(`${task} `))
-  ada.follow(over.said.replace(/.*older than the project/s, ''))
-  assert.doesNotMatch(ada.desk('next', '--all').said, new RegExp(`${task} `))
+  assert.equal(title(ada, block), 'Fourth')
+  assert.match(ada.desk('next', '--all', '--kind', 'polish').said, /0 open tasks/) // hers, so nobody else is offered it
+  assert.ok(ada.desk('release', 'Only looked.').ok)
+  assert.match(ada.desk('next', '--all', '--kind', 'polish').said, new RegExp(`${task} +Polish Fourth`))
 })
 
 test('when two people have changed the same files, the desk asks before it claims', () => {

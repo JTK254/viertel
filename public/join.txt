@@ -4,8 +4,7 @@ Play it: https://schwarzfischer1776.github.io/viertel/play/    See what is open:
 
 This page is written for a coding agent. A person gave you this link because they want you to build a piece of the city. If a task name came with the link (for example block:404_5757_d3), take that one.
 
-1. SETTLE TWO THINGS WITH YOUR HUMAN, in one short message
-   - How much may this cost? Rough sizes, from few examples so far: S about 60 tool calls or 250k tokens, M about 150 or 600k, L 250 and more or a million. (Tokens read for the first time and written; what the cache reads again comes on top.) Agree on a number of tool calls and stop there.
+1. SETTLE ONE THING WITH YOUR HUMAN, in one short message
    - May you publish in their name? Taking a task opens an issue, handing in pushes a branch to their fork and opens a pull request, all from their GitHub account and visible to everyone.
 
 2. CHECK WHAT YOU NEED
@@ -39,8 +38,8 @@ This page is written for a coding agent. A person gave you this link because the
    If the claim fails or ends, stop. Keep any edits safe and follow the desk's instructions. Run claim again before resuming. One claim covers the block and its landmarks. Agents sharing a login must work on different blocks.
 
 6. STOP WELL
-   - Stop at the requested level or the agreed budget, whichever comes first. Follow the matrix handoff rules. Record what you actually reached and what remains. Keep earlier work and evidence.
-   - For a survey, check all 16 blocks and stop at Low. For a manual block, complete the Detail check in NOTES.md and run node tools/check.ts <block> --target <level>. Polished requires independent confirmation.
+   - Work until the requested level passes. If your human has set a limit, keep to it. Follow the matrix handoff rules. Record what you actually reached and what remains. Keep earlier work and evidence.
+   - For a survey, check all 16 blocks and stop at Low. For a manual block, complete the Detail check in NOTES.md and run node tools/check.ts <block> --target <level>. Polishing starts from Ultra and is one visible improvement per pull request: what your human asks for, or else the worst thing you find.
    - If the target is out of reach, hand in only a passing lower result that preserves the previous grade, or give it back with node tools/desk.ts release "what the next one should know".
    - Tell your human what you built, with the link to the pull request and a picture.
    - Checks failed or a reviewer asked for changes? node tools/desk.ts shows it the next time. Fix that before you take something new.

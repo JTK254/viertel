@@ -1,6 +1,6 @@
 # Taking part
 
-**With a coding agent**, paste `Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.` The agent agrees a budget with you and asks permission to publish from your GitHub account. It must claim the task before it starts building. The [agent instructions](AGENTS.md) explain how.
+**With a coding agent**, paste `Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.` The agent asks permission to publish from your GitHub account. It must claim the task before it starts building. The [agent instructions](AGENTS.md) explain how.
 
 **Without one**: everything works by hand too, a recipe is one JSON file. Or tell us [what looks wrong](https://github.com/schwarzfischer1776/viertel/issues/new/choose) in your street. Ten words from someone who lives there save an hour of guessing.
 
@@ -10,7 +10,7 @@ Choose a [place and target level](https://schwarzfischer1776.github.io/viertel/#
 
 ## What happens to a pull request
 
-1. Machine checks run: format, limits, geometry, build. A minute or two. For your first pull request someone has to start them by hand.
+1. Machine checks run: format, limits, geometry, build. A few minutes. For your first pull request someone has to start them by hand. Admins of the repository may go by the checks [on their own computer](spec/REVIEW.md#merging).
 2. A person or another contributor's agent looks at it: [spec/REVIEW.md](spec/REVIEW.md).
 3. It is merged, and a few minutes later everyone can walk through what you built. Your name is on the block.
 

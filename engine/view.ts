@@ -2,7 +2,16 @@
 import * as THREE from 'three'
 import type { Input } from './input.ts'
 import type { Physics } from './physics.ts'
-export type Target = { at: THREE.Vector3; eye: THREE.Vector3; yaw: number; q?: THREE.Quaternion; speed: number; car: boolean; size: number }
+export type Target = {
+  at: THREE.Vector3
+  eye: THREE.Vector3
+  yaw: number
+  q?: THREE.Quaternion
+  speed: number
+  /** Drives or rides: the camera follows by itself. */ car: boolean
+  /** On a bicycle. */ bike?: boolean
+  size: number
+}
 /** One frame of following something that went evenly from `was` to `now`. How far one stays behind depends on its speed alone and not on how
  *  long the frame took, so nothing twitches when a frame comes late. */
 export function follow(at: number, was: number, now: number, rate: number, dt: number): number {
@@ -45,7 +54,8 @@ export class View {
   pitch = -0.12
   mode = 0
   private dist = 0
-  private want = [3.6, 6.4]
+  /** How far away it likes to be from somebody on foot, in a car and on a bicycle. */
+  private want = [3.6, 6.4, 3.9]
   private at = new THREE.Vector3()
   private was = new THREE.Vector3()
   private fov = 58
@@ -114,9 +124,9 @@ export class View {
       this.ahead = null
     }
     this.pitch = Math.max(this.ahead === null ? -1.35 : lowest(wrap(this.yaw - t.yaw)), Math.min(1.2, this.pitch - ly * s))
-    const w = t.car ? 1 : 0
+    const w = t.bike ? 2 : t.car ? 1 : 0
     if (input.zoom) {
-      this.want[w] = Math.max(1.6, Math.min(w ? 16 : 9, this.want[w] * (1 + input.zoom * 0.12)))
+      this.want[w] = Math.max(1.6, Math.min(w === 1 ? 16 : 9, this.want[w] * (1 + input.zoom * 0.12)))
       input.zoom = 0
     }
     if (t.car && this.free < 0 && !this.inside) {
@@ -128,7 +138,9 @@ export class View {
     // speed opens the view a little: a car evenly, somebody on foot mostly from running to running as fast as possible
     const v = Math.abs(t.speed),
       sprint = t.car ? 0 : Math.min(1, Math.max(0, (v - 5.4) / 2.4)),
-      fov = (this.inside ? 68 : 58) + (t.car ? Math.min(14, v * 0.3) : Math.min(v, 5.4) * 0.5 + sprint * 6)
+      fov =
+        (!this.inside ? 58 : t.bike ? 76 : 68) +
+        (t.bike ? v * (this.inside ? 0.4 : 0.9) : t.car ? Math.min(14, v * 0.3) : Math.min(v, 5.4) * 0.5 + sprint * 6)
     this.fov += (fov - this.fov) * (1 - Math.exp(-dt * 4))
     // at the wheel one's own arms are very close
     const near = this.inside && t.car ? 0.08 : this.near
@@ -141,7 +153,8 @@ export class View {
       this.cam.position.copy(t.eye)
       if (t.q) {
         const e = new THREE.Euler().setFromQuaternion(t.q, 'YXZ')
-        if (this.free < 0) this.pitch += (-0.06 - this.pitch) * (1 - Math.exp(-dt * 3))
+        // from a saddle one looks down a little, over the handlebar
+        if (this.free < 0) this.pitch += ((t.bike ? -0.38 : -0.06) - this.pitch) * (1 - Math.exp(-dt * 3))
         this.cam.rotation.set(this.pitch + e.x * -1, this.yaw + Math.PI, -e.z * 0.8)
       } else this.cam.rotation.set(this.pitch, this.yaw + Math.PI, 0)
       this.first = true
@@ -182,7 +195,7 @@ export class View {
       from.addScaledVector(side, this.aside * Math.min(1, this.dist / 2))
     }
     // what hides three of five places on the body is a wall, less is a railing or a lamp post
-    const wide = t.car ? 3 : 1,
+    const wide = t.car && !t.bike ? 3 : 1,
       to = from.clone().addScaledVector(dir, far),
       ray = new THREE.Vector3(),
       clear = [

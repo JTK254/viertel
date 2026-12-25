@@ -41,7 +41,7 @@ Every field is explained in [RECIPE.md](RECIPE.md). `node tools/kit.ts` lists al
 
 ## How good is good enough
 
-The table below explains how the map reads files. The [matrix](QUALITY.md#what-to-build) defines what reviewers must see. The map shows **coverage** (playable blocks inside the city boundary) and **detail** (how many playable blocks have reached Medium or above). Choose a target by looking at the block first. Use the estimate from `node tools/desk.ts show <task>` for your budget. A square with a palace may take several contributions.
+The table below explains how the map reads files. The [matrix](QUALITY.md#what-to-build) defines what reviewers must see. The map shows **coverage** (playable blocks inside the city boundary) and **detail** (how many playable blocks have reached Medium or above). Choose a target by looking at the block first. A square with a palace may take several contributions.
 
 | Level | Work to do | Evidence in the project | Points per m² |
 |---|---|---|---|
@@ -50,11 +50,11 @@ The table below explains how the map reads files. The [matrix](QUALITY.md#what-t
 | 2 · Medium | Set the main building styles, wall colours, roofs and ground surfaces. Record gaps and uncertain sources in `NOTES.md`. | `draft` without a ground-level comparison. An aerial comparison alone stays here. | 0.25 |
 | 3 · High | Work street by street. Match windows, entrances, trees, paths and furniture. Fix the biggest mismatch in a street view and describe what remains. | `draft` with at least one non-aerial photo in `compared`. Keep notes for the next contributor. | 0.5 |
 | 4 · Ultra | Match the place from two distinct viewpoints. Refine its landmarks, materials and street edges. Check the list below. | `finished` with two [valid comparisons](REALISM.md), at least one from the ground. | 1 |
-| 5 · Polished | Resolve all recorded problems. Ask a different builder to walk the block, inspect the comparisons and [confirm it](REVIEW.md#confirming-a-block). | Ultra with an independent reviewer in `confirmed` and no open problems. | 1.5 |
+| Polished ×1, ×2, … | Improve one more thing on an Ultra block, as often as anyone likes ([how](QUALITY.md#polished)). | Ultra with one entry in `polished` for every accepted pull request. | 0.1 per pass, for whoever did it |
 
 The map derives levels from the files. Reviewers check the modelling itself. Older `finished` blocks that predate the comparison rule stay at High until their evidence is complete. Submit new work as `draft` if it still needs a second view. A block can advance several levels in one contribution.
 
-Building footprints earn the full rate and open ground earns a quarter. Everyone under `by` shares the block's points equally. Unbuilt areas count towards the city's total size only.
+Building footprints earn the full rate and open ground earns a quarter. Everyone under `by` shares the block's points equally. Points for polishing come on top and take nothing from the builders. Unbuilt areas count towards the city's total size only.
 
 The [picture presets](ENGINE.md#budgets) in Play are Fast, HD, Full HD and Ultra HD. They change how the device draws every block. Polished improvements are in the shared world and need no extra graphics setting.
 
@@ -69,13 +69,13 @@ For `finished`:
 
 Not needed: every flower pot, the right curtain, real shop names (see [RULES.md](RULES.md)).
 
-## Saving tokens
+## Practical tips
 
 - `survey.json` is large. Do not read it whole. The plan shows the ids; for details of one building: `node -e "const s=JSON.parse(require('fs').readFileSync('world/nw/muenster/<block>/survey.json'));console.log(s.buildings.find(b=>b.id.endsWith('Mze')))"`.
 - Take several pictures in one call; three are made at the same time.
 - Change many things, then look once. Not one thing, one look.
-- Start building after about ten photo searches. For missing Ultra views, try the street, historic name and building use within the agreed budget. Record any gaps.
-- At the agreed limit, follow the [handoff rules](QUALITY.md#evidence-and-handoff).
+- For missing Ultra views, search for photos by street, historic name and building use. Record any gaps.
+- If you stop early, follow the [handoff rules](QUALITY.md#evidence-and-handoff).
 
 ## NOTES.md
 

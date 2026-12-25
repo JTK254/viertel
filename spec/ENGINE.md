@@ -11,7 +11,7 @@ contributors ──────────▶ recipe.json ┘
 
 - **`pipeline/`** turns official data into `survey.json`. Runs on a contributor's machine, rarely.
 - **`kit/`** is pure: survey and recipe in, arrays out. No browser, no three.js, no randomness except `random(seed)`. The same code runs in the game's workers, in the checks and in the tests. `kit/block.ts` `assemble()` is the way in; `ground.ts`, `rows.ts` (which way cobbles lie), `roads.ts`, `building.ts`, `furnish.ts` do the work; `mesh.ts` and `shapes.ts` are the tools.
-- **`engine/`** draws and plays. `stage.ts` sets up light and materials, `world.ts` streams blocks (simple beyond 200 m, full detail near), `game.ts` ties walker, car, camera, sound and map together. All opaque things share one material (`surface.ts`) with texture layers, so a block is a handful of draw calls.
+- **`engine/`** draws and plays. `stage.ts` sets up light and materials, `world.ts` streams blocks (simple beyond 200 m, full detail near), `game.ts` ties walker, car, bicycle, camera, sound and map together. All opaque things share one material (`surface.ts`) with texture layers, so a block is a handful of draw calls.
 - **`tools/`** are for contributors and the site build. `vite.config.ts` lists every data file the site consists of.
 
 The kit works in metres with x east, y north, z up. `Mesh.pack()` turns that into the renderer's axes (x, z, −y). The engine keeps positions relative to `world.origin`; `world.pos(e, n, h)` and `world.map(v)` convert.
@@ -81,6 +81,14 @@ What cobbles, lawn and hedge cost on the Schlossplatz, in milliseconds per frame
 | looking down at the stones | 0.2 | 1.2 | 1.8 |
 
 Which stones the texture holds is written once, in `SETTS` in `kit/materials.ts`; after a change there run `node pipeline/textures.ts cobbles`. It is a picture of the ground: for a wall of rough stones take `sett-small`.
+
+## Bicycles
+
+Every parked bicycle can be taken with E and left anywhere. `engine/cycle.ts` has the one somebody rides. It is no rigid body like the car: the rider keeps the balance, so it only works out speed, curve and two wheels that follow the ground, and the lean comes from speed and curve. How fast it goes is `RIDE` in `engine/pace.ts`: 29 km/h at ease, 45 with Enter or Shift. That takes more power than people have, or full speed would take a minute. Grass, gravel and kerbs cost speed, and what is higher than `KERB` is a wall. It is pushed out of walls and cars at three places along its length, in steps of at most 10 cm. Where the built city ends it stops, and only the way back is open.
+
+`bikeParts` in `kit/bikes.ts` makes the same model as `bikeModel`, in parts that turn, and `bikeFit` says where saddle, grips and pedals are. From that `engine/cyclist.ts` seats either person on any kind: hips on the saddle, fists around the grips, feet on the pedals, and the left foot on the ground when it stands. A new kind of bicycle needs an entry in the kit and nothing here. `engine/cyclesound.ts` has tyres, dynamo, ratchet and bell.
+
+`tests/cycle.test.ts` holds all this. `node tools/playtest.ts --only bike` rides through the real city, 200 times into its walls as well. On level "HD" riding costs 0.1 to 0.2 ms per frame and 14 draw calls more than walking.
 
 ## Sound
 
