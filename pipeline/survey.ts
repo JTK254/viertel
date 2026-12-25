@@ -594,16 +594,6 @@ for (const id of wanted) {
     smooth = c.diff(roadU, setts)
   put('asphalt', 'road', clear(smooth))
   put('sett', 'road', clear(setts))
-  // The game brakes a car wherever the map says water, even on a bridge above it. Until engine/drive.ts looks at the height as well, a strip
-  // of carriageway stays there. It is narrower than the deck, so that from above the deck hides it.
-  put(
-    'asphalt',
-    'road',
-    c.and(
-      c.union(hanging.filter(b => hit(b.box)).flatMap(b => c.ribbon(b.line, b.w - 1, false))),
-      c.union(A.filter(a => a.s === 'water').flatMap(a => wound(a.rings))),
-    ),
-  )
 
   // dropped kerbs: where a path, lane or crossing meets a carriageway
   const drops: number[][] = [],
