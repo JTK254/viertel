@@ -6,7 +6,7 @@ import { dot, normalOf, type Paint, type V2, type V3 } from '../../../../../kit/
 import { Face, box, prism, tube } from '../../../../../kit/shapes.ts'
 
 const WHITE: Paint = { mat: 'plaster', tint: '#dedcd5' },
-  BEAM: Paint = { mat: 'wood', tint: '#35302f' },
+  BEAM: Paint = { mat: 'wood', tint: '#26252a' },
   PLINTH: Paint = { mat: 'plaster', tint: '#45464a' },
   TILE: Paint = { mat: 'roof-tile', tint: '#2a2523' },
   GREEN: Paint = { mat: 'paint', tint: '#172a27' },
@@ -98,9 +98,12 @@ function timber(p: Part, f: Face, u0: number, u1: number, top: number, holes: Ho
       }
       if (u < u1) beam(u, v, u1, v + h)
     }
-  for (const [v, h] of [[0.42, 0.2], [1.24, 0.13], [2.3, 0.12], [3.1, 0.14], [3.72, 0.2], [4.34, 0.13], [5.12, 0.12], [top - 0.22, 0.2]]) rail(v, h) // prettier-ignore
+  for (const [v, h] of [[1.24, 0.13], [2.3, 0.12], [3.1, 0.14], [3.72, 0.2], [4.34, 0.13], [5.12, 0.12], [top - 0.22, 0.2]]) rail(v, h) // prettier-ignore
   for (const u of posts)
-    for (const [v0, v1] of [[0.6, 3.74], [3.9, top - 0.2]] as const) {
+    for (const [v0, v1] of [
+      [0.1, 3.74],
+      [3.9, top - 0.2],
+    ] as const) {
       const q = holes.find(q => q.v > v0 - 0.5 && q.v < v1 && Math.abs(q.u - u) < q.w / 2 + W / 2 - 0.02)
       if (!q) beam(u - W / 2, v0, u + W / 2, v1, 0.026)
       else {
@@ -178,7 +181,7 @@ export default landmark({
     const axes = [3.4, 6.35, 9.35, 12.4],
       list = [low(U(-0.8)), ...axes.map(x => low(U(x))), high(U(-3.7)), high(U(-0.8)), ...axes.map(x => high(U(x)))],
       f = wall(out, [LEFT, 0], [RIGHT, 0], 0, WALL, WHITE, [...list, set(door, 1.2, 2.35, U(-6.4), 0.75)], fine)
-    f.block(m, 0, -0.6, U(RIGHT), 0.42, 0, 0.05, PLINTH)
+    f.block(m, 0, -0.6, U(RIGHT), 0.1, 0, 0.05, PLINTH)
     timber(
       out,
       f,
@@ -190,7 +193,11 @@ export default landmark({
       fine,
     )
     for (const [a, b] of [[1.85, 2.6], [8.55, 7.95], [13.95, 13.2], [-5.4, -4.5]]) brace(out, f, [U(a), 4.46], [U(b), 6.2]) // prettier-ignore
-    for (const [a, b] of [[1.85, 2.6], [13.95, 13.2]]) brace(out, f, [U(a), 1.36], [U(b), 3.72])
+    for (const [a, b] of [
+      [1.85, 2.6],
+      [13.95, 13.2],
+    ])
+      brace(out, f, [U(a), 1.36], [U(b), 3.72])
     const wing = shutter(fine)
     for (const x of [-0.8, ...axes]) for (const s of [-1, 1]) out.on(f, wing, U(x + s * 0.83), 1.3)
     if (fine) {
@@ -200,7 +207,11 @@ export default landmark({
       }
       tube(m, [[0.98, -0.3, WALL - 0.5], [0.98, -0.1, WALL - 0.8], [0.98, -0.1, 0]], 0.05, 7, DARK) // prettier-ignore
       const w = wheel()
-      for (const [x, v] of [[2, 0.54], [4.88, 0.42]]) out.on(f, w, U(x), v) // they stand on the ground, which falls to the right // prettier-ignore
+      for (const [x, v] of [
+        [2, 0.54],
+        [4.88, 0.42],
+      ])
+        out.on(f, w, U(x), v) // they stand on the ground, which falls to the right // prettier-ignore
       const lamp = lantern()
       for (const [x, z] of [[-7.4, 3.55], [-5.35, 3.35]]) out.on(f, lamp, U(x), z) // prettier-ignore
       f.block(m, U(-7.3), -0.4, U(-5.5), 0.4, 0, 1.1, { mat: 'concrete', tint: '#8f8b83' }) // two steps to the door
@@ -219,7 +230,16 @@ export default landmark({
     timber(out, g, 0, WING, WALL, holes(side), [0.08, 1.1, 2.3, 3.05, 3.8, 5, 6.12], fine)
     wall(out, [RIGHT, WING], [STEP, WING], -0.6, WALL, WHITE, [high(3), high(7), high(10.5)], fine)
     wall(out, [STEP, WING], [STEP, BACK], -0.6, WALL, WHITE, [high(5.5)], fine)
-    wall(out, [STEP, BACK], [LEFT, BACK], -0.6, WALL, WHITE, [3, 6, 9, 12].flatMap(u => [low(u), high(u)]), fine)
+    wall(
+      out,
+      [STEP, BACK],
+      [LEFT, BACK],
+      -0.6,
+      WALL,
+      WHITE,
+      [3, 6, 9, 12].flatMap(u => [low(u), high(u)]),
+      fine,
+    )
     wall(out, [LEFT, BACK], [LEFT, 0], -0.6, WALL, WHITE, [high(4), high(7.1), high(10.2)], fine)
     gable(out, LEFT, BACK, RIDGE, 2.4, -1, WHITE)
     gable(out, STEP, BACK, RIDGE, 2.4, 1, BEAM)
@@ -231,7 +251,12 @@ export default landmark({
     if (fine) {
       const L = Math.hypot(1, RISE),
         slope = new Face([0, 0, WALL], [0, -RISE / L, 1 / L], [1, 0, 0])
-      for (const [x, k, w, h] of [[-6.6, 6.5, 0.55, 0.6], [-2.6, 6.5, 0.55, 0.6], [-3, 3.3, 0.55, 0.6], [-7.2, 2, 0.8, 1]]) {
+      for (const [x, k, w, h] of [
+        [-6.6, 6.5, 0.55, 0.6],
+        [-2.6, 6.5, 0.55, 0.6],
+        [-3, 3.3, 0.55, 0.6],
+        [-7.2, 2, 0.8, 1],
+      ]) {
         slope.block(m, x - w / 2 - 0.07, k - 0.07, x + w / 2 + 0.07, k + h + 0.07, 0, 0.09, ZINC)
         slope.panel(m, x - w / 2, k, x + w / 2, k + h, 0.095, { mat: 'metal', tint: '#39434d' })
       }
@@ -248,7 +273,10 @@ export default landmark({
         pane = stoneWindow({ w, h: 1.95, surround: 0, sill: 0, trim: WHITE, sashes: 1, transom: 0.6, bars: [1, 1], frame: '#4a4d4f', fw: 0.06, deep: 0.06, room: 'hall' }, fine) // prettier-ignore
       wall(out, a, b, -0.8, 3.85, WHITE, l > 0.6 ? [set(pane, w, 1.95, l / 2, 1.25)] : [], fine)
     }
-    m.face(bay.map(([x, y]): V3 => [x, y, 3.85]), { mat: 'roof-flat', tint: '#7d7f7e' })
+    m.face(
+      bay.map(([x, y]): V3 => [x, y, 3.85]),
+      { mat: 'roof-flat', tint: '#7d7f7e' },
+    )
     for (let i = 1; fine && i + 2 < bay.length; i++)
       tube(m, [[...bay[i], 3.84] as unknown as V3, [...bay[i + 1], 3.84] as unknown as V3], 0.09, 6, DARK)
     const hitBay = [...bay]
@@ -258,7 +286,16 @@ export default landmark({
     const strip: V2[] = [[LEFT, BACK], [-17.85, BACK], [-17.85, 0.05], [LEFT, 0.05]] // prettier-ignore
     const pane = stoneWindow({ w: 2, h: 1.9, surround: 0, sill: 0, trim: WHITE, sashes: 2, transom: 0, bars: [1, 1], frame, deep: 0.08, room: 'hall' }, fine) // prettier-ignore
     wall(out, strip[0], strip[1], -0.6, 3, WHITE, [], fine)
-    wall(out, strip[1], strip[2], -0.6, 3, WHITE, [1.9, 4.5, 7.1, 9.7, 12.3].map(u => set(pane, 2, 1.9, u, 0.6)), fine)
+    wall(
+      out,
+      strip[1],
+      strip[2],
+      -0.6,
+      3,
+      WHITE,
+      [1.9, 4.5, 7.1, 9.7, 12.3].map(u => set(pane, 2, 1.9, u, 0.6)),
+      fine,
+    )
     wall(out, strip[2], strip[3], -0.6, 3, WHITE, [set(pane, 2, 1.9, 1.9, 0.6)], fine)
     m.face([[-18.05, -0.1, 3], [LEFT, -0.1, 3.35], [LEFT, BACK + 0.1, 3.35], [-18.05, BACK + 0.1, 3]], { mat: 'metal', tint: '#7d8f88' }) // prettier-ignore
     if (fine) face(out, [[-18.05, -0.1, 2.85], [-18.05, BACK + 0.1, 2.85], [-18.05, BACK + 0.1, 3], [-18.05, -0.1, 3]], [-1, 0, 0], ZINC) // prettier-ignore

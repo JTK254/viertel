@@ -5,6 +5,18 @@
   "agents": ["Claude Opus 5.6"],
   "about": "The half-timbered restaurant in the palace garden, the lime avenue beside it, and the moat with its wooded banks, car parks and nursery school.",
   "view": [69, -4.8, 289.5, 7, 24.4, 1.8],
+  "compared": [
+    { "view": [69, -4.8, 289.4, 7.1, 24, 1.8], "photo": "https://commons.wikimedia.org/wiki/File:Schlossgarten_Restaurant_A_IMG_2992.jpg", "by": "RoxFuchs, CC BY-SA 4.0", "differs": "The bank before the house is planted too evenly: the photo has bare bark mulch, yews, thin spring shrubs and a round laurel. The awning has no lettering, the roof is greyer, moss lies in spots, and the upper windows have a bar too many." },
+    { "view": [28.8, 22.3, 242, 0.7, 31.2, 1.85], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster-Schloss_DSC8521.jpg", "by": "Rainer Halama, CC BY-SA 4.0", "differs": "The photo has snow and winter light. The real timbers are crooked and cracked, the top light of each window is one pane, and the chairs, trough and metal box along the wall are missing. Wheels and shutters stand up to 0.3 m off." }
+  ],
+  "problems": [
+    [159, 236, "outline", "Blank grey walls show where the low wings of the nursery school meet its main part; the low roofs are flat in reality."],
+    [227, 112, "outline", "Walls and windows of the halls are guessed: no free photo from the ground, only roof and height are known."],
+    [31, 6, "green", "The planted bank is too uniform and too green; bark mulch, yews and bare shrubs are missing."],
+    [46, 0, "ground", "A hairline shows on the lawn at the border with 404_5757_c4, also without this recipe."],
+    [30, 14, "life", "The lamps on posts, the chairs along the wall and the closed parasols of the terrace are missing."],
+    [16, 21, "outline", "Rear, north-east gable and kitchen of the restaurant are guessed from above."]
+  ],
   "landmarks": [
     { "src": "schlossgarten-restaurant", "replaces": ["DENW49AL00009Myy"] },
     { "src": "steg" }
@@ -119,7 +131,7 @@
       [34, 3.6, 1.2, 0.7, "Berberis"],
       [36.6, 9.4, 1, 0.5, "Buxus"],
       [33.6, 8.6, 2.4, 1, "Berberis"],
-      [46.5, 14.5, 20, 4.2, "Quercus"],
+      [46.5, 14.5, 20, 2.9, "Quercus"],
       [51.5, 16.5, 22, 4.6, "Quercus"]
     ],
     "remove": [
