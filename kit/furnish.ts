@@ -25,6 +25,17 @@ const steps = (p: P2[], d: number): P2[] =>
       n = Math.max(1, Math.ceil(Math.hypot(q[0] - a[0], q[1] - a[1]) / d))
     return Array.from({ length: n }, (_, k): P2 => [a[0] + ((q[0] - a[0]) * (k + 1)) / n, a[1] + ((q[1] - a[1]) * (k + 1)) / n])
   })
+/** How far a place is from the middle line of a surveyed bridge, seen from above, in metres. */
+export const toBridge = (b: Survey['bridges'][number], x: number, y: number) => {
+  let d = 1e9
+  for (let i = 3; i + 2 < b.p.length; i += 3) {
+    const [a, c, e, f] = [b.p[i - 3], b.p[i - 2], b.p[i], b.p[i + 1]].map(v => v / 100),
+      [dx, dy] = [e - a, f - c],
+      t = Math.max(0, Math.min(1, ((x - a) * dx + (y - c) * dy) / (dx * dx + dy * dy || 1)))
+    d = Math.min(d, Math.hypot(a + dx * t - x, c + dy * t - y))
+  }
+  return d
+}
 
 export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site, out: Out, over: Mesh): Instances {
   const { m, hit, clear, fine } = out,
@@ -310,6 +321,8 @@ export function furnish(s: Survey, r: Recipe | undefined, g: Ground, site: Site,
 
   // ---- bridges
   for (const b of s.bridges) {
+    // deck, rails and what carries people go together
+    if (r?.removeBridges?.some(([x, y, R]) => toBridge(b, x, y) < R)) continue
     const p: V3[] = []
     for (let i = 0; i + 2 < b.p.length; i += 3) p.push([b.p[i] / 100, b.p[i + 1] / 100, b.p[i + 2] / 100 + 0.05])
     if (p.length < 2) continue

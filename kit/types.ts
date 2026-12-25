@@ -203,6 +203,8 @@ export type Recipe = {
   marks?: { k: 'dash' | 'solid' | 'zebra' | 'furt' | 'stop' | 'bay'; w: number; p: [number, number][] }[]
   props?: [string, number, number, number, (number | string)?][]
   removeProps?: [number, number, number][]
+  /** Takes away every surveyed bridge whose middle line passes within a radius: x, y, radius. */
+  removeBridges?: [number, number, number][]
   trees?: { add?: [number, number, number, number, string?][]; remove?: [number, number, number][]; set?: Record<string, string> }
   lines?: {
     k: 'hedge' | 'fence' | 'wall' | 'guard_rail' | 'rail' | 'chain' | 'reeds' | 'lilies'

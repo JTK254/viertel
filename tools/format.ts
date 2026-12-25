@@ -25,6 +25,7 @@ const ORDER = [
   'lineEdits',
   'props',
   'removeProps',
+  'removeBridges',
   'trees',
   'cars',
   'noCars',

@@ -12,7 +12,7 @@ Apply the [quality matrix](QUALITY.md) to the landmark and its approaches. Updat
 
 ## The file
 
-`world/<land>/<city>/<block>/landmarks/<name>.ts`, and in the block's recipe `"landmarks": [{ "src": "<name>", "replaces": ["<survey id>", …] }]`.
+`world/<land>/<city>/<block>/landmarks/<name>.ts`, and in the block's recipe `"landmarks": [{ "src": "<name>", "replaces": ["<survey id>", …] }]`. A surveyed bridge has no id. If your landmark brings its own, take the surveyed one away with [`removeBridges`](RECIPE.md#what-stands-on-it).
 
 ```ts
 import { stoneWindow, hole, front } from '../../../../../kit/classical.ts'
