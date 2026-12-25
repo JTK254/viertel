@@ -3,9 +3,10 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { Face, box, prism, sweep, tube } from '../../../../../kit/shapes.ts'
 
-const WALL: Paint = { mat: 'plaster', tint: '#efe4cf' },
+const WALL: Paint = { mat: 'plaster', tint: '#f3ead7' },
   BASE: Paint = { mat: 'plaster', tint: '#b28581' },
   TRIM: Paint = { mat: 'stone', tint: '#e0d9c6' },
+  BAND: Paint = { mat: 'plaster', tint: '#8a5a50' },
   TREAD: Paint = { mat: 'stone', tint: '#958673' },
   ROOF: Paint = { mat: 'roof-tile', tint: '#aa573e' },
   METAL: Paint = { mat: 'paint', tint: '#383830' },
@@ -56,9 +57,20 @@ export default landmark({
       [-13.7, 14.24],
     ]
     prism(out.hit, plan, -1, 11.6)
-    const panes = [1.06, 2.18].map(h =>
+    const panes = [1.08, 2.14].map(h =>
       stoneWindow(
-        { w: 1.04, h, trim: TRIM, transom: h > 2 ? 0.76 : 0, sashes: 2, bars: [1, 2], frame: '#fbfbee', fw: 0.05, surround: 0.135 },
+        {
+          w: 0.94,
+          h,
+          trim: TRIM,
+          transom: h > 2 ? 0.7 : 0,
+          sashes: 2,
+          bars: [1, 2],
+          frame: '#fbfbee',
+          fw: 0.05,
+          surround: 0.2,
+          proud: 0.025,
+        },
         fine,
       ),
     )
@@ -70,18 +82,19 @@ export default landmark({
         upper: Opening[] = []
       const count = Math.round(l / 3)
       for (let k = 0; k < count; k++) {
-        const u = ((k + 0.5) * l) / count,
+        // The front is measured: three axes in the middle bay, three on either side of it.
+        const u = i === 0 ? [2.6, 5.1, 7.65][k] : i === 4 ? [1.35, 3.9, 6.4][k] : i === 2 ? 4.7 + (k - 1) * 2.95 : ((k + 0.5) * l) / count,
           middle = i === 2 && k === 1
         if (!middle) {
-          lower.push({ u, v: 0.67, part: panes[0], ring: holeOf(1.04, 1.06) })
-          upper.push({ u, v: 3.14, part: panes[1], ring: holeOf(1.04, 2.18) })
+          lower.push({ u, v: 0.84, part: panes[0], ring: holeOf(0.94, 1.08) })
+          upper.push({ u, v: 3.38, part: panes[1], ring: holeOf(0.94, 2.14) })
         }
-        upper.push({ u, v: 7.6, part: panes[1], ring: holeOf(1.04, 2.18) })
+        upper.push({ u, v: 7.88, part: panes[1], ring: holeOf(0.94, 2.14) })
       }
-      wall(out, a, b, -1, 2.3, BASE, lower, fine)
-      wall(out, a, b, 2.3, 11.56, WALL, upper, fine)
+      wall(out, a, b, -1, 2.48, BASE, lower, fine)
+      wall(out, a, b, 2.48, 11.56, WALL, upper, fine)
     }
-    for (const z of [2.28, 6.42, 11.34])
+    for (const z of [2.42, 6.58, 11.34])
       sweep(
         m,
         plan,
@@ -92,7 +105,7 @@ export default landmark({
           [0, 0.16],
         ],
         z,
-        z === 6.42 ? BASE : TRIM,
+        z === 6.58 ? BAND : TRIM,
         true,
       )
     const corners: V3[] = [
@@ -107,6 +120,14 @@ export default landmark({
     m.face([corners[1], corners[2], right], ROOF)
     m.face([corners[2], corners[3], left, right], ROOF)
     m.face([corners[3], corners[0], left], ROOF)
+    if (fine) {
+      const tilt = Math.atan2(8.48, 7.5),
+        slope = new Face([0, 0, 0], [0, -Math.sin(tilt), Math.cos(tilt)]),
+        light = new Part()
+      slope.block(light.m, -0.5, 0, 0.5, 1.15, -0.04, 0.1, { mat: 'copper', tint: '#7fa39a' })
+      slope.panel(light.m, -0.42, 0.08, 0.42, 1.07, 0.11, { mat: 'metal', tint: '#46555c' })
+      for (let i = 0; i < 8; i++) out.put(light, [-9.1 + i * 2.5, 1.4, 11.56 + (1.78 * 8.48) / 7.5])
+    }
     m.face([f.at(-4.76, 11.46, 0.53), f.at(4.76, 11.46, 0.53), f.at(0, 13.16, 0.53)], WALL)
     for (const s of [-1, 1])
       m.face(

@@ -3,10 +3,10 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, prism, sweep, tube } from '../../../../../kit/shapes.ts'
 
-const BRICK: Paint = { mat: 'brick-fine', tint: '#81443c' },
-  STONE: Paint = { mat: 'ashlar', tint: '#b7ad9a' },
-  ZINC: Paint = { mat: 'metal', tint: '#959b98' },
-  TILE: Paint = { mat: 'roof-tile', tint: '#664a3e' },
+const BRICK: Paint = { mat: 'brick-fine', tint: '#70524a' },
+  STONE: Paint = { mat: 'dressed', tint: '#b7ad9a' },
+  ZINC: Paint = { mat: 'metal', tint: '#7b807e' },
+  TILE: Paint = { mat: 'roof-tile', tint: '#54423a' },
   FRAME: Paint = { mat: 'metal', tint: '#c1caca' }
 
 // The surveyed middle bay preserves the heights. The DOP shows both ends
@@ -75,20 +75,20 @@ export default landmark({
   build({ fine }) {
     const part = new Part(),
       m = part.m
-    const windows = [1.06, 2.1, 2.1, 2.1].map((h, i) =>
+    const windows = [1, 2.15, 2.1, 2.05].map((h, i) =>
       stoneWindow(
         {
-          w: 1.26,
+          w: 1.17,
           h,
           sashes: 1,
           transom: 0,
           bars: [1, 1],
           surround: 0,
-          sill: 0,
-          fw: 0.068,
+          sill: 0.05,
+          fw: 0.075,
           deep: 0.16,
-          trim: BRICK,
-          frame: '#e6e9e7',
+          trim: { mat: 'paint', tint: '#c4c2b9' },
+          frame: '#eceeea',
           seed: i + 6,
         },
         fine,
@@ -100,16 +100,15 @@ export default landmark({
       light = new Face([0, 0, 0], [0, -0.377, 0.926])
     light.block(roofLight.m, -0.57, 0, 0.57, 1.31, -0.17, 0.105, ZINC)
     light.panel(roofLight.m, -0.48, 0.08, 0.48, 1.22, 0.119, { mat: 'metal', tint: '#495362' })
-    const facade = (a: V2, b: V2, count: number, entry = false) => {
+    const facade = (a: V2, b: V2, axes: readonly number[], entry = false) => {
       const list: Opening[] = [],
         length = Math.hypot(b[1] - a[1], b[0] - a[0])
-      for (let j = 0; j < count; j++) {
-        const axis = (length * (j + 0.5)) / count
+      for (const axis of axes) {
         for (const s of [-1, 1]) {
-          const u = axis + s * 0.85
-          for (const [k, v] of [0.65, 3, 6.98, 10.96].entries()) {
+          const u = axis + s * 0.78
+          for (const [k, v] of [0.72, 3.85, 7.42, 10.9].entries()) {
             if (entry && k < 2 && Math.abs(u - length * 0.6) < 3.35) continue
-            list.push({ u, v, part: windows[k], ring: holeOf(1.26, k ? 2.1 : 1.06) })
+            list.push({ u, v, part: windows[k], ring: holeOf(1.17, [1, 2.15, 2.1, 2.05][k]) })
           }
         }
       }
@@ -122,9 +121,27 @@ export default landmark({
       return f
     }
     for (let i = 0; i < 3; i++) {
-      const n = [6, 5, 4][i]
-      const a = facade(east[i], east[i + 1], n, i === 1),
-        b = facade(west[i + 1], west[i], n)
+      // Pairs of windows every 3.95 m, counted back from the corner at Universitätsstraße. The garden side has no photo.
+      const n = [6, 5, 4][i],
+        a = facade(
+          east[i],
+          east[i + 1],
+          [
+            [1.9, 5.8, 9.7, 13.6, 17.5, 21.4, 25.3],
+            [3, 6.95, 10.9, 14.85, 18.8],
+            [1.75, 5, 8.8, 12.62],
+          ][i],
+          i === 1,
+        ),
+        b = facade(
+          west[i + 1],
+          west[i],
+          [
+            [2, 5.9, 9.8, 13.7, 17.6, 21.5, 25.4],
+            [2, 5.9, 9.8, 13.7, 17.6, 21.5],
+            [2.4, 6.6, 10.8, 15],
+          ][i],
+        )
       for (const [f, points, k] of [
         [a, east, i],
         [b, west, i + 1],
@@ -147,14 +164,24 @@ export default landmark({
     for (const i of [0, 3]) {
       const a = i ? east[i] : west[i],
         b = i ? west[i] : east[i]
-      const f = wall(part, a, b, -1, eave, BRICK, [], fine),
-        u = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2
+      const L = Math.hypot(a[0] - b[0], a[1] - b[1]),
+        tall = L - 7.2,
+        /** Floors of the staircase. */ steps = [0.72, 3.85, 7.3, 10.75]
+      // French windows light the stairs of each short end, with three small panes beside them.
+      const f = wall(
+        part,
+        a,
+        b,
+        -1,
+        eave,
+        BRICK,
+        steps.map(v => ({ u: tall, v, part: windows[1], ring: holeOf(1.17, 2.15) })),
+        fine,
+      )
       m.face([[...a, eave], [...b, eave], ridges[i]], TILE)
-      // Glazed stairwell in the centre of each short end.
-      f.block(m, u - 1.42, 0.3, u + 1.42, 14, 0, 0.12, { mat: 'metal', tint: '#333b3d' })
       if (fine) {
-        for (let k = 0; k < 4; k++) f.block(m, u - 1.4, 0.35 + k * 3.47, u + 1.4, 0.52 + k * 3.47, 0.12, 0.19, ZINC)
-        for (let k = -1; k <= 1; k++) f.block(m, u + k * 1.35 - 0.04, 0.3, u + k * 1.35 + 0.04, 14, 0.12, 0.19, FRAME)
+        for (const v of steps) for (const z of [0.45, 0.95]) f.block(m, tall - 0.64, v + z, tall + 0.64, v + z + 0.04, 0.02, 0.06, ZINC)
+        for (const v of [4.4, 7.7, 11]) f.block(m, L - 3.6, v, L - 3.1, v + 1, 0, 0.03, { mat: 'metal', tint: '#39424a' })
       }
     }
     sweep(
