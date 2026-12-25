@@ -281,6 +281,119 @@ const inBuilding = (x: number, y: number, pad = 0) =>
       (inside(x, y, b.foot) || (pad > 0 && b.foot.some(r => nearestOn([x, y], [...r, r[0]]).d < pad))),
   )
 
+// ---------------------------------------------------------------- bridges
+/** The survey office lists larger bridges among the buildings. As one, a bridge would get a flat roof with vents, right on the carriageway.
+ *  Where a mapped way runs over it, it gives that way its height instead. */
+const spans = blds.filter(b => b.useClass === 53001 && bridges.some(r => walk(r.line, 2, 0).some(s => inside(s.p[0], s.p[1], b.foot))))
+const topOf = (p: XY): number | undefined => {
+  for (const b of spans)
+    if (p[0] >= b.box[0] && p[0] <= b.box[2] && p[1] >= b.box[1] && p[1] <= b.box[3])
+      for (const f of b.faces)
+        if (
+          f.kind === 'roof' &&
+          inRing(
+            p[0],
+            p[1],
+            f.rings[0].map(q => [q[0], q[1]] as XY),
+          )
+        ) {
+          const [a, u, v] = f.rings[0],
+            det = (u[0] - a[0]) * (v[1] - a[1]) - (v[0] - a[0]) * (u[1] - a[1])
+          if (Math.abs(det) < 1e-6) return a[2]
+          const i = ((p[0] - a[0]) * (v[1] - a[1]) - (v[0] - a[0]) * (p[1] - a[1])) / det,
+            j = ((u[0] - a[0]) * (p[1] - a[1]) - (p[0] - a[0]) * (u[1] - a[1])) / det
+          return a[2] + i * (u[2] - a[2]) + j * (v[2] - a[2])
+        }
+}
+/** The same up to 4 m beside it, because the pavements of a bridge often reach out over the part that was surveyed. */
+const besideTop = (p: XY) => {
+  for (const d of [0, 2, 4])
+    for (let a = 0; a < (d ? 8 : 1); a++) {
+      const z = topOf([p[0] + d * Math.cos((a * Math.PI) / 4), p[1] + d * Math.sin((a * Math.PI) / 4)])
+      if (z !== undefined) return z
+    }
+}
+/** Height of every deck. Under a bridge the terrain model shows the river bed, so only the outer ends rest on it. In between counts the
+ *  surveyed bridge, or else the straight line, as for a path that passes below it. A bridge mapped in several pieces is one: where they
+ *  meet, nothing touches the ground. */
+const decks = (() => {
+  const key = (p: XY) => `${Math.round(p[0] * 20)},${Math.round(p[1] * 20)}`,
+    ends = new Map<string, { p: XY; z: number; to: { k: string; L: number }[] }>()
+  for (const { line } of bridges) {
+    const a = line[0],
+      b = line[line.length - 1],
+      L = Math.max(0.1, lengthOf(line))
+    for (const [p, o] of [
+      [a, b],
+      [b, a],
+    ]) {
+      const e = ends.get(key(p)) ?? { p, z: dgm.at(p[0], p[1]), to: [] }
+      e.to.push({ k: key(o), L })
+      ends.set(key(p), e)
+    }
+  }
+  // the other side may lie on ground that nobody has surveyed yet
+  for (const e of ends.values())
+    if (Number.isNaN(e.z)) e.z = topOf(e.p) ?? e.to.map(t => ends.get(t.k)!.z).find(z => !Number.isNaN(z)) ?? NaN
+  const joints = [...ends.values()].filter(e => e.to.length > 1).map(e => ({ e, ground: e.z }))
+  for (let n = 0; n < 60; n++)
+    for (const { e, ground } of joints) {
+      const near = e.to.reduce((s, t) => s + 1 / t.L, 0)
+      e.z = Math.max(ground, e.to.reduce((s, t) => s + ends.get(t.k)!.z / t.L, 0) / near)
+    }
+  const level = (p: XY, z: number) => {
+    const top = besideTop(p)
+    return top !== undefined && Math.abs(top - z) < 3 ? top : z
+  }
+  for (const { e } of joints) e.z = level(e.p, e.z)
+  return bridges.map(b => {
+    const z0 = ends.get(key(b.line[0]))!.z,
+      z1 = ends.get(key(b.line[b.line.length - 1]))!.z,
+      all = Math.max(0.1, lengthOf(b.line)),
+      p: [number, number, number][] = []
+    let at = 0
+    b.line.forEach((q, i) => {
+      const a = b.line[i - 1] ?? q,
+        L = Math.hypot(q[0] - a[0], q[1] - a[1]),
+        n = i && b.line.some(o => besideTop(o) !== undefined) ? Math.max(1, Math.ceil(L / 5)) : 1
+      for (let k = i ? 1 : n; k <= n; k++) {
+        const x = a[0] + ((q[0] - a[0]) * k) / n,
+          y = a[1] + ((q[1] - a[1]) * k) / n,
+          t = (at + (L * k) / n) / all,
+          last = i === b.line.length - 1 && k === n
+        p.push([x, y, !i ? z0 : last ? z1 : level([x, y], Math.max(z0 + (z1 - z0) * t, dgm.at(x, y) || 0))])
+      }
+      at += L
+    })
+    return { ...b, p }
+  })
+})()
+/** The parts of a road bridge that hang more than a metre above the ground. What the road brings along is on the deck there, not below it. */
+const hanging = decks
+  .filter(b => isRoad(b.tags))
+  .flatMap(b => {
+    const runs: XY[][] = []
+    let run: XY[] = []
+    for (let i = 1; i < b.p.length; i++) {
+      const [a, o] = [b.p[i - 1], b.p[i]],
+        n = Math.max(1, Math.ceil(Math.hypot(o[0] - a[0], o[1] - a[1])))
+      for (let k = i > 1 ? 1 : 0; k <= n; k++) {
+        const [x, y, z] = [0, 1, 2].map(j => a[j] + ((o[j] - a[j]) * k) / n)
+        if (z - dgm.at(x, y) > 1) run.push([x, y])
+        else if (run.length) {
+          runs.push(run)
+          run = []
+        }
+      }
+    }
+    return [...runs, run].filter(l => l.length > 1).map(line => ({ line, w: b.w, box: bounds([line]) }))
+  })
+const lakes = areas.filter(a => a.s === 'water').map(a => ({ rings: a.rings, box: bounds(a.rings) }))
+/** Under or right beside a bridge, on the water: whatever the maps show here belongs onto the deck, not into the river. */
+const afloat = (p: XY) =>
+  bridges.some(b => nearestOn(p, b.line).d < b.w / 2 + 3) &&
+  lakes.some(l => p[0] > l.box[0] && p[0] < l.box[2] && p[1] > l.box[1] && p[1] < l.box[3] && inside(p[0], p[1], l.rings))
+
 lap('buildings joined')
 // ---------------------------------------------------------------- trees
 type Tree = { at: XY; genus: string; h: number; r: number; src: string }
@@ -361,7 +474,7 @@ for (let e = wantBox[0]; e < wantBox[2]; e++)
             break
           }
         }
-    if (!top || nearTree([x, y], Math.max(2.6, h * 0.16)) || onRoad(x, y) || inBuilding(x, y, 0.8)) continue
+    if (!top || nearTree([x, y], Math.max(2.6, h * 0.16)) || onRoad(x, y) || inBuilding(x, y, 0.8) || afloat([x, y])) continue
     addTree({ at: [x, y], genus: '', h, r: crown(h, ''), src: 'lidar' })
   }
 
@@ -402,6 +515,19 @@ for (const id of wanted) {
     if (cut.length) paint.push({ s, r, p: loc(cut), ...extra })
   }
 
+  /** Outer rings one way round, holes the other. */
+  const wound = (rs: Rings) =>
+    c.union(
+      rs.map((r, i) =>
+        i === 0 || !rs.some((o, j) => j < i && inRing(r[0][0], r[0][1], o))
+          ? area(r) < 0
+            ? [...r].reverse()
+            : r
+          : area(r) > 0
+            ? [...r].reverse()
+            : r,
+      ),
+    )
   // areas, biggest first; water last so it always wins over lawns
   for (const a of A) {
     let extra = {}
@@ -419,23 +545,11 @@ for (const id of wanted) {
       v.sort((x, y) => x - y)
       extra = { lvl: q(v[Math.floor(v.length * 0.3)] ?? dgm.at(a.rings[0][0][0], a.rings[0][0][1])) }
     }
-    put(
-      a.s,
-      a.r,
-      c.union(
-        a.rings.map((r, i) =>
-          i === 0 || !a.rings.some((o, j) => j < i && inRing(r[0][0], r[0][1], o))
-            ? area(r) < 0
-              ? [...r].reverse()
-              : r
-            : area(r) > 0
-              ? [...r].reverse()
-              : r,
-        ),
-      ),
-      extra,
-    )
+    put(a.s, a.r, wound(a.rings), extra)
   }
+  /** The deck carries the road. Painting it on the ground below as well would dam a river and lay kerbs across the paths there. */
+  const under = c.union(hanging.filter(b => hit(b.box)).flatMap(b => c.ribbon(b.line, b.w + 6, false))),
+    clear = (rs: Rings) => (under.length ? c.diff(rs, under) : rs)
   // pavements beside carriageways
   const roadU = (() => {
     const u = c.union(R.flatMap(r => c.ribbon(r.line, r.w))),
@@ -451,7 +565,7 @@ for (const id of wanted) {
         ? [...c.ribbon(offsetLine(r.line, (s === 'left' ? 1 : -1) * (r.w / 2 + 1.1)), 2.4), ...c.ribbon(r.line, r.w + 0.5)]
         : c.ribbon(r.line, r.w + 4.4)
   })
-  put('paving', 'walk', c.union(flank))
+  put('paving', 'walk', clear(c.union(flank)))
   // paths, grouped by surface, then service lanes, cycleways, carriageways
   const groups = new Map<string, Rings>(),
     add = (k: string, rs: Rings) => groups.set(k, [...(groups.get(k) ?? []), ...rs])
@@ -478,8 +592,18 @@ for (const id of wanted) {
   }
   const setts = c.union(R.filter(r => SURFACE[r.tags.surface] === 'sett').flatMap(r => c.ribbon(r.line, r.w))),
     smooth = c.diff(roadU, setts)
-  put('asphalt', 'road', smooth)
-  put('sett', 'road', setts)
+  put('asphalt', 'road', clear(smooth))
+  put('sett', 'road', clear(setts))
+  // The game brakes a car wherever the map says water, even on a bridge above it. Until engine/drive.ts looks at the height as well, a strip
+  // of carriageway stays there. It is narrower than the deck, so that from above the deck hides it.
+  put(
+    'asphalt',
+    'road',
+    c.and(
+      c.union(hanging.filter(b => hit(b.box)).flatMap(b => c.ribbon(b.line, b.w - 1, false))),
+      c.union(A.filter(a => a.s === 'water').flatMap(a => wound(a.rings))),
+    ),
+  )
 
   // dropped kerbs: where a path, lane or crossing meets a carriageway
   const drops: number[][] = [],
@@ -499,7 +623,7 @@ for (const id of wanted) {
         if (run.length > 1) marks.push({ k, w: q(w), p: run.flatMap(p => [q(p[0] - E), q(p[1] - N)]) })
         run = []
       }
-      for (const s of walk(l, 1, 0)) within(s.p) ? run.push(s.p) : flush()
+      for (const s of walk(l, 1, 0)) within(s.p) && !hanging.some(b => nearestOn(s.p, b.line).d < b.w / 2) ? run.push(s.p) : flush()
       flush()
     }
   for (const r of R) {
@@ -520,7 +644,7 @@ for (const id of wanted) {
   const art: [number, number, string][] = [],
     props: (string | number)[][] = [],
     prop = (k: string, p: XY, deg = 0, ...x: number[]) => {
-      if (within(p)) props.push([k, q(p[0] - E), q(p[1] - N), Math.round(((deg % 360) + 360) % 360), ...x])
+      if (within(p) && !afloat(p)) props.push([k, q(p[0] - E), q(p[1] - N), Math.round(((deg % 360) + 360) % 360), ...x])
     }
   const roadAt = (p: XY, d = 9) => {
     let b: { d: number; q: XY; t: XY; r: (typeof R)[0] } | null = null
@@ -614,7 +738,8 @@ for (const id of wanted) {
     } else if (t.man_made === 'flagpole') prop('flagpole', n.at)
     else if (t.man_made === 'street_cabinet') prop('cabinet', n.at, deg(roadAt(n.at, 12)?.t ?? [0, 1]))
     else if (t.amenity === 'post_box') prop('postbox', n.at, deg(roadAt(n.at, 14)?.t ?? [0, 1]) + 90)
-    else if (t.highway === 'bus_stop') {
+    else if (t.public_transport === 'platform' || (t.highway === 'bus_stop' && t.public_transport !== 'stop_position')) {
+      // where people wait; a stop position is the spot on the carriageway where the bus halts
       const r = roadAt(n.at, 12)
       prop('bus-stop', n.at, r ? deg([r.q[0] - n.at[0], r.q[1] - n.at[1]]) : 0)
     } else if (t.advertising === 'column') prop('ad-column', n.at)
@@ -764,7 +889,7 @@ for (const id of wanted) {
 
   // buildings owned by this block
   const mine = blds
-    .filter(b => within(b.at))
+    .filter(b => within(b.at) && !spans.includes(b))
     .map(b => {
       const cm = (r: number[][]) => r.flatMap(p => [q(p[0] - E), q(p[1] - N), q(p[2])]),
         t = b.tags
@@ -800,7 +925,9 @@ for (const id of wanted) {
         roofs: b.faces.filter(f => f.kind === 'roof').map(f => f.rings.map(cm)),
       }
     })
-  const near = blds.filter(b => !within(b.at) && hit(b.box, 6)).map(b => ({ h: q(b.height), z: q(b.base), foot: loc(b.foot) })) // neighbours, so windows never open onto a party wall
+  const near = blds
+    .filter(b => !within(b.at) && !spans.includes(b) && hit(b.box, 6))
+    .map(b => ({ h: q(b.height), z: q(b.base), foot: loc(b.foot) })) // neighbours, so windows never open onto a party wall
   const tr = trees
     .filter(t => within(t.at))
     .map(t => [q(t.at[0] - E), q(t.at[1] - N), Math.round(t.h * 10), Math.round(t.r * 10), t.genus || 0])
@@ -852,13 +979,13 @@ for (const id of wanted) {
       ? [[n, q(at[0] - E), q(at[1] - N), f.tags.tourism ?? f.tags.historic ?? f.tags.leisure ?? f.tags.amenity ?? 'place']]
       : []
   })
-  const deck = bridges
+  const deck = decks
     .filter(b => within(b.line[0]))
     .map(b => ({
       w: q(b.w),
       k: b.tags.highway,
       s: SURFACE[b.tags.surface] ?? 'asphalt',
-      p: b.line.flatMap(p => [q(p[0] - E), q(p[1] - N), q(dgm.at(p[0], p[1]))]),
+      p: b.p.flatMap(p => [q(p[0] - E), q(p[1] - N), q(p[2])]),
     }))
   const cover =
     mine.reduce(
