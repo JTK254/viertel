@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { Instances } from '../kit/block.ts'
 import { CAR_KINDS, carOf, CARS, type CarKind, type CarShape } from '../kit/cars.ts'
-import { BIKE_KINDS, bikeModel, bikeOf } from '../kit/bikes.ts'
+import { BIKE_KINDS, bikeModel, bikeOf, type BikeKind } from '../kit/bikes.ts'
 import type { CarPack, CarPart } from '../kit/carpack.ts'
 import { buildCars } from './carbuild.ts'
 import { Contact, CONTACT, type Foot } from './contact.ts'
@@ -29,6 +29,8 @@ export type Parked = {
   pitch: number
   roll: number
 }
+/** A bicycle standing somewhere, in the same way. */
+export type ParkedBike = Omit<Parked, 'kind' | 'plate' | 'look'> & { kind: BikeKind; basket: boolean }
 /** Lit lamps of the car somebody drives, see `CarModel`. */
 export type Lamp = 'brake' | 'reverse' | 'head'
 export const bearingToYaw = (b: number) => Math.PI - (b * Math.PI) / 180
@@ -139,6 +141,7 @@ export function doubles(lots: ReadonlyMap<string, { cars: readonly { car?: Parke
 /** A car or bicycle in its place, and what it takes to draw it. */
 type Stand = {
   car?: Parked
+  bike?: ParkedBike
   /** Which model it is. */ model: number
   colour: THREE.Color
   look: number
@@ -223,6 +226,7 @@ export class Fleet {
   cars: Parked[] = []
   /** Cars someone has driven away; they come back where they were left. */ gone = new Set<string>()
   moved = new Map<string, Parked>()
+  /** The same for bicycles, whose keys look different. */ private left = new Map<string, Stand>()
   /** The ground under the car somebody drives, and how firmly it stands there: see `Contact.put`. */
   driven: { car: THREE.Object3D; model: number; m: Float32Array; press: number } | null = null
   mirror!: Mirror
@@ -396,7 +400,14 @@ export class Fleet {
   }
   /** A shadow for a single car that moves about by itself: add it to the car's group. */
   shadowOf(k: CarKind) {
-    const m = new THREE.InstancedMesh(bare(this.pack(k).cast[1]), dull, 1) // instanced like the others, for the sake of one shader less
+    return this.shadow(this.pack(k).cast[1])
+  }
+  /** The same for a bicycle. */
+  bikeShadow(k: BikeKind, basket: boolean) {
+    return this.shadow(bikeModel(k, 1, basket).pack())
+  }
+  private shadow(p: { pos: Float32Array; idx: Uint32Array }) {
+    const m = new THREE.InstancedMesh(bare(p), dull, 1) // instanced like the others, for the sake of one shader less
     m.setMatrixAt(0, matrix.identity())
     m.castShadow = true
     m.layers.disableAll()
@@ -437,6 +448,11 @@ export class Fleet {
     s.u = a.dot(place)
     s.v = b.dot(place)
   }
+  private bikeStand(b: ParkedBike): Stand {
+    const m = pose(new Float32Array(16), b.x, b.y, b.z, b.yaw, b.pitch, b.roll),
+      model = BIKE_KINDS.indexOf(b.kind) * 2 + (b.basket ? 1 : 0)
+    return { ...this.stand(model, linear(b.paint), 0, b.x, b.y, b.z, m), bike: b }
+  }
   private lot(b: Block, inst: Instances) {
     const { x, z } = this.world.pos(b.e, b.n),
       was = this.lots.get(b.id)?.cars,
@@ -455,9 +471,8 @@ export class Fleet {
     }
     for (let i = 0; i < inst.bikes.length; i += 5) {
       const [e, n, h, turned, seed] = inst.bikes.slice(i, i + 5),
-        o = bikeOf(seed),
-        m = pose(new Float32Array(16), x + e, h, z - n, bearingToYaw(turned), 0, 0.06)
-      bikes.push(this.stand(BIKE_KINDS.indexOf(o.kind) * 2 + (o.basket ? 1 : 0), linear(o.paint), 0, x + e, h, z - n, m))
+        at = { x: x + e, y: h, z: z - n, yaw: bearingToYaw(turned), pitch: 0, roll: 0.06 }
+      bikes.push(this.bikeStand({ key: `${b.id}/bike${i / 5}`, ...bikeOf(seed), ...at }))
     }
     const l = { inst, cars, bikes }
     this.lots.set(b.id, l)
@@ -480,8 +495,9 @@ export class Fleet {
     for (const l of this.lots.values()) {
       for (const s of l.cars)
         if (!this.gone.has(s.car!.key) && !this.lost.has(s.car!.kind) && !this.twice.has(s.car!.key)) this.autos.all.push(s)
-      this.bikes.all.push(...l.bikes)
+      for (const s of l.bikes) if (!this.gone.has(s.bike!.key)) this.bikes.all.push(s)
     }
+    this.bikes.all.push(...this.left.values())
     for (const c of this.moved.values()) {
       const s = this.standOf(c)
       s.firm = true
@@ -502,6 +518,24 @@ export class Fleet {
       for (let j = Math.floor((z - r) / 16); j <= Math.floor((z + r) / 16); j++)
         this.grid.get(i * 4096 + j)?.forEach(c => (c.x - x) ** 2 + (c.z - z) ** 2 < r * r && o.push(c))
     return o
+  }
+  /** Bicycles whose middle is within `r` metres. */
+  bikesAround(x: number, z: number, r: number): ParkedBike[] {
+    const o: ParkedBike[] = []
+    for (const s of this.bikes.all) if (Math.abs(s.x - x) < r && Math.abs(s.z - z) < r) o.push(s.bike!)
+    return o
+  }
+  /** Somebody rides this bicycle away. */
+  takeBike(b: ParkedBike) {
+    this.gone.add(b.key)
+    this.left.delete(b.key)
+    this.touch()
+  }
+  /** This bicycle stays where it is now. */
+  leaveBike(b: ParkedBike) {
+    this.gone.add(b.key)
+    this.left.set(b.key, this.bikeStand(b))
+    this.touch()
   }
   /** Somebody drives this car away. */
   take(c: Parked) {
@@ -701,3 +735,21 @@ export class Fleet {
 }
 const stood = new THREE.Matrix4()
 export const sizeOf = (k: CarKind) => CARS[k]
+/** The shortest way out of a parked car for something at `p`: `side` metres clear of its flanks, `end` of its nose and tail, and as high as `tall`.
+ *  Null if it does not touch. */
+export function outOfCar(c: Parked, p: THREE.Vector3, side: number, end: number, tall: number): { x: number; z: number } | null {
+  const s = sizeOf(c.kind)
+  if (p.y > c.y + s.H - 0.12 || p.y < c.y - tall) return null
+  const dx = p.x - c.x,
+    dz = p.z - c.z,
+    sn = Math.sin(c.yaw),
+    cs = Math.cos(c.yaw),
+    lx = dx * cs - dz * sn,
+    lz = dx * sn + dz * cs - (s.base / 2 + s.nose - s.L / 2),
+    px = s.W / 2 + side - Math.abs(lx),
+    pz = s.L / 2 + end - Math.abs(lz)
+  if (px < 0 || pz < 0) return null
+  const ox = px < pz ? Math.sign(lx) * px : 0,
+    oz = px < pz ? 0 : Math.sign(lz) * pz
+  return { x: ox * cs + oz * sn, z: -ox * sn + oz * cs }
+}

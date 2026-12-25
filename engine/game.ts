@@ -1,11 +1,12 @@
-// The game itself: one person, any car, one city.
+// The game itself: one person, any car, any bicycle, one city.
 import * as THREE from 'three'
 import { Atlas, type Mark } from './atlas.ts'
 import { Avatar, type Who } from './avatar.ts'
+import { Bike } from './cycle.ts'
 import { Car } from './drive.ts'
-import { sizeOf, type Fleet, type Parked } from './fleet.ts'
+import { sizeOf, type Fleet, type Parked, type ParkedBike } from './fleet.ts'
 import { Input } from './input.ts'
-import { PACE } from './pace.ts'
+import { PACE, RIDE } from './pace.ts'
 import { Physics } from './physics.ts'
 import { Sound } from './sound.ts'
 import { menuView, View, type Target } from './view.ts'
@@ -46,6 +47,7 @@ export class Game {
   atlas: Atlas
   walker!: Walker
   car: Car | null = null
+  bike: Bike | null = null
   avatar!: Avatar
   private wish: Who = 'man'
   playing = false
@@ -53,7 +55,8 @@ export class Game {
   private t = 0
   private hudT = 0
   private streetT = 0
-  private near: Parked | null = null
+  /** What is in reach for somebody on foot. */ private near: Parked | ParkedBike | null = null
+  /** Eyes on a bicycle go up a kerb more softly than its wheels. */ private lift = 0
   private lastBlock = ''
   private noteT = 0
   private toast = 0
@@ -132,15 +135,16 @@ export class Game {
       this.avatar.root.traverse(o => (o as THREE.SkinnedMesh).skeleton?.dispose())
       this.walker.avatar = a
       if (this.car) this.seat(a)
+      if (this.bike) this.saddle(a)
     } else this.walker = new Walker(a, this.phys, this.s.world, this.fleet)
     this.avatar = a
   }
   get position() {
-    return this.car ? this.car.pos : this.walker.pos
+    return (this.car ?? this.bike ?? this.walker).pos
   }
   /** This place and the way the player looks, as the address of the page takes them: `?at=E,N,bearing,height`. */
   here() {
-    if (this.car) this.getOut(true) // the page starts on foot, beside the car
+    this.leave() // the page starts on foot, beside the car
     const p = this.walker.pos,
       [e, n] = this.s.world.map(p),
       b = 180 - THREE.MathUtils.radToDeg(this.view.yaw)
@@ -182,7 +186,7 @@ export class Game {
       this.view.reset(this.walker.yaw)
       if (!saved('ran', '')) {
         save('ran', '1')
-        this.note(this.input.touch ? 'The further the left thumb, the faster you run' : 'Enter runs faster, E gets into a car')
+        this.note(this.input.touch ? 'The further the left thumb, the faster you run' : 'Enter runs faster, E takes a car or a bicycle')
       }
     }
     $('#view').focus()
@@ -310,10 +314,66 @@ export class Game {
     this.sound.getOut()
     $('#speed').hidden = true
   }
+  // ---- bicycles
+  private saddle(a: Avatar) {
+    const b = this.bike!
+    a.root.position.set(0, 0, 0)
+    a.root.rotation.set(0, 0, 0)
+    a.cyclist.mount(b.fit)
+    b.saddle = a.cyclist.drop
+    b.group.add(a.root)
+    a.update(0, 0, false, b.ride())
+  }
+  private getOn(p: ParkedBike) {
+    this.fleet.takeBike(p)
+    const b = (this.bike = new Bike(p, this.s.world, this.phys, this.fleet))
+    this.s.scene.add(b.group)
+    this.saddle(this.avatar)
+    b.onHit = k => {
+      this.sound.rattle(k, true)
+      this.view.bump(k * 0.8)
+    }
+    this.sound.getOn(b)
+    this.lift = 0
+    $('#speed').hidden = false
+    this.view.reset(b.yaw)
+    if (!saved('rode', '')) {
+      save('rode', '1')
+      this.note(
+        this.input.touch ? 'The further the left thumb, the faster you ride' : 'Enter pedals harder, Space brakes, H rings, E gets off',
+      )
+    }
+  }
+  private getOff(force = false) {
+    const b = this.bike!
+    if (!force && Math.abs(b.speed) > 4) {
+      this.note('Too fast to get off')
+      return
+    }
+    const spot = b.exit()
+    if (!spot && !force) {
+      this.note('No room to get off here')
+      return
+    }
+    this.fleet.leaveBike(b.parked())
+    this.s.scene.add(this.avatar.root)
+    b.dispose()
+    this.bike = null
+    this.walker.place(spot ?? b.pos, b.yaw)
+    this.avatar.update(0, 0)
+    this.view.reset(b.yaw)
+    this.sound.getOff()
+    $('#speed').hidden = true
+  }
+  /** On foot from here on, whatever it takes. */
+  private leave() {
+    if (this.car) this.getOut(true)
+    if (this.bike) this.getOff(true)
+  }
   private where() {
     const p = this.position,
       [e, n] = this.s.world.map(p)
-    Object.assign(this.atlas.me, { e, n, yaw: this.car ? this.car.yaw : this.walker.yaw, car: !!this.car })
+    Object.assign(this.atlas.me, { e, n, yaw: (this.car ?? this.bike ?? this.walker).yaw, car: !!this.car, bike: !!this.bike })
     return [e, n] as const
   }
   frame(dt: number) {
@@ -345,6 +405,15 @@ export class Game {
         this.avatar.update(run, 0, false, this.ride())
         if (i.hit('reset')) c.upright()
         if (i.hit('use')) this.getOut()
+      } else if (this.bike) {
+        const b = this.bike
+        i.hurry.update(run, i.y > 0)
+        b.update(run, { go: i.y, top: i.pace(RIDE), steer: -i.x, brake: i.holds('jump') })
+        this.avatar.update(run, 0, false, b.ride())
+        if (b.jolt > 0.25) this.view.bump(b.jolt * 0.25)
+        if (i.hit('reset')) b.upright()
+        if (i.holds('horn')) this.sound.ring()
+        if (i.hit('use')) this.getOff()
       } else {
         const f = this.view.forward(new THREE.Vector3()),
           d = f
@@ -356,7 +425,7 @@ export class Game {
         i.hurry.update(run, l > 0)
         this.walker.update(run, d, l > 0 ? i.pace(PACE[this.avatar.who]) : 0, i.hit('jump'))
         this.near = this.closest()
-        if (i.hit('use') && this.near) this.getIn(this.near)
+        if (i.hit('use') && this.near) 'basket' in this.near ? this.getOn(this.near) : this.getIn(this.near)
         i.hit('reset')
       }
       if (i.hit('view')) {
@@ -376,6 +445,18 @@ export class Game {
       eye.set(x, z, -y).applyQuaternion(c.q).add(c.origin(new THREE.Vector3()))
       at.copy(c.pos).setY(c.pos.y + 0.95)
       tg = { at, eye, yaw: c.yaw, q: c.q, speed: c.speed, car: true, size: S.L }
+    } else if (this.bike) {
+      const b = this.bike,
+        y = at.copy(b.pos).y
+      // arms and knees take the kerb, the eyes only follow
+      this.lift += (y - this.lift) * (this.lift ? 1 - Math.exp(-dt * 13) : 1)
+      if (Math.abs(this.lift - y) > 0.3) this.lift = y + Math.sign(this.lift - y) * 0.3
+      // a little behind the real eyes, or a picture this narrow would leave out the handlebar
+      this.avatar.eyes(eye).addScaledVector(b.forward(new THREE.Vector3()), -0.1).y += this.lift - y
+      at.y = this.lift + 1.3
+      // the head stays more upright than the bicycle
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(b.pitch * 0.5, b.yaw, -b.lean * 0.4, 'YXZ'))
+      tg = { at, eye, yaw: b.yaw, q, speed: b.speed, car: true, bike: true, size: 1.8 }
     } else {
       // the picture of the body glides over kerbs and steps, and so do the eyes
       const p = this.avatar.root.position
@@ -383,20 +464,28 @@ export class Game {
       eye.set(p.x, p.y + this.avatar.eye + this.avatar.nod, p.z).addScaledVector(this.view.forward(new THREE.Vector3()), 0.14)
       tg = { at, eye, yaw: this.walker.yaw, speed: this.walker.speed, car: false, size: 0 }
     }
-    // at the wheel one sees one's own arms and legs
-    this.avatar.root.visible = !!c || !(this.view.inside || this.view.tight)
-    this.avatar.faceless = !!c && this.view.inside
+    // at the wheel and on the saddle one sees one's own arms and legs
+    this.avatar.root.visible = !!(c || this.bike) || !(this.view.inside || this.view.tight)
+    if (this.bike) this.bike.group.visible = this.view.inside || !this.view.tight
+    this.avatar.faceless = !!(c || this.bike) && this.view.inside
     this.view.update(dt, tg, i)
     if (this.playing) {
-      this.sound.frame(dt, this.view, this.s.camera, this.phys, c ? 0 : this.walker.speed * 0.4, this.leafy)
+      this.sound.frame(
+        dt,
+        this.view,
+        this.s.camera,
+        this.phys,
+        c ? 0 : this.bike ? Math.abs(this.bike.speed) * 0.6 : this.walker.speed * 0.4,
+        this.leafy,
+      )
       this.hud(dt)
     }
     this.adapt(dt)
     void w
   }
-  private closest(): Parked | null {
+  private closest(): Parked | ParkedBike | null {
     const p = this.walker.pos
-    let best: Parked | null = null,
+    let best: Parked | ParkedBike | null = null,
       bd = 1e9
     for (const c of this.fleet.around(p.x, p.z, 4.6)) {
       const S = sizeOf(c.kind),
@@ -410,23 +499,34 @@ export class Game {
         best = c
       }
     }
+    for (const b of this.fleet.bikesAround(p.x, p.z, 2)) {
+      const dx = p.x - b.x,
+        dz = p.z - b.z,
+        // from the line between its wheels; the arms reach across the one in front
+        along = THREE.MathUtils.clamp(dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw), -0.6, 0.6),
+        d = Math.hypot(dx - Math.sin(b.yaw) * along, dz - Math.cos(b.yaw) * along) - 0.2
+      if (d < 1 && d < bd && Math.abs(p.y - b.y) < 1) {
+        bd = d
+        best = b
+      }
+    }
     return best
   }
   private hud(dt: number) {
     const [e, n] = this.where(),
       w = this.s.world,
-      sp = this.car ? Math.abs(this.car.speed) : this.walker.speed
-    if (this.car) $('#speed b').textContent = String(Math.round(sp * 3.6))
+      ridden = this.car ?? this.bike,
+      sp = ridden ? Math.abs(ridden.speed) : this.walker.speed
+    if (ridden) $('#speed b').textContent = String(Math.round(sp * 3.6))
     const pr = $('#prompt'),
-      show = !this.car && this.near && !this.input.touch
-    if (pr.hidden === !!show) {
-      pr.hidden = !show
-      pr.innerHTML = '<kbd>E</kbd>Get in'
-    }
+      show = !ridden && this.near && !this.input.touch,
+      get = this.near && 'basket' in this.near ? 'Get on' : 'Get in'
+    if (pr.hidden === !!show) pr.hidden = !show
+    if (show && pr.lastChild?.textContent !== get) pr.innerHTML = `<kbd>E</kbd>${get}`
     if (this.input.touch)
       for (const [does, says] of [
-        ['use', this.car ? 'Get out' : 'Get in'],
-        ['jump', this.car ? 'Brake' : 'Jump'],
+        ['use', this.car ? 'Get out' : this.bike ? 'Get off' : get],
+        ['jump', ridden ? 'Brake' : 'Jump'],
       ]) {
         const b = $(`#pads [data-do=${does}]`)
         if (b.textContent !== says) b.textContent = says

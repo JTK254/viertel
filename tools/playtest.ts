@@ -1,7 +1,8 @@
-// Plays the game with a robot: loads, runs, sprints, jumps, bumps into walls, gets into cars, drives, gets out, opens the map.
+// Plays the game with a robot: loads, runs, sprints, jumps, bumps into walls, gets into cars, drives, gets out, rides a bicycle, opens the map.
 //   node tools/playtest.ts [--url http://…] [--out .shots] [--q low|medium|high|ultra]      starts the game server itself if none is running
 //       --slow 6     as on a computer six times slower: nothing here may depend on how fast it goes
-//   The three parts (on foot, by car, map) run at the same time, each in its own browser page. Whatever depends on time goes by the game's own
+//       --only bike  one part of it: foot, car, bike or map
+//   The four parts (on foot, by car, by bicycle, map) run at the same time, each in its own browser page. Whatever depends on time goes by the game's own
 //   clock, inside the page: on a busy computer a key pressed from out here comes late and stays down for too long.
 import fs from 'node:fs'
 import { chromium } from 'playwright-core'
@@ -17,7 +18,8 @@ const server = args.includes('--url') ? null : await gameServer(),
   url = server?.url ?? opt('url', ''),
   out = opt('out', '.shots'),
   q = opt('q', 'medium'),
-  slow = +opt('slow', '1')
+  slow = +opt('slow', '1'),
+  only = opt('only', '')
 fs.mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({
   channel: process.env.CHROME_PATH ? undefined : 'chrome',
@@ -31,7 +33,7 @@ const browser = await chromium.launch({
     '--autoplay-policy=no-user-gesture-required',
   ],
 })
-/** Allow for three games loading and running at once on a busy computer. */
+/** Milliseconds until something counts as never going to happen. Allow for four games loading and running at once on a busy computer. */
 const PATIENCE = 180_000
 let failed = 0
 const errors: string[] = []
@@ -69,12 +71,12 @@ async function open(name: string) {
         e,
         n,
         y: p.y,
-        v: g.car ? g.car.speed : g.walker.speed,
+        v: (g.car ?? g.bike ?? g.walker).speed,
         car: !!g.car,
         t: g.t as number,
         ground: g.s.world.heightAt(e, n) as number,
         grounded: g.walker.grounded,
-        yaw: g.car ? g.car.yaw : g.walker.yaw,
+        yaw: (g.car ?? g.bike ?? g.walker).yaw,
       }
     })
   /** Waits by the game's own clock, which falls behind on a busy computer. */
@@ -111,8 +113,8 @@ async function open(name: string) {
                 e,
                 n,
                 up: p.y - g.s.world.heightAt(e, n),
-                v: g.car ? g.car.speed : g.walker.speed,
-                yaw: g.car?.yaw ?? g.walker.yaw,
+                v: (g.car ?? g.bike ?? g.walker).speed,
+                yaw: (g.car ?? g.bike ?? g.walker).yaw,
               })
               if (t < end) requestAnimationFrame(step)
               else done(log)
@@ -331,7 +333,7 @@ const parts: Record<string, (k: Kit) => Promise<void>> = {
     check(
       'work per frame',
       work.ms < 40 * slow,
-      `${work.ms.toFixed(1)} ms on the main thread, ${work.fps.toFixed(0)} fps with three games running`,
+      `${work.ms.toFixed(1)} ms on the main thread, ${work.fps.toFixed(0)} fps with all games running`,
     )
   },
   async car({ page, check, until, at, wait, play, sits, stands, shot, put }) {
@@ -525,6 +527,206 @@ const parts: Record<string, (k: Kit) => Promise<void>> = {
       `${doors.tried} walls${doors.inside.length ? ', inside at ' + doors.inside.slice(0, 4).join(' and ') : ''}`,
     )
   },
+  async bike({ page, check, until, at, wait, play, stands, shot, put }) {
+    await until('the streets around are built', '(g => g.s.world.ready(...g.s.world.map(g.position), 150))(viertel.game)')
+    const kmh = (v: number) => `${(v * 3.6).toFixed(0)} km/h`,
+      home = await at(),
+      // any of the parked ones will do, as long as somebody can stand beside it
+      own = await page.evaluate(() => {
+        const g = (window as any).viertel.game,
+          p = g.position,
+          w = g.s.world
+        for (const b of g.fleet
+          .bikesAround(p.x, p.z, 250)
+          .sort((a: any, b: any) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)))
+          for (const s of [1, -1]) {
+            const x = b.x + Math.cos(b.yaw) * s * 0.8,
+              z = b.z - Math.sin(b.yaw) * s * 0.8,
+              at = g.phys.down(x, b.y + 20, z, 25)
+            if (!at || Math.abs(at.y - b.y) > 0.2 || g.fleet.around(x, z, 5).length) continue
+            const [e, n] = w.map({ x, z })
+            return { e, n, key: b.key }
+          }
+      })
+    await put(own!.e, own!.n, 0)
+    await until(
+      'offers a parked bicycle',
+      "document.querySelector('#prompt').textContent === 'EGet on' && !document.querySelector('#prompt').hidden",
+    )
+    await shot('bike-prompt')
+    await page.keyboard.press('KeyE')
+    await until('gets on', '!!viertel.game.bike')
+    await wait(500)
+    const rider = () =>
+      page.evaluate(() => {
+        const g = (window as any).viertel.game,
+          T = (window as any).viertel.THREE,
+          b = g.bike,
+          at = (n: string) => {
+            g.avatar.root.updateWorldMatrix(true, true)
+            return b.group.worldToLocal(new T.Vector3().setFromMatrixPosition(g.avatar.root.getObjectByName(`Bip01_${n}`).matrixWorld))
+          },
+          kit = ([x, y, z]: number[]) => new T.Vector3(x, z, -y),
+          pedal = (s: number) =>
+            kit(b.fit.crank).add(new T.Vector3(s * b.fit.tread, s * Math.cos(b.crank) * b.fit.arm, s * Math.sin(b.crank) * b.fit.arm))
+        return {
+          on: g.avatar.root.parent === b.group,
+          hip: at('L_Thigh').add(at('R_Thigh')).multiplyScalar(0.5).distanceTo(kit(b.fit.saddle)) as number,
+          feet: [at('L_Toe0').distanceTo(pedal(1)), at('R_Toe0').distanceTo(pedal(-1))] as number[],
+          hands: [at('L_Hand').distanceTo(kit(b.fit.grips[0][0])), at('R_Hand').distanceTo(kit(b.fit.grips[1][0]))] as number[],
+        }
+      })
+    const s = await rider()
+    check('sits on it', s.on && s.hip < 0.14 && s.hands.every(d => d < 0.16), `hips ${(s.hip * 100).toFixed(0)} cm above the saddle, wrists ${s.hands.map(d => (d * 100).toFixed(0)).join(' and ')} cm from the grips`) // prettier-ignore
+    await shot('bike-on')
+    await page.keyboard.press('KeyE')
+    await until('gets off', '!viertel.game.bike')
+    await wait(400)
+    await stands('stands beside it')
+    check(
+      'it stays where it was left, once',
+      await page.evaluate(key => {
+        const g = (window as any).viertel.game
+        return g.fleet.bikesAround(g.position.x, g.position.z, 6).filter((b: any) => b.key === key).length === 1
+      }, own!.key),
+    )
+    // now with room to ride: the longest straight way from the start
+    const way = await page.evaluate(
+      ([e, n]) => {
+        const g = (window as any).viertel.game,
+          T = (window as any).viertel.THREE,
+          w = g.s.world,
+          p = w.pos(e, n, w.heightAt(e, n))
+        let best = [0, 0]
+        for (let b = 0; b < 360; b += 5) {
+          const a = Math.PI - (b * Math.PI) / 180,
+            d = new T.Vector3(Math.sin(a), 0, Math.cos(a))
+          let far = 170
+          for (const h of [0.4, 0.8, 1.6])
+            for (const o of [-0.5, 0, 0.5])
+              far = Math.min(far, g.phys.cast(new T.Vector3(p.x + d.z * o, p.y + h, p.z - d.x * o), d, 170) ?? 170)
+          for (let m = 0; m < far; m += 2) {
+            const q = p.clone().addScaledVector(d, m)
+            if ([7, 10, 11, 12].includes(w.surfaceAt(...w.map(q))) || g.fleet.around(q.x, q.z, 3).length) far = m
+          }
+          if (far > best[1]) best = [b, far]
+        }
+        const yaw = Math.PI - (best[0] * Math.PI) / 180
+        g.fleet.leaveBike({
+          key: 'play-test',
+          kind: 'holland',
+          basket: false,
+          paint: '#23324a',
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          yaw,
+          pitch: 0,
+          roll: 0,
+        })
+        return best
+      },
+      [home.e, home.n],
+    )
+    await put(home.e, home.n, way[0])
+    await wait(300)
+    await page.keyboard.press('KeyF')
+    await until('F gets on too', "viertel.game.bike?.bike.key === 'play-test'")
+    const go = await play([[0, '+KeyW'], [4.5, '+Enter'], [4.5, '-Enter']], 11), // prettier-ignore
+      top = Math.max(...go.log.map(f => f.v))
+    check('rides', go.speed(4, 4.5) > 6.5 && go.speed(4, 4.5) < 8.1 && go.ground(4, 4.5) > 6, `${kmh(go.speed(4, 4.5))} at ease`)
+    check('a tap on Enter gives everything', top > 11.5 && top < 12.51 && go.ground(9, 11) > 10, `${kmh(top)}, ${way[1]} m of free way`)
+    const r = await rider()
+    check(
+      'feet on the pedals at full speed',
+      r.on && r.feet.every(d => d < 0.03),
+      `${r.feet.map(d => (d * 100).toFixed(1)).join(' and ')} cm off`,
+    )
+    await shot('bike-fast')
+    const stop = await play([[0, '-KeyW'], [0, '+Space'], [3, '-Space']], 3.2) // prettier-ignore
+    check('Space stops it', Math.abs(stop.log.at(-1)!.v) < 0.1)
+    const back = await play([[0, '+KeyS'], [1.5, '-KeyS']], 2.5) // prettier-ignore
+    check('goes backwards on foot', Math.min(...back.log.map(f => f.v)) < -0.8 && Math.abs(back.log.at(-1)!.v) < 0.1)
+    const bend = await play([[0, '+KeyW'], [1.2, '+KeyA']], 3), // prettier-ignore
+      turn = ((bend.log.at(-1)!.yaw - bend.log[0].yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI,
+      lean = await page.evaluate(() => (window as any).viertel.game.bike.lean as number)
+    check('steers left and leans that way', turn > 0.3 && lean > 0.1, `${((turn * 180) / Math.PI).toFixed(0)} degrees, leans ${((lean * 180) / Math.PI).toFixed(0)}`) // prettier-ignore
+    await shot('bike-bend')
+    await play([[0, '-KeyA'], [0, '-KeyW'], [0, '+Space'], [1.5, '-Space'], [1.5, '+KeyH'], [1.6, '-KeyH']], 1.8) // prettier-ignore
+    await page.keyboard.press('KeyC')
+    await wait(100)
+    await page.keyboard.press('KeyC')
+    await wait(900)
+    await shot('bike-saddle')
+    await page.keyboard.press('KeyC')
+    // 200 rides at walls from random spots, stepped without drawing: at full speed nobody may cross anything solid, sink in or take off
+    const runs: any = await page.evaluate(() => {
+      const g = (window as any).viertel.game,
+        T = (window as any).viertel.THREE,
+        w = g.s.world,
+        B = g.bike,
+        home = B.pos.clone(),
+        yaw = B.yaw,
+        out: any = { through: [], lost: [], tried: 0, fast: 0 },
+        sp = w.index.spawn.at,
+        chest = (p: any) => p.clone().setY(p.y + 1),
+        set = (p: any, a: number) => {
+          B.pos.copy(p)
+          B.upright()
+          B.pos.y = B.front.y = B.rear.y = p.y
+          B.yaw = a
+        }
+      let seed = 5
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+      for (let i = 0; i < 9000 && out.tried < 200; i++) {
+        const e = sp[0] + (rnd() - 0.5) * 600,
+          n = sp[1] + (rnd() - 0.5) * 600,
+          h = w.heightAt(e, n)
+        if (h === null || w.surfaceAt(e, n) === 10) continue
+        const p = w.pos(e, n, h + 0.03),
+          d = g.phys.down(p.x, h + 40, p.z, 45)
+        if (!d || d.y > h + 0.4) continue
+        const a = rnd() * 6.283,
+          dir = new T.Vector3(Math.sin(a), 0, Math.cos(a)),
+          hit = g.phys.cast(chest(p), dir, 25)
+        if (hit === null || hit < 3) continue
+        out.tried++
+        set(p, a)
+        B.speed = 12
+        let last = chest(B.pos)
+        for (let i = 0; i < 150; i++) {
+          B.update(1 / 60, { go: 1, top: 12.5, steer: i > 60 ? Math.sin(i * 0.05) : 0, brake: false })
+          const now = chest(B.pos),
+            m = now.clone().sub(last),
+            l = m.length(),
+            [E, N] = w.map(B.pos),
+            floor = w.heightAt(E, N),
+            spot = `${E.toFixed(1)},${N.toFixed(1)}`
+          out.fast = Math.max(out.fast, B.speed)
+          if (l > 0.001 && g.phys.cast(last, m.divideScalar(l), l) !== null) {
+            out.through.push(spot)
+            break
+          }
+          if (floor !== null && (B.pos.y < floor - 1.3 || !Number.isFinite(B.pos.y + B.pos.x + B.speed))) {
+            out.lost.push(spot)
+            break
+          }
+          last = now
+        }
+      }
+      B.onHit = () => {}
+      set(home, yaw)
+      return out
+    })
+    check('nobody rides through walls', runs.tried > 150 && !runs.through.length, `${runs.tried} rides, up to ${kmh(runs.fast)}${runs.through.length ? ', through at ' + runs.through.slice(0, 4).join(' and ') : ''}`) // prettier-ignore
+    check('or falls through the ground', !runs.lost.length, runs.lost.slice(0, 4).join(' and '))
+    await wait(300)
+    await page.keyboard.press('KeyE')
+    await until('gets off again', '!viertel.game.bike')
+    await wait(400)
+    await stands('and stands')
+    await shot('bike-off')
+  },
   async map({ page, check, until, at, wait, shot }) {
     await page.keyboard.press('KeyM')
     await until('opens', '!document.querySelector("#atlas").hidden')
@@ -584,18 +786,20 @@ const parts: Record<string, (k: Kit) => Promise<void>> = {
   },
 }
 await Promise.all(
-  Object.entries(parts).map(async ([n, f]) => {
-    let k: Kit | null = null
-    try {
-      k = await open(n)
-      await f(k)
-    } catch (e) {
-      failed++
-      k?.lines.push(`FAIL ${n}: stopped early  (${String(e).slice(0, 300)})`)
-      if (!k) console.log(`FAIL ${n}: did not start  (${String(e).slice(0, 300)})`)
-    }
-    if (k) console.log(k.lines.join('\n'))
-  }),
+  Object.entries(parts)
+    .filter(([n]) => !only || n === only)
+    .map(async ([n, f]) => {
+      let k: Kit | null = null
+      try {
+        k = await open(n)
+        await f(k)
+      } catch (e) {
+        failed++
+        k?.lines.push(`FAIL ${n}: stopped early  (${String(e).slice(0, 300)})`)
+        if (!k) console.log(`FAIL ${n}: did not start  (${String(e).slice(0, 300)})`)
+      }
+      if (k) console.log(k.lines.join('\n'))
+    }),
 )
 if (errors.length) {
   failed++

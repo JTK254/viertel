@@ -46,7 +46,7 @@ export class Atlas {
   private cy = 0
   private s = 1
   private picked: Mark | null = null
-  me = { e: 0, n: 0, yaw: 0, car: false }
+  me = { e: 0, n: 0, yaw: 0, car: false, bike: false }
   onClose: () => void = () => {}
   constructor(world: World) {
     this.world = world
@@ -457,7 +457,7 @@ export class Atlas {
         ? 'Finding a route…'
         : route === null
           ? 'No route found · Pin only'
-          : format(route.metres) + ' · ' + (plan?.car ? 'Driving' : 'On foot')
+          : format(route.metres) + ' · ' + (plan?.car ? 'Driving' : this.me.bike ? 'By bicycle' : 'On foot')
     const info = $('#pick small')
     info.hidden = !b || !this.grid
     if (b) {

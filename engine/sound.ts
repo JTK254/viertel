@@ -5,6 +5,8 @@ import { DIAL, DIALS, GROUNDS, type Dial, type Ground, type News } from './dials
 import { wander } from './dsp.ts'
 import { CARS } from '../kit/cars.ts'
 import { SURFACE_CODE } from '../kit/ground.ts'
+import type { Bike } from './cycle.ts'
+import { CycleSound } from './cyclesound.ts'
 import type { Car } from './drive.ts'
 import type { Physics } from './physics.ts'
 import type { View } from './view.ts'
@@ -46,6 +48,8 @@ export class Sound {
   /** Where every dial stands. */ private dials = new Float32Array(DIALS.length).fill(NaN)
   /** The car one sits in or has just left. */ private car: Car | null = null
   private sits = false
+  /** The bicycle one rides. */ private bike: Bike | null = null
+  private cycle: CycleSound | null = null
   private t = 0
   /** For each axle the last blow: how hard, and its sign, which tells one from the next. */
   private blow = [0, 0]
@@ -286,6 +290,31 @@ export class Sound {
     this.tell('door', false, 0.3)
     this.tell('door', true, 0.95)
   }
+  // ---- bicycles
+  getOn(bike: Bike) {
+    this.bike = bike
+    this.burst('bandpass', 1900, 2, 0.05, 0.06)
+    this.burst('bandpass', 950, 3, 0.07, 0.07, 0.05)
+  }
+  getOff() {
+    this.bike = null
+    this.cycle?.stop()
+    this.cycle = null
+    // the stand snaps down
+    this.burst('bandpass', 2400, 3, 0.09, 0.05, 0.16)
+    this.burst('bandpass', 700, 2, 0.06, 0.08, 0.17)
+  }
+  ring() {
+    this.cycle?.ring()
+  }
+  /** Wheels over a kerb, or the whole of it against a wall: a thud, and everything on it rattles. `k`: 0 … 1. */
+  rattle(k: number, wall = false) {
+    if (k < 0.08 || this.t - this.struck < 0.09) return
+    this.struck = this.t
+    this.burst('lowpass', wall ? 210 : 150, 1, 0.5 * k, 0.11)
+    this.burst('bandpass', 520, 1, 0.13 * k, 0.09, 0.01)
+    for (let i = 0; i < 3 + 4 * k; i++) this.burst('bandpass', 2200 + 2600 * Math.random(), 7, 0.11 * k, 0.05, 0.015 + 0.14 * Math.random())
+  }
   /** The body of the car hit something hard, `k` 0 … 1. */
   hit(k: number, at: THREE.Vector3, camera: THREE.Camera, car = false) {
     if (k < 0.05 || (this.t - this.struck < 0.35 && k < this.last * 1.4)) return
@@ -309,6 +338,13 @@ export class Sound {
       this.look(phys, this.car ? o.copy(this.car.pos) : o.copy(camera.position).setY(camera.position.y - 1), camera)
     }
     if (this.car) this.drive(dt, this.car, view.inside && this.sits, camera)
+    const { bike } = this
+    if (bike) {
+      this.cycle ??= new CycleSound(c, { buffer: this.noise, to: this.hand, yard: this.yard })
+      this.cycle.frame(bike.speed, bike.effort > 0.12, bike.grounded, bike.surface)
+      this.rattle(bike.jolt)
+      bike.jolt = 0
+    }
     const t = c.currentTime,
       shut = this.sits ? (view.inside ? 0.15 : 0.7) : 1
     // it comes and goes

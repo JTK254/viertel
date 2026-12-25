@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { Avatar } from './avatar.ts'
 import type { Fleet } from './fleet.ts'
-import { sizeOf } from './fleet.ts'
+import { outOfCar } from './fleet.ts'
 import type { Physics } from './physics.ts'
 import type { World } from './world.ts'
 import { SURFACE_CODE } from '../kit/ground.ts'
@@ -188,29 +188,11 @@ export class Walker {
     } else v.addScaledVector(n, -into)
   }
   private cars() {
-    // parked cars are boxes
     for (const c of this.fleet.around(this.pos.x, this.pos.z, 4)) {
-      const s = sizeOf(c.kind)
-      if (this.pos.y > c.y + s.H - 0.12 || this.pos.y < c.y - 1.6) continue
-      const dx = this.pos.x - c.x,
-        dz = this.pos.z - c.z,
-        sn = Math.sin(c.yaw),
-        cs = Math.cos(c.yaw),
-        lx = dx * cs - dz * sn,
-        lz = dx * sn + dz * cs,
-        mid = s.base / 2 + s.nose - s.L / 2,
-        hx = s.W / 2 + 0.29,
-        hz = s.L / 2 + 0.27,
-        qz = lz - mid
-      if (Math.abs(lx) > hx || Math.abs(qz) > hz) continue
-      const px = hx - Math.abs(lx),
-        pz = hz - Math.abs(qz)
-      let ox = 0,
-        oz = 0
-      if (px < pz) ox = Math.sign(lx) * px
-      else oz = Math.sign(qz) * pz
-      this.pos.x += ox * cs + oz * sn
-      this.pos.z += -ox * sn + oz * cs
+      const out = outOfCar(c, this.pos, R, 0.27, 1.6)
+      if (!out) continue
+      this.pos.x += out.x
+      this.pos.z += out.z
     }
   }
 }

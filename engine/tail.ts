@@ -61,7 +61,10 @@ export class Tail {
       skull = put(V(0, 9, 1.5).applyQuaternion(head).add(rig.p[rig.id('Head')])),
       nape = put(rig.p[rig.id('Neck')]),
       back = put(rig.p[rig.id('Spine2')]),
-      behind = V(0, 0, -1).applyQuaternion(body)
+      // somebody on a bicycle bends forward, and then the hair lies on the back instead of hanging behind it
+      behind = V(0, 0, -1)
+        .applyQuaternion(rig.turned(rig.id('Spine2'), new THREE.Quaternion()))
+        .applyQuaternion(body)
     if (!this.last || laid !== this.laid || this.last.distanceTo(from) > 1.5) {
       const at = from.clone()
       this.p = dir.map((d, i) => at.addScaledVector(d, long[i]).clone())

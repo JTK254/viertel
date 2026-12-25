@@ -159,46 +159,48 @@ export class Driver {
         spot.lerp(lever, off).add(V(0, 5 * Math.sin(off * Math.PI), 0))
         along.lerp(V(0.9, 0.1, 0.35), off).normalize()
       }
-      this.arm(h, spot, along)
+      this.short = Math.max(this.short, hold(rig, h, spot, along))
       h.side < 0 && off > 0.5 ? h.curl(rig, 0.75) : h.grip(rig)
     }
     rig.solve(this.hands[0].arm[0])
   }
-  /** One arm to a round thing at `spot` that runs in the direction `along`. */
-  private arm(h: Hand, spot: THREE.Vector3, along: THREE.Vector3) {
-    const { rig } = this,
-      [collar, upper, fore, hand] = h.arm,
-      r = rig.rp,
-      side = V().crossVectors(r[fore].clone().sub(r[upper]), r[hand].clone().sub(r[fore])).normalize(),
-      long = r[upper].distanceTo(r[fore]) + r[fore].distanceTo(r[hand]),
-      rest = axes(h.thumb, h.ahead, Q()).invert(),
-      C = rig.p[collar].clone(),
-      S = rig.p[upper].clone(),
-      pose = rig.turned(collar, Q()),
-      elbow = S.clone().add(V(h.side * 6, -24, 10)),
-      d = Q(),
-      wrist = V()
-    for (let i = 0; i < 5; i++) {
-      // the hand carries on in the direction of the forearm
-      axes(along, spot.clone().sub(elbow), d).multiply(rest)
-      wrist.copy(h.hold).applyQuaternion(d).negate().add(spot)
-      // where the arm would have to be nearly straight, the shoulder comes along
-      const far = clamp((wrist.distanceTo(S) - long * 0.93) * 1.25, 0, SHRUG),
-        to = S.clone().addScaledVector(wrist.clone().sub(S).normalize(), far)
-      rig.face(collar, Q().setFromUnitVectors(S.clone().sub(C).normalize(), to.sub(C).normalize()).multiply(pose))
-      rig.solve(collar)
-      rig.reach(upper, fore, hand, wrist, V(h.side * 0.42, -1, -0.1), side)
-      elbow.copy(rig.p[fore])
-    }
-    this.short = Math.max(this.short, wrist.distanceTo(S) - long * 0.93 - SHRUG * 0.4)
-    // half of the turning of the wrist happens in the forearm
-    const axis = wrist.clone().sub(elbow).normalize(),
-      rel = d.clone().multiply(rig.turned(fore, Q()).invert()),
-      about = 2 * Math.atan2(V(rel.x, rel.y, rel.z).dot(axis), rel.w),
-      half = ((((about + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI
-    rig.twist(fore, Q().setFromAxisAngle(axis, half * 0.5))
-    rig.solve(fore)
-    rig.face(hand, d)
-    rig.solve(hand)
+}
+
+/** Puts one hand around something round at `spot` that runs in the direction `along`, towards the thumb. Tells by how many centimetres the arm
+ *  is too short for it. */
+export function hold(rig: Rig, h: Hand, spot: THREE.Vector3, along: THREE.Vector3): number {
+  const [collar, upper, fore, hand] = h.arm,
+    r = rig.rp,
+    side = V().crossVectors(r[fore].clone().sub(r[upper]), r[hand].clone().sub(r[fore])).normalize(),
+    long = r[upper].distanceTo(r[fore]) + r[fore].distanceTo(r[hand]),
+    rest = axes(h.thumb, h.ahead, Q()).invert(),
+    C = rig.p[collar].clone(),
+    S = rig.p[upper].clone(),
+    pose = rig.turned(collar, Q()),
+    elbow = S.clone().add(V(h.side * 6, -24, 10)),
+    d = Q(),
+    wrist = V()
+  for (let i = 0; i < 5; i++) {
+    // the hand carries on in the direction of the forearm
+    axes(along, spot.clone().sub(elbow), d).multiply(rest)
+    wrist.copy(h.hold).applyQuaternion(d).negate().add(spot)
+    // where the arm would have to be nearly straight, the shoulder comes along
+    const far = clamp((wrist.distanceTo(S) - long * 0.93) * 1.25, 0, SHRUG),
+      to = S.clone().addScaledVector(wrist.clone().sub(S).normalize(), far)
+    rig.face(collar, Q().setFromUnitVectors(S.clone().sub(C).normalize(), to.sub(C).normalize()).multiply(pose))
+    rig.solve(collar)
+    rig.reach(upper, fore, hand, wrist, V(h.side * 0.42, -1, -0.1), side)
+    elbow.copy(rig.p[fore])
   }
+  const short = wrist.distanceTo(S) - long * 0.93 - SHRUG * 0.4
+  // half of the turning of the wrist happens in the forearm
+  const axis = wrist.clone().sub(elbow).normalize(),
+    rel = d.clone().multiply(rig.turned(fore, Q()).invert()),
+    about = 2 * Math.atan2(V(rel.x, rel.y, rel.z).dot(axis), rel.w),
+    half = ((((about + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI
+  rig.twist(fore, Q().setFromAxisAngle(axis, half * 0.5))
+  rig.solve(fore)
+  rig.face(hand, d)
+  rig.solve(hand)
+  return short
 }

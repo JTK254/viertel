@@ -68,6 +68,24 @@ const spot = (): Spot => ({ pos: new THREE.Vector3(), q: new THREE.Quaternion() 
   /** Somebody who gets out: how wide, and from the knees up how tall. Kerbs are for the legs. */
   BODY = { r: 0.29, knee: 0.34, tall: 1.42 }
 
+/** Whether somebody can step from the side of a car or bicycle at `from` to the ground at `to`, `room` metres away, with nothing solid on the way
+ *  and no car there. Returns where they stand then. */
+export function stepOut(phys: Physics, fleet: Pick<Fleet, 'around'>, from: THREE.Vector3, to: THREE.Vector3, room: number) {
+  // houses are hollow: behind a wall there is room as well, so it is the whole way that has to be free
+  const body = new THREE.Vector3(),
+    free = [0, 1, 2, 3].every(i => {
+      body.lerpVectors(from, to, i / 3).y += BODY.knee
+      const push = phys.capsule(body, BODY.tall, BODY.r, undefined, true)
+      // a wall may push somebody nearer to the car, but not into it
+      return Math.hypot(push.x, push.z) < room - BODY.r
+    })
+  if (!free) return null
+  const spot = new THREE.Vector3(body.x, to.y, body.z),
+    me = { x: spot.x, z: spot.z, c: 1, s: 0, hx: BODY.r, hz: BODY.r }
+  if (fleet.around(spot.x, spot.z, 5).some(p => Math.abs(p.y - spot.y) < 1.5 && overlap(me, boxOf(p.kind, p.x, p.z, p.yaw)))) return null
+  return spot
+}
+
 export class Car {
   kind: CarKind
   shape: CarShape
@@ -281,19 +299,8 @@ export class Car {
           ground = phys.down(to.x, to.y + 0.7, to.z, 1.4)
         if (!ground) continue
         to.y = ground.y + 0.02
-        // houses are hollow: behind a wall there is room as well, so it is the whole way that has to be free
-        const body = new THREE.Vector3(),
-          free = [0, 1, 2, 3].every(i => {
-            body.lerpVectors(from, to, i / 3).y += BODY.knee
-            const push = phys.capsule(body, BODY.tall, BODY.r, undefined, true)
-            // a wall may push somebody nearer to the car, but not into it
-            return Math.hypot(push.x, push.z) < room - BODY.r
-          })
-        if (!free) continue
-        to.set(body.x, to.y, body.z)
-        const me = { x: to.x, z: to.z, c: 1, s: 0, hx: BODY.r, hz: BODY.r }
-        if (this.fleet.around(to.x, to.z, 5).some(p => Math.abs(p.y - to.y) < 1.5 && overlap(me, boxOf(p.kind, p.x, p.z, p.yaw)))) continue
-        return to
+        const free = stepOut(phys, this.fleet, from, to, room)
+        if (free) return free
       }
     return null
   }
