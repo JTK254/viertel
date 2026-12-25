@@ -4,7 +4,7 @@ import type { Pass, Problem, Survey } from '../kit/types.ts'
 import { blockOrigin } from '../pipeline/geo.ts'
 import { pointsArea, type Level } from '../site/levels.ts'
 import { SLUG } from './github.ts'
-import { KINDS, openTasks, TOKENS, type Task } from './tasks.ts'
+import { KINDS, openTasks, type Task } from './tasks.ts'
 import { cities, districtsOf, earlierOf, indexOf, recipeOf, ROOT, surveyOf, type City, type Districts } from './world.ts'
 
 export { levelOf } from './world.ts'
@@ -32,7 +32,6 @@ export type Board = {
   >
   tasks: Omit<Task, 'city' | 'far'>[]
   kinds: typeof KINDS
-  tokens: typeof TOKENS
 } & Districts
 const ringArea = (p: number[]) => {
   let a = 0
@@ -77,7 +76,6 @@ export function boardOf(c: City): Board {
       .filter(t => !t.city || t.city === c.path)
       .map(({ key, kind, size, title, text, block, polish }) => ({ key, kind, size, title, text, block, polish })),
     kinds: KINDS,
-    tokens: TOKENS,
     ...d,
   }
 }

@@ -1,6 +1,6 @@
 # Taking part
 
-**With a coding agent**, paste `Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.` The agent agrees a budget with you and asks permission to publish from your GitHub account. It must claim the task before it starts building. The [agent instructions](AGENTS.md) explain how.
+**With a coding agent**, paste `Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.` The agent asks permission to publish from your GitHub account. It must claim the task before it starts building. The [agent instructions](AGENTS.md) explain how.
 
 **Without one**: everything works by hand too, a recipe is one JSON file. Or tell us [what looks wrong](https://github.com/schwarzfischer1776/viertel/issues/new/choose) in your street. Ten words from someone who lives there save an hour of guessing.
 

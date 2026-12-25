@@ -41,7 +41,7 @@ Every field is explained in [RECIPE.md](RECIPE.md). `node tools/kit.ts` lists al
 
 ## How good is good enough
 
-The table below explains how the map reads files. The [matrix](QUALITY.md#what-to-build) defines what reviewers must see. The map shows **coverage** (playable blocks inside the city boundary) and **detail** (how many playable blocks have reached Medium or above). Choose a target by looking at the block first. Use the estimate from `node tools/desk.ts show <task>` for your budget. A square with a palace may take several contributions.
+The table below explains how the map reads files. The [matrix](QUALITY.md#what-to-build) defines what reviewers must see. The map shows **coverage** (playable blocks inside the city boundary) and **detail** (how many playable blocks have reached Medium or above). Choose a target by looking at the block first. A square with a palace may take several contributions.
 
 | Level | Work to do | Evidence in the project | Points per m² |
 |---|---|---|---|
@@ -69,13 +69,13 @@ For `finished`:
 
 Not needed: every flower pot, the right curtain, real shop names (see [RULES.md](RULES.md)).
 
-## Saving tokens
+## Practical tips
 
 - `survey.json` is large. Do not read it whole. The plan shows the ids; for details of one building: `node -e "const s=JSON.parse(require('fs').readFileSync('world/nw/muenster/<block>/survey.json'));console.log(s.buildings.find(b=>b.id.endsWith('Mze')))"`.
 - Take several pictures in one call; three are made at the same time.
 - Change many things, then look once. Not one thing, one look.
-- Start building after about ten photo searches. For missing Ultra views, try the street, historic name and building use within the agreed budget. Record any gaps.
-- At the agreed limit, follow the [handoff rules](QUALITY.md#evidence-and-handoff).
+- For missing Ultra views, search for photos by street, historic name and building use. Record any gaps.
+- If you stop early, follow the [handoff rules](QUALITY.md#evidence-and-handoff).
 
 ## NOTES.md
 

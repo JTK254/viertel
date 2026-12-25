@@ -27,6 +27,6 @@ export function brief(repo: string, key: string, level?: Level, wish = '') {
     return read + ` Claim ${key} and polish it once, following spec/QUALITY.md#polished.\n\nWhat to polish: ${wish.trim() || BLANK}`
   return (
     start +
-    ` Bring ${key.slice(6)} to ${name} under spec/QUALITY.md. Run node tools/check.ts ${key.slice(6)} --target ${name}. Stop at the target or agreed budget and report the level reached.`
+    ` Bring ${key.slice(6)} to ${name} under spec/QUALITY.md. Run node tools/check.ts ${key.slice(6)} --target ${name}. Work until that level passes and report the level reached.`
   )
 }

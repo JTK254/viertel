@@ -8,7 +8,6 @@ import { uncompared } from '../kit/compared.ts'
 import { blockOrigin, BLOCK } from '../pipeline/geo.ts'
 import type { Issue } from '../site/claims.ts'
 import type { Polish } from '../site/levels.ts'
-import { tokenCost } from '../site/task-cost.ts'
 import { blockDirs, cities, districtsOf, earlierOf, recipeOf, ROOT, surveyOf, type City } from './world.ts'
 
 export type Kind = 'block' | 'landmark' | 'survey' | 'kit' | 'engine'
@@ -23,12 +22,6 @@ export type Task = {
   block?: string
   /** Only for a block that has reached Ultra: what decides whose turn it is. */ polish?: Polish
   /** Metres from the place the city grows from. */ far: number
-}
-/** What a task of this size will probably cost: tokens read for the first time and written, not what the cache reads again. From few examples so far. */
-export const TOKENS: Record<Size, string> = {
-  S: `about 60 tool calls, ${tokenCost.S / 1000}k tokens`,
-  M: `about 150 tool calls, ${tokenCost.M / 1000}k tokens`,
-  L: `250 tool calls and more, ${tokenCost.L / 1e6} million tokens`,
 }
 export const KINDS: Record<Kind, string> = {
   block: 'Build a 250 m block',

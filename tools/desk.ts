@@ -31,7 +31,7 @@ import {
   type Claim,
   type Issue,
 } from './github.ts'
-import { branchOf, describe, KINDS, openTasks, reports, TOKENS, type Task } from './tasks.ts'
+import { branchOf, describe, KINDS, openTasks, reports, type Task } from './tasks.ts'
 import { current, pulls, taskOn, valid, checkScope, editedBlocks } from './ownership.ts'
 import { fitting, looks, markdown } from './proof.ts'
 import { FINISHED, LEVELS, goalOf, levelName, nextName, polishOrder } from '../site/levels.ts'
@@ -177,9 +177,7 @@ async function next() {
           ),
         ]
   } else if (!all) l = l.slice(0, 12)
-  say(
-    `${total} open tasks${size ? ` of size ${size}` : ''}${kind ? ` of kind ${kind}` : ''}, ${held.length} being worked on. S ${TOKENS.S}, M ${TOKENS.M}, L ${TOKENS.L}.`,
-  )
+  say(`${total} open tasks${size ? ` of size ${size}` : ''}${kind ? ` of kind ${kind}` : ''}, ${held.length} being worked on.`)
   for (const t of l) say(line(t))
   if (!l.length) say('  Nothing that fits. Try another size or kind.')
   if (l.length < total) say(`  … ${total - l.length} more: --all, or --size, --kind, --near <block>`)
@@ -194,7 +192,7 @@ const SHARED = [
 ]
 const DONE: Record<string, string[]> = {
   block: [
-    'Follow the requested column in spec/QUALITY.md. Stop at that level or the agreed budget. Complete the Detail check in NOTES.md.',
+    'Work until the requested column in spec/QUALITY.md passes. If your human has set a limit, keep to it. Complete the Detail check in NOTES.md.',
     'Every larger building has the right style, wall and roof colour and number of storeys, compared with a photo or the aerial picture.',
     'Ground, hedges, walls, trees, street furniture and parked cars are plausible; nothing floats, sticks into something else or blocks a door or a road.',
     'You looked at your own pictures from at least four street-level views.',
@@ -219,7 +217,7 @@ const DONE: Record<string, string[]> = {
   engine: SHARED,
 }
 async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Issue[], me: string) {
-  say(`${t.key}   ${t.size} (${TOKENS[t.size]})\n${KINDS[t.kind]}: ${t.title}\n`)
+  say(`${t.key}   size ${t.size}\n${KINDS[t.kind]}: ${t.title}\n`)
   if (claim)
     say(
       `${claim.user === me ? 'You are' : `${claim.user} is`} ${claim.key === t.key ? 'on it' : `working in this block (${claim.key})`}: ${claim.url}\n`,

@@ -77,7 +77,7 @@ export function taskSearch(
     detail.replaceChildren(
       el('a', { href: '#tasks', className: 'back', textContent: '← Back to results' }),
       el('h3', { textContent: t.title }),
-      el('p', { className: 'quiet', textContent: `${kinds[kindOf(t)]} · ${sizes[t.size]} · ${b.tokens[t.size]}` }),
+      el('p', { className: 'quiet', textContent: `${kinds[kindOf(t)]} · ${sizes[t.size]}` }),
     )
     const level = t.kind === 'survey' ? 0 : t.kind === 'block' && id ? b.blocks[id]?.level : undefined
     if (level !== undefined) {

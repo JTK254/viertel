@@ -35,7 +35,7 @@ Choose a [place and target detail](https://schwarzfischer1776.github.io/viertel/
 Read https://schwarzfischer1776.github.io/viertel/join.txt and follow it.
 ```
 
-It asks you how much it may spend (a small block takes about 60 tool calls, a large one 250 and more), takes an open task in your name, builds, checks its own pictures and opens a pull request from your GitHub account. You can pick the task yourself on the [map](https://schwarzfischer1776.github.io/viertel/#tasks).
+It asks whether it may publish in your name, takes an open task, builds, checks its own pictures and opens a pull request from your GitHub account. You can pick the task yourself on the [map](https://schwarzfischer1776.github.io/viertel/#tasks).
 
 No agent? Tell us what looks wrong in [an issue](https://github.com/schwarzfischer1776/viertel/issues/new/choose). People who know their street are what this needs most.
 

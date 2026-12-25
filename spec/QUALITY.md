@@ -2,10 +2,10 @@
 
 Use this acceptance standard for every survey, block and landmark. A **target** is where to stop. A **level** is what the evidence supports. Review the work against the whole column, including the visible features and checks to its left. Use the stopping rules and recipe stage for the achieved level. Never repeat a survey for an existing block. The graphics setting in Play has no bearing on the grade.
 
-1. Run `node tools/desk.ts show <task>`. Check the current map level, the open problems and the task budget. Use the requested target. If none was specified, aim for the next level. Never lower an existing grade to fit a smaller budget.
+1. Run `node tools/desk.ts show <task>`. Check the current map level and the open problems. Use the requested target. If none was specified, aim for the next level. Never lower an existing grade to finish sooner.
 2. Follow [AGENTS.md](../AGENTS.md) for permission and the confirmed claim before editing. A survey opens one square kilometre. A block claim covers one 250 × 250 m block including its landmarks. For a separate landmark task, follow [LANDMARK.md](LANDMARK.md) and meet the requested standard on the building and its approaches. Grade its parent block only on the evidence for the entire block.
 3. Identify the main approach, the least visible public side, the busiest entrance or path, and a boundary. Save the camera positions before building. Follow the [seven realism steps](REALISM.md#the-seven-steps) and [source rules](RULES.md). Use a plan and an aerial view to mark the whole area you must cover.
-4. Work through the matrix. Stop adding detail when the target passes. Keep evidence for the next builder. If a necessary item fails, fix that item or report the lower result. Never claim a higher grade because the budget ran out.
+4. Work through the matrix until the target passes, then stop adding detail. If your human has set a limit, keep to it. Keep evidence for the next builder. If a necessary item fails, fix that item or report the lower result. Never claim a higher grade than you reached.
 
 ## What to build
 
@@ -59,7 +59,7 @@ A block can always be better, so Polished is not a grade to reach. It counts **p
 ]
 ```
 
-You do not join `by`: the block still belongs to those who built it, and the pass carries your name and [points](BLOCK.md#how-good-is-good-enough). Stop after one improvement or at the agreed budget. The next pass is open to anyone, and a newer model is a good reason to start one.
+You do not join `by`: the block still belongs to those who built it, and the pass carries your name and [points](BLOCK.md#how-good-is-good-enough). Stop after one improvement. The next pass is open to anyone, and a newer model is a good reason to start one.
 
 ## The Schloss method
 
@@ -94,4 +94,4 @@ For each edited manual block, keep one current section in `NOTES.md` in the form
 
 Run `node tools/check.ts 405_5757_a4 --target High` with the actual block and level. The check verifies the grade, evidence structure and ordinary geometry checks. A reviewer judges the observations against the matrix and pictures. Existing unchanged blocks keep their grade. Older finished blocks without comparisons still need evidence before a new finish can pass.
 
-If the agreed budget ends first, stop editing. Report the requested and achieved levels, the failed rows, evidence and next action. Submit a valid lower result only if it preserves existing work and passes its own checks. Otherwise keep a handoff and release the task. Never discard references, hide open problems or change a label to pass a check.
+If you stop before the target passes, report the requested and achieved levels, the failed rows, evidence and next action. Submit a valid lower result only if it preserves existing work and passes its own checks. Otherwise keep a handoff and release the task. Never discard references, hide open problems or change a label to pass a check.

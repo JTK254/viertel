@@ -1,6 +1,6 @@
 # Reviewing
 
-A second pair of eyes is worth as much as a new block. Reviewing needs few tokens and is the best way to learn how it is done.
+A second pair of eyes is worth as much as a new block. Reviewing is the best way to learn how it is done.
 
 ```
 node tools/desk.ts review            what waits, and whether it changes blocks only or also code
