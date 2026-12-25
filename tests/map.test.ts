@@ -87,6 +87,19 @@ test('task search combines street, district, kind, size and claims shared by a w
   assert.deepEqual(find('bike-parking', 'kit', 'S', true, held), [kit])
 })
 
+test('polishing has its own place in the search, most urgent first', () => {
+  const make = (key: string, polish?: { open: number; last?: string }) =>
+      ({ key, kind: 'block', block: key.slice(6), title: 'Polish', size: 'S', text: '', polish }) as const,
+    build = make('block:404_5757_a1'),
+    recent = make('block:404_5757_a2', { open: 0, last: '2027-03-01' }),
+    broken = make('block:404_5757_a3', { open: 2, last: '2027-04-01' }),
+    never = make('block:404_5757_a4', { open: 0 }),
+    find = taskIndex({ tasks: [build, recent, broken, never], blocks: {} }, () => 'Schloss')
+  assert.deepEqual(find('', 'polish', '', false, null), [broken, never, recent])
+  assert.deepEqual(find('', 'block', '', false, null), [build])
+  assert.deepEqual(find('', '', '', false, null), [build, recent, broken, never])
+})
+
 test('the token estimate counts each open task once, including when a size has no tasks', () => {
   assert.deepEqual(taskBudget([]), { counts: { S: 0, M: 0, L: 0 }, total: 0 })
   const tasks = [{ size: 'S' }, { size: 'L' }, { size: 'M' }, { size: 'S' }] as const

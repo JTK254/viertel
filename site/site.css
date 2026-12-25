@@ -290,6 +290,17 @@ p {
 #work-level button:disabled .pips {
   opacity: 0.42;
 }
+/* Polishing comes after the four levels, not as a fifth one. */
+#work-level button:last-child {
+  border-left: 1.5px solid var(--ink);
+}
+#work-level .more {
+  height: 9px;
+  margin-bottom: 6px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 9px;
+}
 #work-goal {
   margin: 10px 0 20px;
 }
@@ -431,6 +442,8 @@ p {
   margin: 8px 0 12px;
 }
 .scale input {
+  position: relative;
+  z-index: 1;
   display: block;
   appearance: none;
   width: calc(100% * 5 / 6 + 22px);
@@ -455,6 +468,28 @@ p {
   border: 3px solid white;
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--red-deep);
+}
+/* The line runs on past Ultra: polishing has no last stop. */
+.scale::before,
+.scale::after {
+  content: '';
+  position: absolute;
+  top: 21px;
+  pointer-events: none;
+}
+.scale::before {
+  left: calc(100% * 11 / 12);
+  right: 6px;
+  height: 5px;
+  margin-top: -2.5px;
+  background: var(--line);
+}
+.scale::after {
+  right: 0;
+  margin-top: -7px;
+  border: 7px solid transparent;
+  border-left: 10px solid var(--line);
+  border-right: 0;
 }
 .stops {
   display: grid;
@@ -523,6 +558,9 @@ p {
 }
 .stages li:nth-child(n + 4) button::before {
   color: white;
+}
+.stages li:last-child button::before {
+  content: '+';
 }
 .stages b {
   font-size: 17px;
@@ -769,6 +807,16 @@ th:last-child {
 }
 .pips i.on {
   background: var(--red-deep);
+}
+.pips b {
+  align-self: center;
+  margin-left: 2px;
+  padding: 0 4px;
+  background: #5a1f14;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 14px;
 }
 #map {
   position: relative;
@@ -1034,8 +1082,20 @@ a.item:hover {
   font-size: 14px;
   color: var(--blue);
 }
-.item.iss {
+.item.iss,
+.item.pass {
   grid-template-columns: 26px 1fr;
+}
+.item.pass i {
+  grid-row: span 2;
+  width: 22px;
+  height: 22px;
+  background: #5a1f14;
+  color: #fff;
+  font:
+    800 13px/22px Archivo,
+    sans-serif;
+  text-align: center;
 }
 .item.iss i {
   grid-row: span 2;
@@ -1049,7 +1109,8 @@ a.item:hover {
     sans-serif;
   text-align: center;
 }
-.item.iss small {
+.item.iss small,
+.item.pass small {
   grid-column: 2;
 }
 #panel .pic {
@@ -1191,7 +1252,7 @@ a.item:hover {
 }
 .rules {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 18px 28px;
   margin-top: 28px;
   font-size: 15.5px;
@@ -1658,6 +1719,17 @@ a.item:hover {
   box-shadow: 0 0 2px #0005;
   border-radius: 2px;
 }
+/* One colour for every polished block. How often is a number, because ever darker squares could not be told apart. */
+.cell[data-passes]:not(.dim)::after {
+  content: '×' attr(data-passes);
+  width: auto;
+  height: auto;
+  padding: 0 4px;
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 15px;
+}
 #board #panel {
   top: calc(var(--pad) + 82px);
   right: var(--pad);
@@ -1707,6 +1779,10 @@ a.item:hover {
   font-size: 22px;
   margin-top: 5px;
   max-width: 92%;
+}
+#panel .about details h3 {
+  margin-top: 18px;
+  font-size: 16px;
 }
 #panel .about .id {
   font-size: 12px;

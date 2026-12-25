@@ -1,6 +1,6 @@
 // The desk: where tasks are handed out and handed in. Made for agents, usable by people.
 //   node tools/desk.ts                      your open work, then a few tasks that fit
-//   node tools/desk.ts next [--size S|M|L] [--kind block|landmark|survey|kit|engine] [--near 404_5757_c4] [--all]
+//   node tools/desk.ts next [--size S|M|L] [--kind block|polish|landmark|survey|kit|engine] [--near 404_5757_c4] [--all]
 //   node tools/desk.ts show <task>          everything about one task: place, files, commands, when it is done
 //   node tools/desk.ts claim <task>         puts your name on it (an issue from your GitHub account) and starts a branch, or goes on with your old one
 //   node tools/desk.ts note "<text>"        says how it is going; also keeps your claim, which ends after 24 silent hours
@@ -10,6 +10,7 @@
 //   node tools/desk.ts review               pull requests that wait for a second pair of eyes
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import type { Recipe } from '../kit/types.ts'
 import { blockOrigin } from '../pipeline/geo.ts'
 import { formatRecipe } from './format.ts'
 import {
@@ -33,7 +34,8 @@ import {
 import { branchOf, describe, KINDS, openTasks, reports, TOKENS, type Task } from './tasks.ts'
 import { current, pulls, taskOn, valid, checkScope, editedBlocks } from './ownership.ts'
 import { fitting, looks, markdown } from './proof.ts'
-import { goalOf, LEVELS } from '../site/levels.ts'
+import { FINISHED, LEVELS, goalOf, levelName, nextName, polishOrder } from '../site/levels.ts'
+import { kindOf } from '../site/task-index.ts'
 import { levelOf } from './board.ts'
 import { BLOCK_ID, cities, earlierOf, recipeOf, ROOT } from './world.ts'
 
@@ -101,13 +103,11 @@ const latlon = async (e: number, n: number) => {
   return [lat, lon]
 }
 const WHICH = 'Which task? For example: block:404_5757_d3'
-const done = (block: string) => cities().some(c => recipeOf(c.path, block)?.stage === 'finished')
 const task = (key: string | undefined, issues: Issue[], hint = '') => {
   if (!key) throw new Stop(WHICH)
   const l = openTasks(issues),
     like = l.filter(t => t.key.endsWith(key) || (t.block === key && t.kind === 'block')),
-    t = l.find(t => t.key === key) ?? (like.length === 1 ? like[0] : undefined),
-    block = key.replace(/^block:/, '')
+    t = l.find(t => t.key === key) ?? (like.length === 1 ? like[0] : undefined)
   if (t) return t
   if (like.length)
     throw new Stop(
@@ -116,17 +116,14 @@ const task = (key: string | undefined, issues: Issue[], hint = '') => {
         .map(t => t.key)
         .join(', ')}${like.length > 4 ? ' …' : ''}. Write the whole name.`,
     )
-  if (BLOCK_ID.test(block) && done(block))
-    throw new Stop(
-      `Block ${block} is finished. If something there is wrong or missing, say so. With that it is open again, and you can claim it: node tools/desk.ts tip ${block} "…"${hint}`,
-    )
   throw new Stop(`"${key}" is not an open task: it is finished, or the name has a typo. See: node tools/desk.ts next --all${hint}`)
 }
 
 async function next() {
   const { issues, held } = await news(),
     taken = new Set(held.map(c => c.place))
-  let l = openTasks(issues).filter(t => !taken.has(placeOf(t.key)) && (!size || t.size === size) && (!kind || t.kind === kind))
+  let l = openTasks(issues).filter(t => !taken.has(placeOf(t.key)) && (!size || t.size === size) && (!kind || kindOf(t) === kind))
+  if (kind === 'polish') l.sort((a, b) => polishOrder(a.polish!, b.polish!))
   const total = l.length
   if (near) {
     const [e, n] = blockOrigin(near),
@@ -149,10 +146,15 @@ async function next() {
       ? pick(l, 8, 24)
       : [
           ...pick(
-            l.filter(t => t.kind === 'block'),
+            l.filter(t => kindOf(t) === 'block'),
             5,
             14,
           ),
+          // Polishing never runs out, so it must not crowd out blocks that nobody has built yet.
+          ...l
+            .filter(t => t.polish)
+            .sort((a, b) => polishOrder(a.polish!, b.polish!))
+            .slice(0, 1),
           ...pick(
             l.filter(t => t.kind === 'landmark'),
             2,
@@ -199,7 +201,7 @@ const DONE: Record<string, string[]> = {
     'node tools/check.ts <block> passes, postcard.webp shows the block from its best side.',
     'For Medium or High, use "draft" with open points in NOTES.md. High includes a ground-level photo comparison in "compared" (spec/BLOCK.md).',
     'For Ultra, follow the Schloss method in spec/QUALITY.md. Use "finished" and record at least two matched cameras in "compared".',
-    'For Polished, clear every recorded problem and obtain independent confirmation on the final revision.',
+    'For Polished, start from Ultra, fix the worst thing left and have somebody else check it. Then add the pass to "polished" in the recipe (spec/QUALITY.md#polished).',
   ],
   landmark: [
     'People from here recognise it at a glance: outline, proportions, materials, the details everyone knows.',
@@ -261,12 +263,14 @@ async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Is
   if (t.kind === 'block' && t.block && t.city) {
     const recipe = recipeOf(t.city, t.block),
       problems = recipe?.problems ?? earlierOf(t.city)[t.block]?.problems ?? [],
-      current = levelOf(recipe, problems.length),
+      passes = recipe?.polished ?? [],
+      current = levelOf(recipe),
       next = LEVELS[goalOf(current)]
-    say(`Detail now    ${LEVELS[current].name} · ${problems.length} recorded problems`)
-    if (current < 5) say(`Default goal  ${next.name} · ${next.next}`)
+    say(`Detail now    ${levelName(current, passes.length)} · ${problems.length} recorded problems`)
+    say(`Default goal  ${nextName(current, passes.length)} · ${next.next}`)
+    for (const p of passes.slice(-3)) say(`  polished ${p.date} by ${p.by} with ${p.agent}, checked by ${p.checked} (#${p.pr}): ${p.what}`)
     for (const [x, y, kind, text] of problems) say(`  ${kind} at ${x},${y} (observation only)    ${text}`)
-    say(`  node tools/check.ts ${t.block} --target ${next.name}    use the agreed level if different`)
+    say(`  node tools/check.ts ${t.block} --target ${current < FINISHED ? next.name : 'Ultra'}    use the agreed level if different`)
   }
   if (t.kind === 'landmark')
     say(`  Your file: world/${t.city}/${t.key.split(':')[1].replace('/', '/landmarks/')}.ts, named in the block's recipe under "landmarks"`)
@@ -518,6 +522,7 @@ async function submit() {
     throw new Stop('A survey needs all 16 playable blocks. See spec/QUALITY.md#low.')
   const code = changed.filter(f => /\.(ts|css|html)$/.test(f) && fs.existsSync(`${ROOT}/${f}`))
   if (code.length) node('node_modules/prettier/bin/prettier.cjs', '--log-level', 'warn', '--write', '--', ...code)
+  /** A finished block has been improved, and the pass is not written down yet. */ let polished = false
   if (k === 'block' || k === 'landmark') {
     const { upToDate, postcard } = await import('./postcard.ts') // only here, because it brings the whole browser along
     const own = c.key.split(':')[1].split('/')[0],
@@ -533,7 +538,10 @@ async function submit() {
         r = recipeOf(city, b)
       if (!r) continue
       r.by ??= []
-      if (!r.by.includes(me)) r.by.push(me)
+      // Whoever polishes is named in the pass and earns points there. The block still belongs to those who built it.
+      const was = recipeAt(base, city, b)
+      if (levelOf(was) >= FINISHED && levelOf(r) >= FINISHED) polished ||= (r.polished?.length ?? 0) <= (was?.polished?.length ?? 0)
+      else if (!r.by.includes(me)) r.by.push(me)
       if (r.stage !== 'raw' && !r.agents?.length)
         say(`Block ${b} does not say which model built it. Write it into "agents" in recipe.json, for example ["Claude Opus 5.6"].`)
       const s = formatRecipe(r)
@@ -607,6 +615,7 @@ async function submit() {
   if (open[0]) {
     gh(['pr', 'comment', open[0].url, '--body-file', '-'], text + proof)
     say(`Updated ${open[0].url}`)
+    if (polished) say(PASS)
     return
   }
   const pic = touched
@@ -642,6 +651,15 @@ async function submit() {
       'The numbers are in it. The pictures GitHub takes itself ("Visual comparison" among its checks); one that shows the change well you can drag in from .shots/realism/.',
     )
   say('Handed in. If the checks or a reviewer ask for changes, change them on this branch and submit again.')
+  if (polished) say(PASS)
+}
+/** Said to whoever has polished a block, because the number of the pull request and the reviewer are known only after it is open. */
+const PASS =
+  'This polishes a finished block. It counts once somebody else has checked it: add the pass to "polished" in recipe.json, with this pull request and their GitHub name, set Level to Polished in NOTES.md, and submit again (spec/QUALITY.md#polished).'
+/** What the recipe of a block said in an earlier commit. */
+function recipeAt(commit: string, city: string, block: string): Recipe | undefined {
+  const file = `world/${city}/${block}/recipe.json`
+  return git('ls-tree', '--name-only', commit, '--', file) ? JSON.parse(git('show', `${commit}:${file}`)) : undefined
 }
 /** What a pull request waits for, said to its author. */
 function waitsFor(p: any) {
@@ -741,11 +759,8 @@ try {
         'Say which block and what is wrong there: node tools/desk.ts tip 404_5757_d4 "The house beside the stable is brick, not plaster: <source>"',
       )
     const url = gh(['issue', 'create', '-R', SLUG, '--title', `wrong: ${b}`, '--body-file', '-'], `${what}\n`)
-    say(`Thank you: ${url}`)
-    if (done(b)) {
-      await caughtUp(l => l.some(i => i.number === +url.split('/').pop()!)) // a claim right after this has to find it
-      say(`The block was finished. With this it is open again, for you as well: node tools/desk.ts claim block:${b}`)
-    }
+    await caughtUp(l => l.some(i => i.number === +url.split('/').pop()!)) // whoever looks at the block right after this has to find it
+    say(`Thank you: ${url}\nIt now comes first in that block. You can take it yourself: node tools/desk.ts claim block:${b}`)
   } else if (cmd === 'claim') await claim(words[0])
   else if (cmd === 'note' || cmd === 'release') {
     if (!text) throw new Stop(`Say something: node tools/desk.ts ${cmd} "…"`)

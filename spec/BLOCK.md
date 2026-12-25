@@ -50,11 +50,11 @@ The table below explains how the map reads files. The [matrix](QUALITY.md#what-t
 | 2 · Medium | Set the main building styles, wall colours, roofs and ground surfaces. Record gaps and uncertain sources in `NOTES.md`. | `draft` without a ground-level comparison. An aerial comparison alone stays here. | 0.25 |
 | 3 · High | Work street by street. Match windows, entrances, trees, paths and furniture. Fix the biggest mismatch in a street view and describe what remains. | `draft` with at least one non-aerial photo in `compared`. Keep notes for the next contributor. | 0.5 |
 | 4 · Ultra | Match the place from two distinct viewpoints. Refine its landmarks, materials and street edges. Check the list below. | `finished` with two [valid comparisons](REALISM.md), at least one from the ground. | 1 |
-| 5 · Polished | Resolve all recorded problems. Ask a different builder to walk the block, inspect the comparisons and [confirm it](REVIEW.md#confirming-a-block). | Ultra with an independent reviewer in `confirmed` and no open problems. | 1.5 |
+| Polished ×1, ×2, … | Fix the worst thing left on an Ultra block, as often as anyone likes. Somebody else [checks each pass](REVIEW.md#checking-a-pass). | Ultra with one entry in `polished` for every accepted pull request. | 0.1 per pass, for whoever did it |
 
 The map derives levels from the files. Reviewers check the modelling itself. Older `finished` blocks that predate the comparison rule stay at High until their evidence is complete. Submit new work as `draft` if it still needs a second view. A block can advance several levels in one contribution.
 
-Building footprints earn the full rate and open ground earns a quarter. Everyone under `by` shares the block's points equally. Unbuilt areas count towards the city's total size only.
+Building footprints earn the full rate and open ground earns a quarter. Everyone under `by` shares the block's points equally. Points for polishing come on top and take nothing from the builders. Unbuilt areas count towards the city's total size only.
 
 The [picture presets](ENGINE.md#budgets) in Play are Fast, HD, Full HD and Ultra HD. They change how the device draws every block. Polished improvements are in the shared world and need no extra graphics setting.
 

@@ -38,7 +38,7 @@ export const looks = (file: string) => /^(kit|engine|public)\//.test(file) && !/
 /** … or how one place looks. Notes and postcards tell about it, they do not change it. */
 const shapes = (file: string) => looks(file) || (file.startsWith('world/') && !/\/(NOTES\.md|postcard\.webp|landmarks\.json)$/.test(file))
 /** What one can see of a recipe. The rest says who made it, what it is called and where to look from. */
-export const visible = ({ title, stage, by, agents, confirmed, problems, about, view, compared, ...seen }: Recipe) => seen as Recipe
+export const visible = ({ title, stage, by, agents, polished, problems, about, view, compared, ...seen }: Recipe) => seen as Recipe
 
 /** A fingerprint of everything that shapes the picture, as it lies in this folder, committed or not. The desk tidies up code and recipes when
  *  something is handed in, and takes postcards. None of that changes a picture, so none of it changes the fingerprint: otherwise the desk

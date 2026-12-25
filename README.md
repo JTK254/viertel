@@ -25,7 +25,7 @@ The [24 December 2026 snapshot](https://github.com/schwarzfischer1776/viertel/tr
 | Medium | 5 | Schlossplatz / Neutor, Domplatz, Prinzipalmarkt, Rathaus and Lambertikirchplatz |
 | Low | 52 | The remaining surveyed streets, including much of the Kreuzviertel |
 
-The [map](https://schwarzfischer1776.github.io/viertel/#board) also shows Unbuilt areas and the [five levels of detail](spec/BLOCK.md#how-good-is-good-enough) from Low to Polished. The [comparison guide](docs/visual-realism/README.md#visual-history) explains which changes trigger a report, how to review a pull request and how to capture a comparison locally.
+The [map](https://schwarzfischer1776.github.io/viertel/#board) also shows Unbuilt areas and the [four levels of detail](spec/BLOCK.md#how-good-is-good-enough) from Low to Ultra, and how often a block has been [polished](spec/QUALITY.md#polished) since. The [comparison guide](docs/visual-realism/README.md#visual-history) explains which changes trigger a report, how to review a pull request and how to capture a comparison locally.
 
 ## Point your agent at it
 

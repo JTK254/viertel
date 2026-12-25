@@ -1,5 +1,5 @@
 // Works out what is open, from nothing but the files in this repository. Nobody keeps a list by hand, so nothing can go stale.
-//   block      every surveyed block whose recipe is missing or not finished, or still awaiting photos or repairs (spec/QUALITY.md)
+//   block      every surveyed block. One that is finished stays open for another round of polishing (spec/QUALITY.md#polished)
 //   landmark   world/<city>/landmarks.json, minus the ones that have been modelled
 //   survey     every square kilometre of a city that touches surveyed ground
 //   kit engine tasks/*.md; the pull request that finishes one deletes its file
@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import { uncompared } from '../kit/compared.ts'
 import { blockOrigin, BLOCK } from '../pipeline/geo.ts'
 import type { Issue } from '../site/claims.ts'
+import type { Polish } from '../site/levels.ts'
 import { tokenCost } from '../site/task-cost.ts'
 import { blockDirs, cities, districtsOf, earlierOf, recipeOf, ROOT, surveyOf, type City } from './world.ts'
 
@@ -20,6 +21,7 @@ export type Task = {
   text: string
   city?: string
   block?: string
+  /** Only for a block that has reached Ultra: what decides whose turn it is. */ polish?: Polish
   /** Metres from the place the city grows from. */ far: number
 }
 /** What a task of this size will probably cost: tokens read for the first time and written, not what the cache reads again. From few examples so far. */
@@ -135,8 +137,8 @@ function cityTasks(c: City, issues: Issue[]): Task[] {
       stage = r?.stage ?? 'raw',
       why = uncompared(r),
       told = stage === 'finished' && !why ? issues.filter(i => reports(i, b)) : []
-    const pending = r?.problems ?? earlier[b]?.problems ?? []
-    if (stage === 'finished' && !why && !told.length && !pending.length) continue
+    const pending = r?.problems ?? earlier[b]?.problems ?? [],
+      passes = r?.polished ?? []
     const d = describe(c.path, b),
       [e, n] = middle(b),
       where = r?.title ?? (d.streets.slice(0, 2).join(', ') || d.names[0] || d.places[0] || `a corner of ${district(c.path, b)}`),
@@ -145,7 +147,7 @@ function cityTasks(c: City, issues: Issue[]): Task[] {
         (stage === 'finished'
           ? {
               title: `Polish ${where}`,
-              text: ' Check the recorded problems on the map. Fix what the block can address. Leave unresolved problems visible and request independent confirmation only when all are cleared (spec/QUALITY.md).',
+              text: ` ${passes.length ? `Polished ${passes.length === 1 ? 'once' : `${passes.length} times`}, last on ${passes.at(-1)!.date}` : 'Never polished so far'}. ${pending.length ? `${pending.length} recorded problem${pending.length > 1 ? 's' : ''}: start there.` : 'No recorded problems: look for the worst thing yourself.'} One pass is one visible improvement, checked by somebody else (spec/QUALITY.md#polished).`,
             }
           : undefined)
     out.push({
@@ -156,6 +158,7 @@ function cityTasks(c: City, issues: Issue[]): Task[] {
       text: `${d.large.length} larger buildings, ${d.trees} trees${d.names.length ? `. Known here: ${d.names.slice(0, 6).join(', ')}` : ''}.${stage === 'draft' ? ' Read the existing recipe and NOTES.md. Follow the requested detail column in spec/QUALITY.md.' : ''}${more?.text ?? ''}`,
       city: c.path,
       block: b,
+      ...(stage === 'finished' && !why ? { polish: { open: pending.length + told.length, last: passes.at(-1)?.date } } : {}),
       far: far(e, n),
     })
   }
@@ -203,8 +206,8 @@ function cityTasks(c: City, issues: Issue[]): Task[] {
   }
   return out
 }
-/** Every open task, nearest first. The files say it all, except for one thing: a finished block is open again while an issue reports that
- *  something there is wrong. Whoever has asked GitHub hands its open issues in; nothing is asked here. */
+/** Every open task, nearest first. The files say it all, except for one thing: an issue may report that something in a finished block is
+ *  wrong, and then that comes first there. Whoever has asked GitHub hands its open issues in; nothing is asked here. */
 export function openTasks(issues: Issue[] = []): Task[] {
   const files = fs.existsSync(`${ROOT}/tasks`)
     ? fs

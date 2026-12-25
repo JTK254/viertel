@@ -38,7 +38,7 @@ export function viewFor(city: string, block: string): string {
 /** A fingerprint of everything in the recipe and the landmarks that one can see. The postcard carries it, and so tells which state of the block it shows;
  *  the dates of the files do not, because git writes new ones with every change of branch. */
 function look(city: string, block: string) {
-  const { title, stage, by, agents, confirmed, problems, about, compared, ...seen } = recipeOf(city, block)!,
+  const { title, stage, by, agents, polished, problems, about, compared, ...seen } = recipeOf(city, block)!,
     dir = `${ROOT}/world/${city}/${block}/landmarks`,
     h = createHash('sha256').update(formatRecipe(seen as Recipe))
   if (fs.existsSync(dir))

@@ -53,9 +53,9 @@ export const LEVELS = {
   5: {
     key: 'polished',
     name: 'Polished',
-    means: 'Independently checked. No open issues.',
-    next: 'Resolve the remaining problems, then ask someone who did not build here to check the block on foot.',
-    worth: 1.5,
+    means: 'Ultra, then improved again. It has no end.',
+    next: 'Find the worst thing left on this block and fix it. Show it before and after, then ask someone else to check it.',
+    worth: 1,
   },
 } as const
 
@@ -73,29 +73,52 @@ export function progressOf(tiles: Record<string, string>, blocks: Record<string,
   return { counts, total, playable, detailed: playable - counts[1] }
 }
 
+/** Ultra is the last level one can finish. After it a block is polished, as often as somebody finds something to improve. */
+export const FINISHED = 4
+export const STEPS = [1, 2, 3, 4] as const
+/** What one accepted pass earns its author, as a share of the block's points at Ultra. The builders keep all of theirs. */
+export const POLISH = 0.1
 export const goalOf = (l: MapLevel) => Math.min(5, l + 1) as Level
-export const buildLabel = (level: MapLevel) => (level === 0 ? 'Build' : 'Upgrade')
+export const buildLabel = (level: MapLevel) => ['Build', 'Upgrade', 'Upgrade', 'Upgrade', 'Polish', 'Polish again'][level]
+/** "High", or "Polished ×3" after three passes. */
+export const levelName = (level: MapLevel, passes = 0) => LEVELS[level].name + (level === 5 && passes ? ` ×${passes}` : '')
+/** What comes next: "Ultra", "Polished ×1", "Polished ×4". */
+export const nextName = (level: MapLevel, passes = 0) => levelName(goalOf(level), level === 5 ? passes + 1 : 1)
+/** Which block to polish first: one with known problems, then the one that has waited longest. Never polished counts as longest. */
+export type Polish = { /** Problems somebody has recorded or reported. */ open: number; /** The day of the last pass. */ last?: string }
+export const polishOrder = (a: Polish, b: Polish) => +!a.open - +!b.open || (a.last ?? '').localeCompare(b.last ?? '')
 /** One point is one square metre at Ultra detail. Houses count whole, open ground a quarter: it is less work, but parks are worth something too. */
 export const pointsArea = (footprint: number, block = 250 * 250) => {
   const built = Math.min(block, footprint)
   return Math.round(built + (block - built) / 4)
 }
 export const pointsOf = (b: { area: number; level: Level }) => b.area * LEVELS[b.level].worth
-export const gainOf = (b: { area: number; level: Level }) => b.area * (LEVELS[goalOf(b.level)].worth - LEVELS[b.level].worth)
+export const gainOf = (b: { area: number; level: Level }) =>
+  b.area * (b.level >= FINISHED ? POLISH : LEVELS[goalOf(b.level)].worth - LEVELS[b.level].worth)
 
-type Scored = { area: number; level: Level; by?: string[] }
-export type Score = { name: string; points: number; blocks: number; levels: Partial<Record<Level, number>> }
-/** Everyone's points. Builders of the same block share them equally, because the files do not say who did how much. */
+type Scored = { area: number; level: Level; by?: string[]; polished?: { by: string }[] }
+export type Score = {
+  name: string
+  points: number
+  blocks: number
+  /** Rounds of polishing, also on blocks of others. */ passes: number
+  levels: Partial<Record<Level, number>>
+}
+/** Everyone's points. Builders of the same block share them equally, because the files do not say who did how much.
+ *  Whoever polishes earns on top of that and takes nothing from the builders. */
 export function scores(blocks: Scored[]): Score[] {
-  const m = new Map<string, Score>()
-  for (const b of blocks)
-    for (const name of b.by ?? []) {
-      const s = m.get(name) ?? { name, points: 0, blocks: 0, levels: {} },
-        p = pointsOf(b) / b.by!.length
-      s.points += p
-      s.blocks++
-      s.levels[b.level] = (s.levels[b.level] ?? 0) + p
+  const m = new Map<string, Score>(),
+    earn = (name: string, level: Level, points: number) => {
+      const s = m.get(name) ?? { name, points: 0, blocks: 0, passes: 0, levels: {} }
+      s.points += points
+      s.levels[level] = (s.levels[level] ?? 0) + points
       m.set(name, s)
+      return s
     }
+  for (const b of blocks) {
+    for (const name of b.by ?? []) earn(name, Math.min(b.level, FINISHED) as Level, pointsOf(b) / b.by!.length).blocks++
+    // A block that has fallen below Ultra keeps its history, but it earns nothing until it is put right.
+    if (b.level === 5) for (const p of b.polished ?? []) earn(p.by, 5, b.area * POLISH).passes++
+  }
   return [...m.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
 }

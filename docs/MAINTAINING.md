@@ -19,8 +19,9 @@ For block and landmark pull requests, `check` verifies that the author held the 
 
 - **Start the checks of first-time contributors.** GitHub holds back workflows from people who have never contributed ("Approve workflows to run"). Look at the changed files first: for a block that is `recipe.json`, perhaps a landmark program, notes and a postcard. Anything in `.github/`, `tools/`, `package.json` or `package-lock.json` deserves a closer look before you press the button.
 - **Merge.** The check says which kind of change it is. A block or landmark: look at the postcard in the pull request, read reviews, merge. Kit and engine: read the code, compare the pictures, try the game.
+- **Merge polishing passes.** An Ultra block never leaves the list of tasks. Each accepted pass adds one entry to `polished` in its recipe. The check makes sure that the entry names this pull request and its author, that somebody else checked it and that something visible changed. Whether that person really looked is yours to see: their "checked" has to be in the pull request.
 - **Answer new city proposals.**
-- **Reports about finished blocks** (label `wrong`). Whoever takes the block is shown what people have reported there. As long as the report is open, a finished block can be claimed again too. If it is wrong, close it.
+- **Reports about finished blocks** (label `wrong`). Whoever takes the block is shown what people have reported there. As long as the report is open, it comes first in that block. If it is wrong, close it.
 - **Pull requests that conflict with `main`.** GitHub runs no checks on them. The author's desk says so and what to do.
 - **After two quiet months.** When nothing happens in a repository for 60 days, GitHub switches off workflows that have a timetable, here `claims.yml`. Tasks can still be claimed, because everyone's desk follows the same rules, but claims that have run out stay on the map. Switch it on again: *Actions → claims → Enable workflow*.
 
@@ -54,7 +55,7 @@ Low uses `bare` and Ultra uses `built`. For the two intermediate examples, start
 - For `medium.webp`, omit the Marstall landmark and give its survey building the baroque style with three floors, brick walls, a stone base and a slate roof. Keep the courtyard paving.
 - For `high.webp`, serve `marstall.far.bin` in place of `marstall.bin` for the simplified façade.
 
-Unbuilt shows a grid square before survey. Polished magnifies the Ultra image to illustrate independent review. Check that the lens still centres on the arched window after any camera change.
+Unbuilt shows a grid square before survey. Polished magnifies the Ultra image to illustrate a closer look after Ultra. Check that the lens still centres on the arched window after any camera change.
 
 Save the images as 1600 × 900 WebP files in `public/home/`. Export `walk` as a 1600 × 900 JPEG for `docs/schloss.jpg` and centre-crop it to 1200 × 630 for `public/share.jpg`. For the GitHub link, upload a separate 1280 × 640 crop under Settings → Social preview.
 

@@ -1,5 +1,6 @@
+import type { Builder } from '../tools/board.ts'
 import { $, base, el } from './common.ts'
-const list = (await (await fetch(`${base}data/builders.json`)).json()) as { name: string; blocks: string[]; landmarks: number }[]
+const list = (await (await fetch(`${base}data/builders.json`)).json()) as Builder[]
 $('#builders').append(
   ...list.map(b =>
     el(
@@ -7,7 +8,13 @@ $('#builders').append(
       {},
       el('td', {}, el('a', { href: `https://github.com/${encodeURIComponent(b.name)}`, textContent: b.name })),
       el('td', {
-        textContent: [...b.blocks, b.landmarks && `${b.landmarks} landmark${b.landmarks > 1 ? 's' : ''}`].filter(Boolean).join('; '),
+        textContent: [
+          ...b.blocks,
+          b.landmarks && `${b.landmarks} landmark${b.landmarks > 1 ? 's' : ''}`,
+          b.passes && `polished ${b.passes === 1 ? 'once' : `${b.passes} times`}`,
+        ]
+          .filter(Boolean)
+          .join('; '),
       }),
     ),
   ),

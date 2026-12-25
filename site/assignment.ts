@@ -2,7 +2,7 @@ import type { Board } from '../tools/board.ts'
 import { placeOf, type Taken } from './claims.ts'
 import { $, el } from './common.ts'
 import { brief, targets } from './brief.ts'
-import { ALL, LEVELS, type Level } from './levels.ts'
+import { ALL, FINISHED, levelName, LEVELS, nextName, STEPS, type Level } from './levels.ts'
 
 type Task = Board['tasks'][number]
 
@@ -30,8 +30,11 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
           render()
         },
       },
-      el('span', { className: 'pips' }, ...ALL.map(i => el('i', { className: i <= l ? 'on' : '' }))),
-      LEVELS[l].name,
+      // Polishing is not a fifth square: it comes after them, as often as one likes.
+      l > FINISHED
+        ? el('span', { className: 'more', textContent: '+' })
+        : el('span', { className: 'pips' }, ...STEPS.map(i => el('i', { className: i <= l ? 'on' : '' }))),
+      l > FINISHED ? 'Polish' : LEVELS[l].name,
     ),
   )
   choices.append(...buttons)
@@ -43,7 +46,7 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
       const l = ALL[i]
       btn.disabled = !allowed.includes(l)
       btn.setAttribute('aria-pressed', String(target === l))
-      btn.querySelector('.pips')!.setAttribute('aria-hidden', 'true')
+      btn.querySelector('span')!.setAttribute('aria-hidden', 'true')
     })
     copy.textContent = 'Copy prompt'
     copy.disabled = !task || !target
@@ -54,8 +57,9 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
       status.textContent = 'No available task here. Choose another place or switch the kind of work.'
       return
     }
-    const before = LEVELS[current],
-      after = LEVELS[target],
+    const after = LEVELS[target],
+      passes = (task.block && board.blocks[task.block]?.polished?.length) || 0,
+      now = levelName(current, passes),
       id = task.key.split(':')[1],
       cell = id.split('_')[2]
     grid.replaceChildren(
@@ -64,7 +68,7 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
         return el('i', { className: !cell || code === cell ? 'chosen' : '' })
       }),
     )
-    $('#work-transition').textContent = before.name + ' → ' + after.name
+    $('#work-transition').textContent = now + ' → ' + (current >= FINISHED ? nextName(current, passes) : after.name)
     $('#work-id').textContent = id + (cell ? ' · 250 × 250 m' : ' · 1 km²')
     const example = $('#work-example'),
       selected = target
@@ -72,13 +76,13 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
     example.onclick = () => previewLevel(selected)
     $('#work-goal').textContent = after.next
     status.textContent =
-      (mode === 'survey' ? 'One survey opens 16 blocks at Low.' : 'Current detail is ' + before.name + '.') +
+      (mode === 'survey' ? 'One survey opens 16 blocks at Low.' : 'Current detail is ' + now + '.') +
       (claims ? '' : ' Your agent checks availability.')
     line.textContent = brief(board.repo, task.key, target)
   }
   function populate(requested?: string) {
     const previous = task?.key
-    const list = board.tasks.filter(t => t.kind === mode && levelOf(t) !== 5)
+    const list = board.tasks.filter(t => t.kind === mode)
     modeButtons.forEach(b => b.setAttribute('aria-pressed', String(mode === b.dataset.mode)))
     const options = list.map(t => {
       const held = claims?.has(placeOf(t.key)),

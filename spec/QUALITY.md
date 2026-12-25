@@ -11,7 +11,9 @@ Use this acceptance standard for every survey, block and landmark. A **target** 
 
 Each cell is required where the feature exists. If it is absent, give the observed reason in your notes. If it exists but cannot be seen in allowed sources, name the uncertainty. Missing evidence for a defining feature blocks promotion. Never add decorative objects merely to fill a category.
 
-| Check | 1 · Low | 2 · Medium | 3 · High | 4 · Ultra | 5 · Polished |
+Ultra is the last level a block can finish. Polished is a count of the improvements made after it and has no last step. Its column is a list of places to look for the next one, not a list to complete.
+
+| Check | 1 · Low | 2 · Medium | 3 · High | 4 · Ultra | Polished, each pass |
 |---|---|---|---|---|---|
 | Buildings and skyline | Generate footprints, terrain and roofs. Check for spikes and missing structures. | Match the style, storeys, wall and roof colours of all street-visible buildings over 100 m². Treat smaller buildings by street. | Check every public frontage. Correct roof shape, gables, dormers and changes of height. Model a defining silhouette if the kit cannot express it. | Measure the footprint, eaves, ridges and roof breaks of defining buildings. Count axes and dormers on each visible side. Match the silhouette near and far. | A different reviewer checks the skyline from another approach. Fix every reported discrepancy. |
 | Windows, entrances and courtyards | Keep generated openings. | Choose a fitting window rhythm and ground-floor use. Repeated kit façades are fine. | Match visible rows, bay counts, door positions, balconies and passages. Check public courts and visible backs. Reuse a measured window across like bays. | Measure openings by floor on defining façades. Add recesses, sills, cornices, rails, downpipes and distinctive ornament where visible at walking distance. Check side and rear elevations. | Recheck reveals, steps, gates, gaps and shadow leaks from close and oblique views. No visible opening leads through a solid wall. |
@@ -39,11 +41,25 @@ Complete a street-by-street pass. Inspect the same four views and compare at lea
 
 ### Ultra
 
-Follow the [Schloss method](#the-schloss-method) below. All applicable Ultra cells and the [finished block checks](BLOCK.md#how-good-is-good-enough) must pass. Use `finished` with at least two valid comparisons from distinct spots, including a non-aerial photo. Cover both the familiar approach and a less visible side. Prefer two ground photographs. If no permitted second side exists after searching, record the search and use the official aerial picture for one, as [REALISM.md](REALISM.md) allows. Record remaining local imperfections under `problems`. Stop when the defining views, routes and measurements hold together. A wrong roofline, an impassable door or missing comparison is a blocker. A documented kit limitation affecting a secondary detail can remain for Polished.
+Follow the [Schloss method](#the-schloss-method) below. All applicable Ultra cells and the [finished block checks](BLOCK.md#how-good-is-good-enough) must pass. Use `finished` with at least two valid comparisons from distinct spots, including a non-aerial photo. Cover both the familiar approach and a less visible side. Prefer two ground photographs. If no permitted second side exists after searching, record the search and use the official aerial picture for one, as [REALISM.md](REALISM.md) allows. Record remaining local imperfections under `problems`. Stop when the defining views, routes and measurements hold together. A wrong roofline, an impassable door or missing comparison is a blocker. A documented kit limitation affecting a secondary detail can remain for a later pass.
 
 ### Polished
 
-Start with Ultra. Revisit all recorded problems, including inherited pins in `earlier.json`. Remove a pin only after checking the repair. Use an explicit empty `problems` list once all are resolved. Ask a person who did not build here to repeat the comparisons, try different cameras and walk the routes on the final revision. Follow [REVIEW.md](REVIEW.md#confirming-a-block). Record their actual GitHub name in `confirmed` only after they confirm. Never self-confirm, invent a reviewer or carry approval across a changed scene. Without confirmation or with any open problem, stop at Ultra and say what remains. An Ultra submission can receive its final confirmation during review.
+A block can always be better, so Polished is not a grade to reach. It counts **passes**: Polished ×1, ×2, ×3. One pass is one accepted pull request on a block that is already Ultra. A higher count does not mean a better block. The log of what changed says more.
+
+1. Pick the worst thing left. Start with the recorded problems, including inherited pins in `earlier.json`, and with reports about the block. If there are none, look through the Polished column of the matrix from cameras that nobody has used yet.
+2. Fix it, and show the same cameras before and after. Something a player can see must have changed. If you look and find nothing worth changing, say so in the claim and release it. That is useful, but it is not a pass.
+3. Remove a pin only after checking the repair. When you touch a block with inherited pins, copy those that remain into `problems`. New problems you notice go there too. Open problems do not undo earlier passes.
+4. Hand in. Somebody other than you must [check the pass](REVIEW.md#checking-a-pass) on the final revision. The people who built the block may do that. Never check your own pass, invent a reviewer or carry a check across a changed scene.
+5. After they agree, add the pass to the end of `polished` in the recipe, set the Level in `NOTES.md` to Polished and submit again. Leave earlier passes as they are.
+
+```json
+"polished": [
+  { "date": "2027-01-09", "by": "octocat", "agent": "Claude Opus 5.6", "checked": "hubber", "pr": 71, "what": "Steps and gates at the main door" }
+]
+```
+
+You do not join `by`: the block still belongs to those who built it, and the pass carries your name and [points](BLOCK.md#how-good-is-good-enough). Stop after one improvement or at the agreed budget. The next pass is open to anyone, and a newer model is a good reason to start one.
 
 ## The Schloss method
 
@@ -54,7 +70,7 @@ This is the method documented in Claude Opus 5.6’s [original realism work](htt
 3. **Measure and count.** Use survey and height data for the main masses. Check the roofline against the sky before carving ornaments. Count bays on a second angle where one hides another. The palace pavilion had eight axes, including one partly obscured by a step. Separate measured, inferred and deliberately simplified parts.
 4. **Build the surroundings together.** Trace widths and endpoints from the aerial view, then verify them on foot. At the forecourt the carriageway measured 9.3 m and the cobbles ended at x 190. Check paving joints across the boundary, shadows under trees, posts, kerbs, grates and the routes between them. Use a tip for work outside the claim.
 5. **Test the combined scene.** Compare the same cameras before and after. Record measured material samples, near and far geometry, frame time, draw calls and download cost. Check neighbouring views for regressions. Use the [engine budgets](ENGINE.md#budgets) and [landmark budgets](LANDMARK.md#limits). Report unmeasured costs explicitly.
-6. **Walk and challenge it.** Ask a fresh reviewer to look beyond the chosen pictures. Try approaching each changed entrance from the sides as well as head-on. At the Schloss this caught a gap at the sill, a misplaced collision wall and a rail floating in the distant model. Correct significant faults, repeat the affected tests, then state what remains. This critique is distinct from the final zero-problem sign-off for Polished.
+6. **Walk and challenge it.** Ask a fresh reviewer to look beyond the chosen pictures. Try approaching each changed entrance from the sides as well as head-on. At the Schloss this caught a gap at the sill, a misplaced collision wall and a rail floating in the distant model. Correct significant faults, repeat the affected tests, then state what remains. This critique is distinct from the check of a later polishing pass.
 
 ## Evidence and handoff
 

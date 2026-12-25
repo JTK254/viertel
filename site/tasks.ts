@@ -1,15 +1,15 @@
 import { brief } from './brief.ts'
-import { taskIndex } from './task-index.ts'
+import { kindOf, taskIndex } from './task-index.ts'
 import type { Board } from '../tools/board.ts'
 import { BLOCK, blockOrigin, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, placeOf, type Taken } from './claims.ts'
 import type { livingMap } from './city.ts'
 import { $, base, el, rich } from './common.ts'
-import { buildLabel, goalOf, LEVELS } from './levels.ts'
+import { buildLabel, goalOf, levelName, LEVELS, nextName } from './levels.ts'
 import { avatar } from './people.ts'
 
 type Task = Board['tasks'][number]
-const kinds = { block: 'Block', landmark: 'Landmark', survey: 'New ground', kit: 'Kit', engine: 'Game' }
+const kinds = { block: 'Block', polish: 'Polish', landmark: 'Landmark', survey: 'New ground', kit: 'Kit', engine: 'Game' }
 const sizes = { S: 'Small', M: 'Medium', L: 'Large' }
 const locationOf = (t: Task) => t.block ?? (t.kind === 'survey' ? t.key.slice(7) : undefined)
 
@@ -40,7 +40,7 @@ export function taskSearch(
     const selected = kind.value
     kind.length = 1
     for (const [value, name] of Object.entries(kinds))
-      kind.append(new Option(`${name} (${tasks.filter(t => t.kind === value).length})`, value))
+      kind.append(new Option(`${name} (${tasks.filter(t => kindOf(t) === value).length})`, value))
     kind.value = selected
   }
   counts()
@@ -56,7 +56,7 @@ export function taskSearch(
         el('span', { textContent: sizes[t.size] }),
         c
           ? el('span', { className: 'busy' }, avatar(c.user), `${c.key === t.key ? 'Claimed' : 'Block claimed'} by @${c.user}`)
-          : el('span', { textContent: kinds[t.kind] + (t.block ? ', ' + district(t.block) : '') }),
+          : el('span', { textContent: kinds[kindOf(t)] + (t.block ? ', ' + district(t.block) : '') }),
       ),
     )
   }
@@ -77,12 +77,20 @@ export function taskSearch(
     detail.replaceChildren(
       el('a', { href: '#tasks', className: 'back', textContent: '← Back to results' }),
       el('h3', { textContent: t.title }),
-      el('p', { className: 'quiet', textContent: `${kinds[t.kind]} · ${sizes[t.size]} · ${b.tokens[t.size]}` }),
+      el('p', { className: 'quiet', textContent: `${kinds[kindOf(t)]} · ${sizes[t.size]} · ${b.tokens[t.size]}` }),
     )
     const level = t.kind === 'survey' ? 0 : t.kind === 'block' && id ? b.blocks[id]?.level : undefined
-    if (level !== undefined && level < 5) {
-      const next = LEVELS[goalOf(level)]
-      detail.append(el('p', {}, el('b', { textContent: `${LEVELS[level].name} → ${next.name}` }), ' ', next.next))
+    if (level !== undefined) {
+      const passes = id && b.blocks[id]?.polished?.length
+      detail.append(
+        el(
+          'p',
+          {},
+          el('b', { textContent: `${levelName(level, passes || 0)} → ${nextName(level, passes || 0)}` }),
+          ' ',
+          LEVELS[goalOf(level)].next,
+        ),
+      )
     }
     if (id) {
       const [e, m] = blockOrigin(id)
@@ -115,7 +123,7 @@ export function taskSearch(
       )
     detail.append(...rich(t.text))
     if (!c || isQuiet(c.last)) {
-      if (level !== undefined && level < 5)
+      if (level !== undefined)
         detail.append(
           el('button', {
             type: 'button',
@@ -133,7 +141,7 @@ export function taskSearch(
           { className: 'line' },
           el('code', {
             id: 'task-line',
-            textContent: brief(b.repo, t.key, level !== undefined && level < 5 ? goalOf(level) : undefined),
+            textContent: brief(b.repo, t.key, level !== undefined ? goalOf(level) : undefined),
           }),
           el('button', { type: 'button', textContent: 'Copy', data: { copy: '#task-line' } }),
         ),

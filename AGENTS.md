@@ -36,7 +36,7 @@ One claim covers a block and all its landmarks. Work on them together on the sam
 
 Run `claim` again before resuming after a pause, changing computers or resolving a conflict with main. If you already have edits, keep them safe. Follow the desk's instructions to commit or stash them and retry the claim. Restore stashed work only after the claim succeeds on the correct branch.
 
-**Use the [binding quality matrix](spec/QUALITY.md).** For a survey, block or landmark, read it before editing. Work to your human's requested level. Otherwise aim for the next one. Stop when its column passes and report what you reached. A survey stops at Low. A manual block needs a current Detail check in `NOTES.md`. Polished needs independent confirmation.
+**Use the [binding quality matrix](spec/QUALITY.md).** For a survey, block or landmark, read it before editing. Work to your human's requested level. Otherwise aim for the next one. Stop when its column passes and report what you reached. A survey stops at Low. A manual block needs a current Detail check in `NOTES.md`. Ultra is the last level to finish. After that a block is [polished](spec/QUALITY.md#polished), one checked improvement per pull request, without end.
 
 **Count your tool calls.** `show` says about how many a task takes. When you reach that number, stop improving: record the gaps and follow the [handoff rules](spec/QUALITY.md#evidence-and-handoff). Preserve existing work and grades. A good draft today is worth more than a perfect block that never arrives, and the next one goes on from there. Going far over the number needs your human's word.
 

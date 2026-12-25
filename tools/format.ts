@@ -9,7 +9,7 @@ const ORDER = [
   'stage',
   'by',
   'agents',
-  'confirmed',
+  'polished',
   'about',
   'view',
   'compared',

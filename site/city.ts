@@ -4,7 +4,7 @@ import type { Area } from '../pipeline/germany.ts'
 import { BLOCK, blockIdAt, blockOrigin, blocksOfTile, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, type Taken } from './claims.ts'
 import { $, el, n } from './common.ts'
-import { COLOUR, gainOf, LEVELS, progressOf, type MapLevel } from './levels.ts'
+import { COLOUR, FINISHED, gainOf, levelName, LEVELS, progressOf, STEPS, type MapLevel } from './levels.ts'
 import { drawModel } from './model.ts'
 import { avatar } from './people.ts'
 
@@ -26,14 +26,17 @@ type On = {
 const WIDEST = 1000000,
   MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
-export const pips = (l: number) => {
-  const p = el(
-    'span',
-    { className: 'pips', title: `Level ${l} of 5` },
-    ...[1, 2, 3, 4, 5].map(i => el('i', { className: i <= l ? 'on' : '' })),
-  )
+/** Four squares up to Ultra. Polishing has no last square, so it is counted beside them. */
+export const pips = (l: MapLevel, passes = 0) => {
+  const text = l > FINISHED ? `Polished ${passes === 1 ? 'once' : `${passes} times`}` : `Level ${l} of ${FINISHED}`,
+    p = el(
+      'span',
+      { className: 'pips', title: text },
+      ...STEPS.map(i => el('i', { className: i <= l ? 'on' : '' })),
+      l > FINISHED && el('b', { textContent: `×${passes}` }),
+    )
   p.setAttribute('role', 'img')
-  p.setAttribute('aria-label', `Level ${l} of 5`)
+  p.setAttribute('aria-label', text)
   return p
 }
 const short = (v: number) => (v < 1000 ? n(Math.round(v)) : `${(v / 1000).toFixed(1).replace('.0', '')}k`)
@@ -97,16 +100,21 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       c = put(
         el(
           'button',
-          { type: 'button', className: 'cell', data: { level: String(k.level) }, onclick: () => on.block(id) },
+          {
+            type: 'button',
+            className: 'cell',
+            data: { level: String(k.level), ...(k.level > FINISHED ? { passes: String(k.polished!.length) } : {}) },
+            onclick: () => on.block(id),
+          },
           el('span', { className: 'id' }, el('span', { textContent: id.slice(0, -2) }), id.slice(-2)),
-          el('em', { textContent: k.level < 5 ? `+${short(gainOf(k))}` : 'Done' }),
-          k.level > 1 && pips(k.level),
+          el('em', { textContent: `+${short(gainOf(k))}` }),
+          k.level > 1 && pips(k.level, k.polished?.length),
         ),
         e,
         m + BLOCK,
       )
     c.style.width = c.style.height = `${(BLOCK / side) * 100}%`
-    c.setAttribute('aria-label', `${k.title ?? 'Block'} ${id}, ${LEVELS[k.level].name}`)
+    c.setAttribute('aria-label', `${k.title ?? 'Block'} ${id}, ${levelName(k.level, k.polished?.length)}`)
     cells.set(id, c)
     world.append(c)
   }

@@ -1,9 +1,22 @@
 // How real a block is, and what that is worth.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Problem, Recipe } from '../kit/types.ts'
+import type { Pass, Problem, Recipe } from '../kit/types.ts'
 import { validate } from '../kit/validate.ts'
-import { ALL, gainOf, goalOf, LEVELS, MAP_LEVELS, pointsArea, progressOf, scores } from '../site/levels.ts'
+import {
+  gainOf,
+  goalOf,
+  levelName,
+  LEVELS,
+  MAP_LEVELS,
+  nextName,
+  pointsArea,
+  POLISH,
+  polishOrder,
+  progressOf,
+  scores,
+  STEPS,
+} from '../site/levels.ts'
 import { boardOf, levelOf, modelOf } from '../tools/board.ts'
 import { formatRecipe } from '../tools/format.ts'
 import { visible } from '../tools/proof.ts'
@@ -11,7 +24,16 @@ import { blockDirs, cities, earlierOf, surveyOf } from '../tools/world.ts'
 import { COMPARED } from './bench.ts'
 
 const city = cities().find(c => c.path === 'nw/muenster')!,
-  recipe = (r: Partial<Recipe>) => ({ title: 'Probe', stage: 'finished', by: ['ada'], ...r }) as Recipe
+  recipe = (r: Partial<Recipe>) => ({ title: 'Probe', stage: 'finished', by: ['ada'], ...r }) as Recipe,
+  pass = (p: Partial<Pass> = {}): Pass => ({
+    date: '2027-01-09',
+    by: 'ada',
+    agent: 'Claude Opus 5.6',
+    checked: 'bob',
+    pr: 71,
+    what: 'Steps at the main door',
+    ...p,
+  })
 
 test('the level of a block follows from its files', () => {
   const compared = COMPARED as Recipe['compared']
@@ -20,17 +42,21 @@ test('the level of a block follows from its files', () => {
   assert.equal(levelOf(recipe({ stage: 'draft' })), 2)
   assert.equal(levelOf(recipe({ stage: 'draft', compared: [compared![1]] })), 2)
   assert.equal(levelOf(recipe({ stage: 'draft', compared: [compared![0]] })), 3)
-  assert.equal(levelOf(recipe({ stage: 'draft', compared, confirmed: ['bob'] })), 3)
-  assert.equal(levelOf(recipe({ confirmed: ['bob'] })), 3)
+  assert.equal(levelOf(recipe({ stage: 'draft', compared, polished: [pass()] })), 3)
+  assert.equal(levelOf(recipe({ polished: [pass()] })), 3)
   assert.equal(levelOf(recipe({ compared })), 4)
-  assert.equal(levelOf(recipe({ compared, confirmed: ['bob'] }), 1), 4) // a known problem keeps it from the top
-  assert.equal(levelOf(recipe({ compared, confirmed: ['bob'] })), 5)
+  assert.equal(levelOf(recipe({ compared, polished: [] })), 4)
+  assert.equal(levelOf(recipe({ compared, polished: [pass()] })), 5)
+  // a problem somebody finds later does not undo the pass
+  assert.equal(levelOf(recipe({ compared, polished: [pass()], problems: [[1, 2, 'green', 'No cedar.']] })), 5)
 })
 
 test('every level is worth more than the one below, and the next step always earns something', () => {
-  for (const l of ALL.slice(1)) assert.ok(LEVELS[l].worth > LEVELS[(l - 1) as 1].worth)
-  for (const l of ALL.slice(0, -1)) assert.ok(gainOf({ area: 100, level: l }) > 0)
-  assert.equal(gainOf({ area: 100, level: 5 }), 0)
+  for (const l of STEPS.slice(1)) assert.ok(LEVELS[l].worth > LEVELS[(l - 1) as 1].worth)
+  for (const l of STEPS) assert.ok(gainOf({ area: 100, level: l }) > 0)
+  // the first pass and the hundredth earn the same
+  assert.equal(gainOf({ area: 100, level: 4 }), 100 * POLISH)
+  assert.equal(gainOf({ area: 100, level: 5 }), 100 * POLISH)
 })
 
 test('points: houses count whole, open ground a quarter, and builders share', () => {
@@ -45,12 +71,53 @@ test('points: houses count whole, open ground a quarter, and builders share', ()
   assert.deepEqual([a.name, a.points, a.blocks, b.name, b.points], ['ada', 1000, 2, 'bob', 500])
 })
 
-test('a recipe may say who built with what, who confirmed it and where something is wrong', () => {
+test('polishing earns on top, takes nothing from the builders and counts only while the block is at Ultra', () => {
+  const polished = [{ by: 'bob' }, { by: 'cy' }, { by: 'bob' }],
+    [ada, bob, cy] = scores([{ area: 1000, level: 5, by: ['ada'], polished }])
+  assert.deepEqual([ada.name, ada.points, ada.blocks, ada.passes, ada.levels], ['ada', 1000, 1, 0, { 4: 1000 }])
+  assert.deepEqual([bob.name, bob.points, bob.blocks, bob.passes, bob.levels], ['bob', 200, 0, 2, { 5: 200 }])
+  assert.deepEqual([cy.name, cy.points], ['cy', 100])
+  assert.deepEqual(
+    scores([{ area: 1000, level: 3, by: ['ada'], polished }]).map(s => [s.name, s.points]),
+    [['ada', 500]],
+  )
+})
+
+test('Polished is a count, and the next pass is always one more', () => {
+  assert.deepEqual([levelName(3), levelName(4), levelName(5, 3)], ['High', 'Ultra', 'Polished ×3'])
+  assert.deepEqual([nextName(3), nextName(4), nextName(5, 3)], ['Ultra', 'Polished ×1', 'Polished ×4'])
+})
+
+test('known problems are polished first, then what has waited longest', () => {
+  const queue = [
+    { id: 'recent', open: 0, last: '2027-03-01' },
+    { id: 'old', open: 0, last: '2027-01-01' },
+    { id: 'never', open: 0 },
+    { id: 'broken', open: 1, last: '2027-04-01' },
+  ]
+  assert.deepEqual(
+    queue.sort(polishOrder).map(q => q.id),
+    ['broken', 'never', 'old', 'recent'],
+  )
+})
+
+test('a pass names two people, its own pull request and a real day', () => {
   const s = surveyOf(city.path, blockDirs(city.path)[0]),
-    good = recipe({ agents: ['Claude Opus 5.6'], confirmed: ['bob'], problems: [[1, 2, 'green', 'No cedar.']] })
+    said = (...polished: Partial<Pass>[]) => validate(recipe({ polished: polished.map(pass) }), s).join()
+  assert.equal(said({}, { pr: 72, date: '2027-02-01', by: 'bob', checked: 'ada' }), '')
+  assert.match(said({ checked: 'Ada' }), /done and checked by ada/)
+  assert.match(said({}, { date: '2027-02-01' }), /names pull request 71 again/)
+  assert.match(said({}, { pr: 72, date: '2026-12-31' }), /older than the one before/)
+  assert.match(said({ date: '2027-02-30' }), /must be a day/)
+  assert.match(said({ pr: 0 }), /number of a pull request/)
+  assert.match(validate(recipe({ polished: [{ by: 'ada' }] as Pass[] }), s).join(), /needs "checked"/)
+})
+
+test('a recipe may say who built with what, who polished it and where something is wrong', () => {
+  const s = surveyOf(city.path, blockDirs(city.path)[0]),
+    good = recipe({ agents: ['Claude Opus 5.6'], polished: [pass()], problems: [[1, 2, 'green', 'No cedar.']] })
   assert.deepEqual(validate(good, s), [])
   assert.deepEqual(JSON.parse(formatRecipe(good)), good)
-  assert.match(validate(recipe({ confirmed: ['Ada'] }), s).join(), /names Ada, who built here/)
   assert.match(validate(recipe({ problems: [[1, 2, 'smell', 'x']] as unknown as Problem[] }), s).join(), /must be one of light, ground/)
   // none of it changes the picture, so no postcard and no comparison grows old by it
   assert.deepEqual(visible(good), {})
