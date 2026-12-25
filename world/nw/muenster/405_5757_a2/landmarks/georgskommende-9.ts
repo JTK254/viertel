@@ -139,6 +139,8 @@ export default landmark({
     'Geobasis NRW: building outlines, surface model and aerial picture (dl-de/zero-2-0)',
     'https://commons.wikimedia.org/wiki/File:Münster,_Georgskommende_9_--_2020_--_7931.jpg',
     'https://commons.wikimedia.org/wiki/File:Georgskommende_7_Adelshof_A_IMG_0775.jpg',
+    'https://commons.wikimedia.org/wiki/File:Georgskommende_7_Adelshof_B_IMG_0767.jpg',
+    'https://commons.wikimedia.org/wiki/File:Georgskommende_7_Adelshof_C_IMG_0773.jpg',
   ],
   at: [A[0], A[1]],
   bearing: 180,
