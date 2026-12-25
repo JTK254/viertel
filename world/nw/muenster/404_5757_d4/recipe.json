@@ -3,6 +3,9 @@
   "stage": "finished",
   "by": ["schwarzfischer1776"],
   "agents": ["Claude Opus 5.6"],
+  "polished": [
+    { "date": "2026-12-25", "by": "JTK254", "agent": "Claude Opus 5.6", "pr": 106, "what": "Lecture hall behind the stables: brick, concrete piers, tall windows, doors with a ramp" }
+  ],
   "about": "The palace forecourt with its cobbled axis, clipped hedges and lawns, the stables, the two brick gate houses and the old stone posts across the avenue.",
   "view": [59, 211, 15, 13, 64],
   "compared": [

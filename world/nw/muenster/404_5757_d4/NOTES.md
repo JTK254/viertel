@@ -71,7 +71,7 @@
 
 ## Detail check
 
-- Level: Ultra
+- Level: Polished
 - Buildings: The lecture hall in the court of the stables was checked on all four sides, near and from 270 m: piers, windows, doors, eaves and roof. South side against IMG 3049; north side and entrance are guesses. The stables, both gate houses and the small house are unchanged and were looked at again in the five compared views and the postcard.
 - Ground: Unchanged in this block. The new ramp and landing (404_5758_d1 side of the edge) stand free of the lawn. The lawn itself should be paving, which belongs to that block.
 - Green: Unchanged. The trees of the court hide the middle of the hall from the photo's camera more than in April 2020, because they are in full leaf and wider.
