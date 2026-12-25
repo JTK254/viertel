@@ -425,6 +425,7 @@ a {
 .tools label,
 .tools > button,
 .zoom,
+#detail-key,
 #pick {
   background: rgb(255 255 253 / 0.96);
   border: 1px solid #26201920;
@@ -533,6 +534,53 @@ a {
 #pick .dismiss:hover {
   background: #f3f1ec;
   color: var(--red-deep);
+}
+#detail-key {
+  position: absolute;
+  bottom: var(--pad);
+  left: var(--pad);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  font-size: 13px;
+  pointer-events: none;
+}
+#detail-key strong {
+  border-right: 1px solid var(--line);
+  padding-right: 14px;
+}
+#atlas:has(#grid:not(:checked), #pick:not([hidden])) #detail-key {
+  display: none;
+}
+.detail-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.detail-level::before {
+  content: '';
+  width: calc(7px * var(--level) - 2px);
+  height: 9px;
+  background: repeating-linear-gradient(to right, var(--shade) 0 5px, transparent 5px 7px);
+}
+@media (max-width: 679px) {
+  #detail-key {
+    justify-content: space-between;
+    width: min(360px, calc(100% - var(--pad) * 2 - 54px));
+    gap: 0;
+    padding: 10px;
+    font-size: clamp(10px, 3vw, 12px);
+  }
+  #detail-key strong {
+    padding-right: 8px;
+  }
+  #detail-key .detail-level {
+    flex-direction: column;
+    gap: 4px;
+  }
 }
 #pick {
   position: absolute;

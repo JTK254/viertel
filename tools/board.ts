@@ -1,13 +1,13 @@
 // What the website knows about a city: its districts, the state of every block, and all open tasks.
 import fs from 'node:fs'
-import { hasGroundView, uncompared } from '../kit/compared.ts'
-import type { Pass, Problem, Recipe, Survey } from '../kit/types.ts'
+import type { Pass, Problem, Survey } from '../kit/types.ts'
 import { blockOrigin } from '../pipeline/geo.ts'
 import { pointsArea, type Level } from '../site/levels.ts'
 import { SLUG } from './github.ts'
 import { KINDS, openTasks, TOKENS, type Task } from './tasks.ts'
 import { cities, districtsOf, earlierOf, indexOf, recipeOf, ROOT, surveyOf, type City, type Districts } from './world.ts'
 
+export { levelOf } from './world.ts'
 export type Board = {
   repo: string
   city: string
@@ -34,13 +34,6 @@ export type Board = {
   kinds: typeof KINDS
   tokens: typeof TOKENS
 } & Districts
-/** How real a block is. Worked out from its files, so nobody has to keep a list and nobody can simply claim a level. */
-export function levelOf(r: Pick<Recipe, 'stage' | 'compared' | 'polished'> | undefined): Level {
-  if (!r || r.stage === 'raw') return 1
-  if (r.stage === 'draft') return hasGroundView(r.compared) ? 3 : 2
-  if (uncompared(r)) return 3
-  return r.polished?.length ? 5 : 4 // a new problem does not undo a pass: it is what the next one is for
-}
 const ringArea = (p: number[]) => {
   let a = 0
   for (let i = 0; i < p.length; i += 2) {
@@ -70,7 +63,6 @@ export function boardOf(c: City): Board {
           id,
           {
             ...b,
-            level: levelOf(r),
             area: pointsArea(footprintOf(surveyOf(c.path, id))),
             ...(r?.about ? { about: r.about } : {}),
             ...(agents?.length ? { agents } : {}),
@@ -122,10 +114,9 @@ export function modelOf(c: City): Model {
     km = Math.max(...T.map(t => Math.max(t[0] - E, t[1] - N))) + 1,
     houses: Model['houses'] = [],
     tint = (v: unknown): string | 0 => (v as { tint?: string } | undefined)?.tint || 0
-  for (const id of Object.keys(indexOf(c).blocks)) {
+  for (const [id, { level }] of Object.entries(indexOf(c).blocks)) {
     const s = surveyOf(c.path, id),
       r = recipeOf(c.path, id),
-      level = levelOf(r),
       [e, n] = blockOrigin(id),
       hide = new Set(r?.hide)
     for (const b of s.buildings) {
