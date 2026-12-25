@@ -767,3 +767,209 @@ a {
     transition: none !important;
   }
 }
+
+/* Block-local metres. L also works while the mouse is locked to the game. */
+#mini .coords,
+#atlas .coords {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f3f3ef;
+  border: none;
+  color: var(--ink);
+  padding: 6px 8px;
+  min-height: 32px;
+  border-radius: 6px;
+  margin-top: 5px;
+  gap: 4px;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#mini p {
+  padding: 6px 6px 0;
+}
+#mini #here {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 4px;
+  text-align: left;
+}
+#mini #here .clip {
+  grid-area: 1/2/3/3;
+}
+#mini .coords #block,
+#my-place > div > span {
+  font:
+    500 11.5px/1.3 ui-monospace,
+    Menlo,
+    monospace;
+  color: #646661;
+}
+#mini .coords span,
+#atlas .coords span {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.coords samp {
+  font:
+    600 12px/1.25 ui-monospace,
+    Menlo,
+    monospace;
+}
+.coords i {
+  font-style: normal;
+  color: var(--grey);
+  font-weight: 600;
+  margin-right: 4px;
+}
+.coords samp + i {
+  margin-left: 12px;
+}
+#mini .coords .clip,
+#atlas .coords .clip {
+  color: var(--red-deep);
+  gap: 6px;
+}
+.coords kbd {
+  background: transparent;
+  font-size: 11px;
+  line-height: 1.35;
+  border: 1px solid #9c3f2b50;
+  border-radius: 4px;
+}
+#mini .coords svg,
+#atlas .coords svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  width: 16px;
+  height: 16px;
+}
+#mini .coords:hover,
+#atlas .coords:hover {
+  background: #f8e6dd;
+}
+#my-place {
+  position: absolute;
+  left: var(--pad);
+  top: calc(var(--pad) + var(--control) + 10px);
+  width: min(270px, calc(100% - var(--pad) * 2 - 100px));
+  padding: 10px;
+  background: #fffffdf5;
+  border-radius: 11px;
+  border: 1px solid #26201920;
+  box-shadow:
+    0 2px 6px #2821160d,
+    0 6px 26px #2821161c;
+}
+#my-place > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  padding: 0 2px 2px;
+  gap: 6px;
+}
+#atlas:has(#pick:not([hidden])) #my-place {
+  display: none;
+}
+#atlas #pin-coords {
+  margin-top: 11px;
+}
+#location-status {
+  position: fixed;
+  left: 50%;
+  top: 12%;
+  transform: translateX(-50%);
+  background: #20382e;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 14px;
+  box-shadow: 0 2px 12px #0003;
+  border-radius: 9px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#location-status::before {
+  content: '✓';
+  margin-right: 8px;
+  color: #a8e3c2;
+}
+#manual-copy {
+  margin: auto;
+  padding: 20px;
+  border: 0;
+  border-radius: 12px;
+  width: min(420px, 90vw);
+}
+#manual-copy textarea {
+  display: block;
+  width: 100%;
+  height: 145px;
+  margin: 12px 0;
+  font:
+    13px/1.45 ui-monospace,
+    monospace;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#manual-copy button {
+  background: var(--red-deep);
+  color: #fff;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 6px;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  #mini .coords #block {
+    display: block;
+    font-size: 10px;
+  }
+  #mini p {
+    padding: 4px 3px 1px;
+  }
+  #mini b {
+    max-width: 100%;
+    font-size: 13px;
+  }
+  #mini .coords {
+    padding: 4px 5px;
+  }
+  #mini .coords span,
+  #mini .coords samp {
+    font-size: 10px;
+    letter-spacing: -0.3px;
+  }
+  #mini .coords samp + i {
+    margin-left: 6px;
+  }
+  #mini .coords i {
+    margin-right: 2px;
+  }
+  .coords kbd {
+    display: none;
+  }
+  #mini .coords svg {
+    width: 14px;
+    height: 14px;
+  }
+  #note {
+    top: calc(max(14px, env(safe-area-inset-top)) + 196px);
+  }
+}
+@media (max-width: 365px) {
+  #my-place > div {
+    align-items: start;
+    flex-direction: column;
+    gap: 2px;
+  }
+  #atlas .coords samp {
+    font-size: 11px;
+  }
+}

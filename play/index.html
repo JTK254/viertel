@@ -15,7 +15,16 @@
       <div id="sheet" role="status"></div>
       <section id="mini" aria-label="Map around you">
         <canvas width="448" height="320"></canvas><i id="north">N</i><output id="remaining" hidden></output>
-        <p><b id="street"></b><span id="block"></span></p>
+        <p><b id="street"></b></p>
+        <button id="here" class="coords" type="button" aria-label="Copy your location" title="Copy your location (L)">
+          <span id="block"></span><span class="values"><i>X</i> <samp></samp> <i>Y</i> <samp></samp></span
+          ><span class="clip"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="13" rx="2" />
+              <path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1" /></svg
+            ><kbd>L</kbd></span
+          >
+        </button>
       </section>
       <div id="speed" hidden><b>0</b><span>km/h</span></div>
       <div id="prompt" hidden></div>
@@ -54,17 +63,42 @@
           <button data-do="out" aria-label="Zoom out">−</button>
         </div>
       </div>
+      <div id="my-place">
+        <div><strong>Your position</strong><span></span></div>
+        <button id="player-coords" class="coords" type="button" aria-label="Copy your location" title="Copy your location (L)">
+          <span class="values"><i>X</i> <samp></samp> <i>Y</i> <samp></samp></span
+          ><span class="clip"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="13" rx="2" />
+              <path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1" /></svg
+            ><kbd>L</kbd></span
+          >
+        </button>
+      </div>
       <div id="detail-key"><strong>Detail</strong></div>
       <aside id="pick" hidden>
         <button class="dismiss" aria-label="Dismiss selection">×</button>
         <h2></h2>
         <p role="status"></p>
         <small hidden></small>
+        <button id="pin-coords" class="coords" type="button" aria-label="Copy pin coordinates" title="Copy pin coordinates (L)">
+          <span class="values"><i>X</i> <samp></samp> <i>Y</i> <samp></samp></span
+          ><span class="clip"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="13" rx="2" />
+              <path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1" /></svg
+            ><kbd>L</kbd></span
+          >
+        </button>
         <a class="survey" target="_blank" rel="noopener" hidden>View build task ↗</a>
         <button class="destination">Set destination</button>
       </aside>
     </section>
 
+    <div id="location-status" role="status" hidden></div>
+    <dialog id="manual-copy">
+      <form method="dialog"><strong>Copy location</strong><textarea readonly aria-label="Location"></textarea><button>Close</button></form>
+    </dialog>
     <main id="menu">
       <div class="card">
         <h1>
@@ -117,6 +151,10 @@
           <div>
             <dt><kbd>M</kbd></dt>
             <dd>Map</dd>
+          </div>
+          <div>
+            <dt><kbd>L</kbd></dt>
+            <dd>Copy location or map pin</dd>
           </div>
           <div>
             <dt><kbd>H</kbd></dt>

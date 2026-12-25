@@ -373,6 +373,7 @@ export class Game {
   private where() {
     const p = this.position,
       [e, n] = this.s.world.map(p)
+    this.atlas.bearing = ((Math.round(180 - THREE.MathUtils.radToDeg(this.view.yaw)) % 360) + 360) % 360
     Object.assign(this.atlas.me, { e, n, yaw: (this.car ?? this.bike ?? this.walker).yaw, car: !!this.car, bike: !!this.bike })
     return [e, n] as const
   }
@@ -560,7 +561,6 @@ export class Game {
         }
       }
       $('#street').textContent = name || b?.meta.title || this.s.index.name
-      $('#block').textContent = b?.id.replaceAll('_', ' ') ?? ''
       this.leafy = [SURFACE_CODE.grass, SURFACE_CODE.forest].includes(w.surfaceAt(e, n) as any) ? 1 : 0.25
       if (b && b.id !== this.lastBlock) {
         this.lastBlock = b.id

@@ -3,6 +3,7 @@ import { blockIdAt, tileOf } from '../pipeline/geo.ts'
 import { blockLabels, gridLabel } from '../site/grid.ts'
 import { ALL, COLOUR, LEVELS, levelName, type Level } from '../site/levels.ts'
 import { distance, type Directions, type Point, type RequestRoute, type RouteResult } from './route.ts'
+import { locationOf, locationText } from './location.ts'
 import type { World } from './world.ts'
 type Label = { t: string; e: number; n: number; a?: number; k: number; kind?: string }
 export type Mark = { e: number; n: number; t: string }
@@ -42,6 +43,9 @@ export class Atlas {
   }
   open = false
   private world: World
+  private here = $('#here')
+  private statusTimer = 0
+  bearing = 0
   private mini = $<HTMLCanvasElement>('#mini canvas')
   private big = $<HTMLCanvasElement>('#atlas canvas')
   private cx = 0
@@ -211,8 +215,43 @@ export class Atlas {
     g.stroke()
     g.restore()
   }
+  private coordinates(button: HTMLElement, point: Point) {
+    const { block, x, y } = locationOf(point)
+    const fields = button.querySelectorAll('samp')
+    if (fields[0].textContent !== x) fields[0].textContent = x
+    if (fields[1].textContent !== y) fields[1].textContent = y
+    const label = button === this.here ? $('#block') : button.id === 'player-coords' ? $('#my-place span') : null
+    if (label && label.textContent !== block) label.textContent = block
+    button.setAttribute(
+      'aria-label',
+      `Copy ${button.id === 'pin-coords' ? 'map pin' : 'your position'}, block ${block}, X ${x}, Y ${y} metres`,
+    )
+  }
+  private async copyLocation(pin?: Mark) {
+    const p = pin ?? { ...this.me }
+    if (pin && !this.world.blockAt(p.e, p.n)) return
+    const text = locationText(p, this.world.index.id, location.href, pin ? undefined : this.bearing)
+    const status = $('#location-status')
+    clearTimeout(this.statusTimer)
+    status.hidden = true
+    try {
+      await navigator.clipboard.writeText(text)
+      status.textContent = (pin ? 'Pin copied' : 'Location copied') + ' · ' + locationOf(p).block
+      status.hidden = false
+      this.statusTimer = window.setTimeout(() => (status.hidden = true), 1900)
+    } catch {
+      const dialog = $<HTMLDialogElement>('#manual-copy'),
+        field = $<HTMLTextAreaElement>('#manual-copy textarea')
+      field.value = text
+      if (document.pointerLockElement) document.exitPointerLock()
+      dialog.showModal()
+      field.focus()
+      field.select()
+    }
+  }
   /** Heading-up minimap. */
   drawMini(speed: number) {
+    this.coordinates(this.here, this.me)
     const c = this.mini,
       g = c.getContext('2d')!,
       W = c.width,
@@ -262,6 +301,7 @@ export class Atlas {
     this.open = on
     $('#atlas').hidden = !on
     if (on) {
+      this.coordinates($('#player-coords'), this.me)
       this.cx = this.me.e
       this.cy = this.me.n
       this.s = this.overview()
@@ -490,6 +530,8 @@ export class Atlas {
     if (!m) return
     const b = this.world.blockAt(m.e, m.n),
       button = $('#pick .destination')
+    $('#pin-coords').hidden = !b
+    if (b) this.coordinates($('#pin-coords'), m)
     const survey = this.surveyAt(m)
     const task = $<HTMLAnchorElement>('#pick .survey')
     task.hidden = !survey
@@ -506,10 +548,11 @@ export class Atlas {
             ? 'No route found · Pin only'
             : format(route.metres) + ' · ' + (plan?.car ? 'Driving' : this.me.bike ? 'By bicycle' : 'On foot')
     const info = $('#pick small')
-    info.hidden = !b || !this.grid
+    info.hidden = !b
+    if (b && !this.grid) info.textContent = locationOf(m).block
     if (b) {
-      info.replaceChildren(detailLabel(b.meta.level ?? 1), ' detail · ' + b.id)
-      if (b.meta.by?.length) info.append(document.createElement('br'), 'By ' + b.meta.by.join(', '))
+      if (this.grid) info.replaceChildren(detailLabel(b.meta.level ?? 1), ' detail · ' + b.id)
+      if (this.grid && b.meta.by?.length) info.append(document.createElement('br'), 'By ' + b.meta.by.join(', '))
     }
     button.hidden = !plan
     button.textContent = this.picked ? 'Set destination' : 'Clear route'
@@ -526,6 +569,15 @@ export class Atlas {
     }
   }
   private wire() {
+    this.here.onclick = $('#player-coords').onclick = () => void this.copyLocation()
+    $('#pin-coords').onclick = () => void this.copyLocation(this.picked ?? this.mark)
+    window.addEventListener('keydown', e => {
+      if (e.code !== 'KeyL' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+      if (!$('#menu').hidden || (e.target as HTMLElement)?.closest?.('input,textarea,select,dialog,[contenteditable]')) return
+      if (!this.open && $('#hud').hidden) return
+      e.preventDefault()
+      void this.copyLocation(this.open && !$('#pick').hidden ? (this.picked ?? this.mark) : undefined)
+    })
     $('#detail-key').replaceChildren($('#detail-key strong'), ...ALL.map(detailLabel))
     const c = this.big,
       at = (x: number, y: number): [number, number] => [this.cx + (x - innerWidth / 2) / this.s, this.cy - (y - innerHeight / 2) / this.s],
