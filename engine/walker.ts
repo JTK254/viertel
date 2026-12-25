@@ -91,6 +91,17 @@ export class Walker {
       this.jumped = true
       this.air = 0
     }
+    // where the built city ends there is no further, only along it or back
+    const ends = (x: number, z: number) => {
+      const k = dt + 0.3 / Math.max(1e-6, Math.hypot(x, z)),
+        [e, n] = this.world.map(this.pos)
+      return !this.world.blockAt(e + x * k, n - z * k)
+    }
+    if (ends(this.vel.x, this.vel.z)) {
+      if (ends(this.vel.x, 0)) this.vel.x = 0
+      if (ends(0, this.vel.z)) this.vel.z = 0
+      if (ends(this.vel.x, this.vel.z)) this.vel.x = this.vel.z = 0
+    }
     const steps = Math.max(1, Math.ceil((this.vel.length() * dt) / 0.12)),
       h = dt / steps,
       was = this.grounded

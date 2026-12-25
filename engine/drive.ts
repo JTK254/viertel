@@ -327,11 +327,13 @@ export class Car {
     const [e, n] = this.world.map(this.pos)
     const ground = this.world.heightAt(e, n)
     if (ground === null) {
+      // still loading: wait instead of falling through the world
       this.rest = 0
       this.hold()
       this.sync()
       return
     }
+    c = this.edge(c)
     if (this.pos.y < ground - 1.2 || !Number.isFinite(this.pos.y)) this.upright() // fell through a gap: back onto the ground
     this.surface = this.world.surfaceUnder(e, n, this.origin(v1).y)
     const turned = this.wheels.map(w => w.spin)
@@ -363,6 +365,25 @@ export class Car {
     this.rpm = this.motor.rpm
     this.gear = this.motor.gear
     this.pedals = c
+  }
+  /** Where the built city ends there is nothing to drive on. The car brakes for that by itself, and none of its ends goes beyond. */
+  private edge(c: Controls): Controls {
+    const { L, W } = this.shape,
+      fw = this.forward(new THREE.Vector3()).setY(0).normalize(),
+      ends = (dir: THREE.Vector3, far: number) => !this.world.blockAt(...this.world.map(v2.copy(this.pos).addScaledVector(dir, far)))
+    for (const [dir, far] of [
+      [fw, L / 2],
+      [new THREE.Vector3(fw.z, 0, -fw.x), W / 2],
+    ] as const)
+      for (const s of [1, -1]) {
+        const v = this.v.dot(dir)
+        if (v * s > 0 && ends(dir, s * (far + 0.3))) this.v.addScaledVector(dir, -v)
+      }
+    const v = this.v.dot(fw),
+      way = Math.sign(v)
+    if (Math.abs(v) > 0.8) return ends(fw, way * (L / 2 + 0.6 + (v * v) / 13)) ? { ...c, gas: -way } : c
+    // … and there it stands, or it would creep on with the gas down
+    return c.gas && ends(fw, Math.sign(c.gas) * (L / 2 + 0.3)) ? { ...c, gas: 0 } : c
   }
   /** Lamps tell the others what the driver does. */
   private signal({ gas, hand }: Controls) {
@@ -465,7 +486,18 @@ export class Car {
     this.w.set(0, 0, 0)
     const [e, n] = this.world.map(this.pos),
       h = this.world.heightAt(e, n)
-    this.pos.y = (h ?? this.pos.y) + COM + 0.25
+    if (h !== null) {
+      // On a bridge the ground is far below. What counts is what all four corners find below them, or it would stand on every wall it got stuck on.
+      const { L, W } = this.shape,
+        dir = this.forward(new THREE.Vector3()),
+        top = Math.max(h, Number.isFinite(this.pos.y) ? this.pos.y - COM : h) + 1
+      let floor = 1e9
+      for (const f of [-L / 3, L / 3])
+        for (const s of [-W / 2, W / 2])
+          floor = Math.min(floor, this.phys.down(this.pos.x + dir.x * f + dir.z * s, top, this.pos.z + dir.z * f - dir.x * s, 80)?.y ?? h)
+      this.pos.y = Math.max(h, floor)
+    }
+    this.pos.y += COM + 0.25
     this.flipped = 0
     this.hold()
   }
