@@ -6,7 +6,7 @@
   "about": "The north-western bastion of the old citadel in the bend of the palace moat, the lawns and the nursery of the botanical garden outside it, and Einsteinstraße with its old chestnuts.",
   "view": [131, 163, 28, -2, 62],
   "compared": [
-    { "view": [127.9, 153.6, 24, -3, 60], "photo": "https://www.mapillary.com/app/?pKey=913206799530679", "by": "madmaxms, CC BY-SA 4.0", "differs": "Blurred evening photo of 2016. In it dark undergrowth closes the edge of the wood behind the lawn; in the game trunks stand free and houses show between them, and one tree stands on the lawn. The tall shrub at the bend and the high grass by the path are only roughly met, a conifer stands too near on the right, and fallen leaves along the edges are missing." }
+    { "view": [127.9, 153.6, 24, -3, 60], "photo": "https://www.mapillary.com/app/?pKey=913206799530679", "by": "madmaxms, CC BY-SA 4.0", "differs": "Blurred evening photo of 2016. In it dark undergrowth closes the edge of the wood behind the lawn; in the game trunks stand free and houses show between them, and one tree stands on the lawn. The tall shrub at the bend and the high grass by the path are only roughly met, the kind of the tree on the right is a guess, and fallen leaves along the edges are missing." }
   ],
   "problems": [
     [243, 20, "near", "Back wing of the restaurant: no free photo of this side, windows and doors are guessed."],
@@ -485,7 +485,7 @@
       [249.5, 80.5, 0.2],
       [249.5, 123.5, 0.2]
     ],
-    "set": { "3150,9650": "Taxus", "2950,10050": "Taxus", "2150,9850": "Taxus", "2850,13650": "Picea", "2350,12550": "Thuja", "3350,4650": "Picea", "4350,3450": "Abies", "6050,2950": "Picea", "7250,15050": "Pinus", "9850,6750": "Pinus", "10050,8950": "Pinus" }
+    "set": { "3150,9650": "Taxus", "2950,10050": "Taxus", "2150,9850": "Taxus", "2850,13650": "Picea", "2350,12550": "Thuja", "3350,4650": "Picea", "4350,3450": "Abies", "6050,2950": "Picea", "7250,15050": "Pinus", "9850,6750": "Pinus", "10050,8950": "Pinus", "13350,15650": "Betula" }
   },
   "cars": [
     [240.4, 63.4, 335],
