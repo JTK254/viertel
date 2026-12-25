@@ -122,3 +122,20 @@ export function scores(blocks: Scored[]): Score[] {
   }
   return [...m.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
 }
+
+/** Rank a block using the same points as the leaderboard. Even when a grade drops,
+ * past polishers keep their credit on the map, with no points for suspended passes. */
+export function contributors(b: Scored) {
+  const names = new Map<string, string>()
+  const login = (name: string) => {
+    const key = name.toLowerCase()
+    if (!names.has(key)) names.set(key, name)
+    return names.get(key)!
+  }
+  const by = [...new Set(b.by?.map(login))]
+  const polished = b.polished?.map(p => ({ by: login(p.by) }))
+  const points = new Map(scores([{ ...b, by, polished }]).map(s => [s.name, s.points]))
+  return [...names.values()]
+    .map(name => ({ name, points: points.get(name) ?? 0 }))
+    .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
+}

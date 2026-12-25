@@ -6,7 +6,7 @@ import { isQuiet, placeOf, type Taken } from './claims.ts'
 import { inNrw, livingMap, pips, type Germany, type Spot } from './city.ts'
 import { $, el, n } from './common.ts'
 import { buildLabel, gainOf, goalOf, levelName, LEVELS, nextName, type MapLevel } from './levels.ts'
-import { avatar } from './people.ts'
+import { avatar, hammer } from './people.ts'
 import { taskSearch } from './tasks.ts'
 
 const KINDS: Record<string, string> = {
@@ -32,7 +32,8 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       (k.problems ?? []).map(([x, y, kind, text]) => ({ id, x, y, kind, text })),
     ),
     grounds = b.tasks.filter(t => t.kind === 'survey')
-  let claims: Taken[] | null = null,
+  let latest = b,
+    claims: Taken[] | null = null,
     stale = false,
     /** What is shown again when claims arrive. */ again = () => {},
     general = true
@@ -55,25 +56,45 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       onclick: () => assign(key),
     })
 
-  // ---- who is building
-  const doing = (c: Taken) => {
-    const kind = c.key.split(':')[0]
-    return kind === 'landmark'
-      ? (b.tasks.find(t => t.key === c.key)?.title ?? 'a landmark')
-      : ({ block: 'building the block', survey: 'opening new ground', kit: 'making parts for every block', engine: 'working on the game' }[
-          kind
-        ] ?? c.key)
-  }
-  const person = (c: Taken) => {
-    const id = /\d+_\d+(_[a-d][1-4])?/.exec(c.key)?.[0],
-      quiet = stale || isQuiet(c.last)
+  // Claims describe current work. Only merged work gets a name on the map.
+  const construction = (c: Taken) => {
+    const quiet = stale || isQuiet(c.last)
     return el(
       'a',
-      { className: 'item now', href: c.url },
-      el('span', { className: `face ${quiet ? 'quiet' : 'live'}` }, avatar(c.user)),
-      el('b', { textContent: `@${c.user}` }),
-      el('em', { textContent: ago(c.last) }),
-      el('small', {}, id && code(id), ` ${doing(c)}`),
+      { className: 'construction-note', href: c.url },
+      hammer(!quiet),
+      quiet ? 'Claim · activity unconfirmed' : 'Under construction',
+      el('small', { textContent: ago(c.last) }),
+    )
+  }
+  function creditList(id: string) {
+    const list = map.creditsFor(id)
+    if (!list?.length) return null
+    return el(
+      'div',
+      { className: 'block-credits' },
+      el('div', {}, el('b', { textContent: 'Contributors' }), el('span', { textContent: 'Block points' })),
+      ...list.map(({ name, points }) =>
+        el(
+          'div',
+          {},
+          el(
+            'button',
+            {
+              type: 'button',
+              title: `Show all blocks by @${name}`,
+              onclick: () => {
+                close()
+                map.highlight(name)
+                map.fly(0, 450)
+              },
+            },
+            avatar(name),
+            el('span', { textContent: '@' + name }),
+          ),
+          el('strong', { textContent: n(Math.round(points)) }),
+        ),
+      ),
     )
   }
   const problem = (q: Spot) => {
@@ -109,15 +130,15 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
   }
   function block(id: string, problemAt?: number) {
     search.close(id)
-    const k = b.blocks[id],
-      [e, m] = blockOrigin(id),
-      goal = goalOf(k.level),
+    const [e, m] = blockOrigin(id),
       place = `block:${id}`,
-      here = spots.filter(q => q.id === id),
-      passes = k.polished ?? [],
-      task = b.tasks.find(t => t.key === place)
+      here = spots.filter(q => q.id === id)
     single(() => {
-      const busy = claims?.filter(c => placeOf(c.key) === place) ?? []
+      const k = latest.blocks[id] ?? b.blocks[id],
+        goal = goalOf(k.level),
+        passes = k.polished ?? [],
+        task = latest.tasks.find(t => t.key === place),
+        busy = claims?.filter(c => placeOf(c.key) === place) ?? []
       map.select(id, problemAt)
       show(
         back(),
@@ -141,7 +162,8 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
             ' · ',
             code(id),
           ),
-          ...busy.map(person),
+          ...busy.map(construction),
+          creditList(id),
           el(
             'div',
             { className: 'acts' },
@@ -188,7 +210,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
               ),
               el('p', { textContent: LEVELS[goal].next }),
             ),
-            ...b.tasks
+            ...latest.tasks
               .filter(t => t.block === id)
               .map(t =>
                 el(
@@ -254,7 +276,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
           { className: 'about' },
           el('h3', { textContent: t.title.replace(/^Survey /, '') }),
           el('p', { className: 'place-meta' }, pips(0), el('b', { textContent: LEVELS[0].name }), ' · ', code(tile)),
-          ...busy.map(person),
+          ...busy.map(construction),
           el('p', { textContent: 'Build this 1 km² square to open 16 playable blocks at Low detail.' }),
           el('div', { className: 'acts' }, !busy.length && take(t.key, buildLabel(0)), link('#tasks/' + t.key, 'Task details')),
         ),
@@ -326,6 +348,10 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       map.fly(level === 0 ? 1 : 0, 550)
     },
     setClaims(places: Map<string, Taken> | null, old: boolean, fresh?: Board | null) {
+      if (fresh) {
+        latest = fresh
+        map.updateCredits(fresh)
+      }
       search.update(places, old, fresh)
 
       claims = places && [...places.values()]
