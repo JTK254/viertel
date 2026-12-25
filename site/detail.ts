@@ -32,8 +32,8 @@ const stages = [
     alt: 'The old royal stables with carved sandstone arches, slate dormers and cobbles',
   },
   {
-    work: 'Improve the worst thing left and have someone else check it. Do it again whenever you like.',
-    note: 'Ultra is finished, but never perfect. Each checked improvement adds one to the count: Polished ×1, ×2, ×3 and on.',
+    work: 'Say what bothers you and have it improved. Do it again whenever you like.',
+    note: 'Ultra is finished, but never perfect. Each improvement adds one to the count: Polished ×1, ×2, ×3 and on.',
     image: 'built',
     alt: 'A magnified view of the arched window on the same Ultra model for inspection',
   },

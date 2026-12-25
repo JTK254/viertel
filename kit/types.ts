@@ -161,10 +161,9 @@ export const PROBLEMS = ['light', 'ground', 'outline', 'green', 'near', 'life'] 
 export type Problem = [x: number, y: number, kind: (typeof PROBLEMS)[number], text: string]
 /** One finished round of polishing: an accepted pull request that made an Ultra block visibly better. */
 export type Pass = {
-  /** The day it was checked: "2027-01-09". */ date: string
+  /** The day it was done: "2027-01-09". */ date: string
   /** GitHub name of who did it. */ by: string
   /** The model that did the work, or "by hand". */ agent: string
-  /** GitHub name of who looked at the result. Never the same person. */ checked: string
   /** Number of the pull request. */ pr: number
   /** What got better, in a few words. */ what: string
 }

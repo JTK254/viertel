@@ -174,7 +174,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
                   { className: 'item pass', href: `${hub}/pull/${p.pr}` },
                   el('i', { textContent: `${passes.length - i}` }),
                   el('b', { textContent: p.what }),
-                  el('small', { textContent: `${day(p.date)} · ${p.agent} · @${p.by}, checked by @${p.checked}` }),
+                  el('small', { textContent: `${day(p.date)} · ${p.agent} · @${p.by}` }),
                 ),
               ),
             el(

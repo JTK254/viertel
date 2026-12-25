@@ -29,7 +29,6 @@ const city = cities().find(c => c.path === 'nw/muenster')!,
     date: '2027-01-09',
     by: 'ada',
     agent: 'Claude Opus 5.6',
-    checked: 'bob',
     pr: 71,
     what: 'Steps at the main door',
     ...p,
@@ -101,16 +100,16 @@ test('known problems are polished first, then what has waited longest', () => {
   )
 })
 
-test('a pass names two people, its own pull request and a real day', () => {
+test('a pass names who did it, its own pull request and a real day', () => {
   const s = surveyOf(city.path, blockDirs(city.path)[0]),
     said = (...polished: Partial<Pass>[]) => validate(recipe({ polished: polished.map(pass) }), s).join()
-  assert.equal(said({}, { pr: 72, date: '2027-02-01', by: 'bob', checked: 'ada' }), '')
-  assert.match(said({ checked: 'Ada' }), /done and checked by ada/)
+  assert.equal(said({}, { pr: 72, date: '2027-02-01', by: 'bob' }), '')
+  assert.match(validate(recipe({ polished: [{ ...pass(), checked: 'bob' }] as Pass[] }), s).join(), /checked/)
   assert.match(said({}, { date: '2027-02-01' }), /names pull request 71 again/)
   assert.match(said({}, { pr: 72, date: '2026-12-31' }), /older than the one before/)
   assert.match(said({ date: '2027-02-30' }), /must be a day/)
   assert.match(said({ pr: 0 }), /number of a pull request/)
-  assert.match(validate(recipe({ polished: [{ by: 'ada' }] as Pass[] }), s).join(), /needs "checked"/)
+  assert.match(validate(recipe({ polished: [{ by: 'ada' }] as Pass[] }), s).join(), /needs "agent"/)
 })
 
 test('a recipe may say who built with what, who polished it and where something is wrong', () => {

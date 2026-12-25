@@ -147,7 +147,7 @@ function cityTasks(c: City, issues: Issue[]): Task[] {
         (stage === 'finished'
           ? {
               title: `Polish ${where}`,
-              text: ` ${passes.length ? `Polished ${passes.length === 1 ? 'once' : `${passes.length} times`}, last on ${passes.at(-1)!.date}` : 'Never polished so far'}. ${pending.length ? `${pending.length} recorded problem${pending.length > 1 ? 's' : ''}: start there.` : 'No recorded problems: look for the worst thing yourself.'} One pass is one visible improvement, checked by somebody else (spec/QUALITY.md#polished).`,
+              text: ` ${passes.length ? `Polished ${passes.length === 1 ? 'once' : `${passes.length} times`}, last on ${passes.at(-1)!.date}` : 'Never polished so far'}. ${pending.length ? `${pending.length} recorded problem${pending.length > 1 ? 's' : ''}: start there.` : 'No recorded problems: look for the worst thing yourself.'} What your human asks for comes first. One pass is one visible improvement (spec/QUALITY.md#polished).`,
             }
           : undefined)
     out.push({

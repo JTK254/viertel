@@ -29,7 +29,7 @@ test('a polishing prompt carries the words of its human, or a line that nobody c
 })
 
 test('a change adds one honest pass at most, and only to a block that is already Ultra', () => {
-  const pass = (pr: number): Pass => ({ date: '2027-01-09', by: 'bob', agent: 'by hand', checked: 'ada', pr, what: 'Steps' }),
+  const pass = (pr: number): Pass => ({ date: '2027-01-09', by: 'bob', agent: 'by hand', pr, what: 'Steps' }),
     block = (polished?: Pass[], more = {}) =>
       ({ title: 'Mill', stage: 'finished', by: ['ada'], compared: COMPARED, polished, ...more }) as unknown as Recipe,
     me = { number: 8, user: 'Bob' },

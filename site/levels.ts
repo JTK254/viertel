@@ -54,7 +54,7 @@ export const LEVELS = {
     key: 'polished',
     name: 'Polished',
     means: 'Ultra, then improved again. It has no end.',
-    next: 'Say what should get better on this block. Show it before and after, then ask someone else to check it.',
+    next: 'Say what should get better on this block. Your agent shows it before and after.',
     worth: 1,
   },
 } as const

@@ -254,7 +254,7 @@ test('a finished block is polished by somebody else, and stays with those who bu
   assert.match(ada.desk('show', task).said, /Detail now +Ultra .*Default goal +Polished ×1/s)
   const { by } = recipe()
   assert.ok(!by.includes('ada'))
-  const pass = { date: '2027-01-09', by: 'ada', agent: 'by hand', checked: 'bob', pr: 71, what: 'A bench by the mill' }
+  const pass = { date: '2027-01-09', by: 'ada', agent: 'by hand', pr: 71, what: 'A bench by the mill' }
 
   // written down without having changed anything
   change({ polished: [pass] })
@@ -267,21 +267,21 @@ test('a finished block is polished by somebody else, and stays with those who bu
   fs.writeFileSync(notes, fs.readFileSync(notes, 'utf8').replace('Level: Polished', 'Level: Ultra'))
   const first = ada.desk('submit', 'A bench by the mill.')
   assert.ok(first.ok, first.said)
-  assert.match(first.said, /counts once somebody else has checked it.*"polished"/s)
+  assert.match(first.said, /To count it, add the pass to "polished".*number of this pull request/s)
   assert.deepEqual(recipe().by, by)
 
   change({ polished: [pass] })
   fs.writeFileSync(notes, fs.readFileSync(notes, 'utf8').replace('Level: Ultra', 'Level: Polished'))
-  const second = ada.desk('submit', 'Checked by bob.')
+  const second = ada.desk('submit', 'The pass is written down.')
   assert.ok(second.ok, second.said)
-  assert.doesNotMatch(second.said, /counts once somebody else/)
+  assert.doesNotMatch(second.said, /To count it/)
   assert.deepEqual(recipe().by, by)
   merge(ada, `block/${block}`)
   bob.git('switch', '-q', 'main')
   bob.git('fetch', '-q', 'upstream')
   bob.git('merge', '-q', '--ff-only', 'upstream/main')
   // merged, and open for the next one
-  assert.match(bob.desk('show', task).said, /Polished ×1 .*Default goal +Polished ×2.*polished 2027-01-09 by ada.*checked by bob/s)
+  assert.match(bob.desk('show', task).said, /Polished ×1 .*Default goal +Polished ×2.*polished 2027-01-09 by ada with by hand \(#71\)/s)
 })
 
 test('kit and engine are handed in with a picture of before and after', () => {

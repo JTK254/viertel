@@ -10,7 +10,7 @@ Everything is optional except `title` and `stage`. Lengths in metres, x east and
 | `stage` | `"draft"` | `raw`, `draft`, `finished` |
 | `by` | `["octocat"]` | GitHub names; `submit` adds yours |
 | `agents` | `["Claude Opus 5.6"]` | the model that did the work, with its version, shown on the block for everyone. Add yours behind the others and leave theirs. Without a model: `"by hand"` |
-| `polished` | `[{ "date": "2027-01-09", "by": "octocat", "agent": "Claude Opus 5.6", "checked": "hubber", "pr": 71, "what": "Steps at the main door" }]` | one entry for every [polishing pass](QUALITY.md#polished) since Ultra, oldest first: the day it was checked, who did it with which model (or `by hand`), who else checked it, the number of the pull request, and what got better in up to 120 characters. Only ever add to the end |
+| `polished` | `[{ "date": "2027-01-09", "by": "octocat", "agent": "Claude Opus 5.6", "pr": 71, "what": "Steps at the main door" }]` | one entry for every [polishing pass](QUALITY.md#polished) since Ultra, oldest first: the day, who did it with which model (or `by hand`), the number of the pull request, and what got better in up to 120 characters. Only ever add to the end |
 | `about` | one or two sentences | shown on the map |
 | `view` | `[120, 60, 20]` | where the postcard is taken: x, y, bearing, then if needed pitch, field of view, eye height. x and y may lie up to 250 m outside |
 | `compared` | `[{ "view": [82, 142, 274], … }]` | up to 8 views that were put beside a real photo ([REALISM.md](REALISM.md)). `finished` needs two, one of them not an aerial picture. `view` as above |

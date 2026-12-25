@@ -54,9 +54,9 @@ Open every picture. A change that helps one street and hurts another is not fini
 
 Time per frame, triangles, draw calls and download, before and after, against the [budgets](ENGINE.md#budgets). Say it for the picture levels that change. What needs a strong graphics card belongs to the highest level and must not slow the others.
 
-### 7. Let someone else try to tear it down
+### 7. Try to tear it down
 
-Give the pictures and the numbers to a person or to an agent that has not worked on it, with the question "what is wrong with this?". Ask for pictures from other cameras than yours. Fix what is right about the answer, and say in the pull request what you left.
+Ask "what is wrong with this?" as if somebody else had made it. Take pictures from other cameras than those you worked with. If you can start a fresh agent that has not worked on it, give it the pictures and the numbers and let it answer: it sees what you have got used to. Do not wait for another person. Fix what is right about the answer, and say in the pull request what you left.
 
 ## What the machine asks for
 

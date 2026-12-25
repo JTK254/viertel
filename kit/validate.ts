@@ -197,7 +197,6 @@ const person = is(v => /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(v), 'must be a GitHub
     date: day,
     by: person,
     agent: text(40),
-    checked: person,
     pr: is(v => Number.isInteger(v) && v > 0, 'must be the number of a pull request'),
     what: text(120),
   })
@@ -303,7 +302,6 @@ export function validate(r: Recipe, s: Survey): string[] {
   for (const [i, p] of (r.polished ?? []).entries()) {
     const at = `polished[${i}]`,
       earlier = r.polished!.slice(0, i)
-    if (p.by.toLowerCase() === p.checked.toLowerCase()) bad(at, `was done and checked by ${p.by}. Somebody else has to look`)
     if (earlier.some(q => q.pr === p.pr)) bad(at, `names pull request ${p.pr} again. One pull request is one pass`)
     if (i && p.date < earlier[i - 1].date) bad(at, 'is older than the one before it. New passes go to the end')
   }

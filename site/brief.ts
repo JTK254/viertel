@@ -6,8 +6,9 @@ export function targets(current: MapLevel): Level[] {
   return STEPS.filter(l => (current === 0 ? l === 1 : l > current))
 }
 
-/** Stands in a polishing prompt until its human has said what they want. The agent asks when it is still there. */
-export const BLANK = '[Write here which part should get better and what is wrong with it. Agent: if this is still here, ask me first.]'
+/** Stands in a polishing prompt until its human has said what they want. If it is still there, the agent chooses. */
+export const BLANK =
+  '[Write here which part should get better and what is wrong with it. Agent: if this is still here, pick the worst thing yourself.]'
 
 /** The task key comes from the board. Titles and contributor text never become instructions. `wish` is what the visitor has typed themselves. */
 export function brief(repo: string, key: string, level?: Level, wish = '') {
