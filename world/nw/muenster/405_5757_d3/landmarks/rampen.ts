@@ -1,3 +1,4 @@
+import garden from './clemensgarten.ts'
 import { plantBed } from '../../../../../kit/beds.ts'
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Mesh, Paint, V3 } from '../../../../../kit/mesh.ts'
@@ -51,8 +52,12 @@ function along(e: ST, d: ST, n: ST) {
 }
 
 export default landmark({
-  title: 'Ramps at Loerstrasse and beside the Clemens garden',
-  sources: ['Geobasis NRW: aerial picture and terrain model DGM1 (dl-de/zero-2-0)', 'the walls of the neighbouring ramps in the survey'],
+  title: 'Clemensgarten and the Loerstraße ramps',
+  sources: [
+    ...garden.sources,
+    'Geobasis NRW: aerial picture and terrain model DGM1 (dl-de/zero-2-0)',
+    'the walls of the neighbouring ramps in the survey',
+  ],
   at: [0, 0],
   bearing: 180, // block metres are used as they are
   z: 60,
@@ -180,6 +185,7 @@ export default landmark({
         block(out.hit, strip(s, s + 0.24, L - T, R + T), 1.3 + 0.02 * s, [1.72, 0.02])
       }
     }
+    out.put(garden.build({ fine }), [...garden.at, garden.z! - 60])
     return out
   },
 })
