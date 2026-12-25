@@ -1,0 +1,14 @@
+{
+  "title": "Am Kreuztor",
+  "stage": "draft",
+  "landmarks": [
+    {
+      "src": "villa-terfloth",
+      "replaces": [
+        "UUID_e839548c-ba12-48d1-8fe2-3fbe955437dc",
+        "UUID_ab3e3f60-d66a-42d8-ab55-5266ee32be69",
+        "UUID_fdc42063-57c0-4ad5-af65-0becf35fe7e9"
+      ]
+    }
+  ]
+}
