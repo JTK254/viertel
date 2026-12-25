@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { boardOf, buildersOf, modelOf } from './tools/board.ts'
 import { landmarkFile, slugOf } from './tools/landmark.ts'
 import { mapLabels, mapTile } from './tools/maps.ts'
+import { navigationData } from './tools/navigation.ts'
 import { BLOCK_ID, bundleOf, cities, indexOf, recipeOf, ROOT } from './tools/world.ts'
 
 const json = (v: unknown) => Buffer.from(JSON.stringify(v))
@@ -20,6 +21,7 @@ async function file(name: string): Promise<Buffer | null> {
   if (p === 'board.json') return json(boardOf(city))
   if (p === 'model.json') return json(modelOf(city))
   if (p === 'map/labels.json') return json(mapLabels(city.path))
+  if (p === 'map/routes.bin') return navigationData(city.path)
   if (/^map\/\d+_\d+\.webp$/.test(p)) return mapTile(city.path, p.slice(4, -5))
   if (!BLOCK_ID.test(block.replace(/\.bin$/, ''))) return null
   if (!inner) return gzipSync(bundleOf(city.path, block.slice(0, -4)), { level: 9 })
@@ -31,7 +33,7 @@ const names = () => [
   'builders.json',
   ...cities().flatMap(c =>
     [
-      ...['index.json', 'board.json', 'model.json', 'map/labels.json'],
+      ...['index.json', 'board.json', 'model.json', 'map/labels.json', 'map/routes.bin'],
       ...c.tiles.map(t => `map/${t}.webp`),
       ...Object.keys(indexOf(c).blocks).flatMap(b => [
         `${b}.bin`,

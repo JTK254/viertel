@@ -83,6 +83,7 @@ kbd + kbd {
   bottom: max(20px, env(safe-area-inset-bottom));
   width: 236px;
   padding: 6px;
+  border-radius: 11px;
   background: var(--sheet);
   box-shadow: 0 2px 14px rgb(0 0 0 / 0.28);
 }
@@ -90,7 +91,7 @@ kbd + kbd {
   display: block;
   width: 224px;
   height: 160px;
-  outline: 1px solid var(--ink);
+  border-radius: 6px;
 }
 #mini p {
   display: flex;
@@ -111,6 +112,7 @@ kbd + kbd {
   font-variant-numeric: tabular-nums;
 }
 #north {
+  border-radius: 50%;
   position: absolute;
   left: 0;
   top: 0;
@@ -414,95 +416,213 @@ a {
 #atlas canvas:active {
   cursor: grabbing;
 }
+#atlas {
+  --pad: clamp(12px, 2vw, 24px);
+  --control: 44px;
+}
+#atlas form,
+#atlas ul,
+.tools label,
+.tools > button,
+.zoom,
+#pick {
+  background: rgb(255 255 253 / 0.96);
+  border: 1px solid #26201920;
+  box-shadow:
+    0 2px 6px #2821160d,
+    0 6px 26px #2821161c;
+  border-radius: 11px;
+}
 #atlas form {
   position: absolute;
-  left: 20px;
-  top: 20px;
-  width: min(320px, calc(100vw - 40px));
+  top: var(--pad);
+  left: var(--pad);
+  width: min(340px, calc(100% - var(--pad) * 2 - 170px));
+  z-index: 2;
+}
+#atlas svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+#atlas form svg {
+  position: absolute;
+  left: 13px;
+  top: calc(50% - 10px);
+  pointer-events: none;
 }
 #atlas input[type='search'] {
   width: 100%;
-  height: 46px;
-  padding: 0 14px;
-  border: 1.5px solid var(--ink);
-  border-radius: 0;
-  background: #fff;
+  height: var(--control);
+  padding: 0 12px 0 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   font-size: 16px;
   -webkit-appearance: none;
 }
 #atlas ul {
-  padding: 0;
+  position: absolute;
+  top: calc(100% + 8px);
+  width: 100%;
+  padding: 5px;
   list-style: none;
-  background: #fff;
-  box-shadow: 0 6px 22px rgb(0 0 0 / 0.2);
+  max-height: 60svh;
+  overflow: auto;
+}
+#atlas ul:empty {
+  display: none;
 }
 #atlas li button {
   width: 100%;
-  padding: 9px 14px;
+  padding: 10px 12px;
   border: 0;
+  border-radius: 6px;
   background: none;
   text-align: left;
 }
-#atlas li button:hover,
-#atlas li button:focus {
-  background: var(--ink);
-  color: #fff;
-}
 .tools {
   position: absolute;
-  right: 20px;
-  top: 20px;
+  top: var(--pad);
+  right: var(--pad);
   display: flex;
-  gap: 6px;
+  gap: 9px;
 }
 .tools button,
 .tools label,
 #pick button {
-  height: 46px;
-  min-width: 46px;
-  padding: 0 14px;
-  border: 1.5px solid var(--ink);
-  background: #fff;
-  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  font-weight: 600;
+  min-width: var(--control);
+  min-height: var(--control);
 }
+.tools label {
+  cursor: pointer;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.tools input {
+  accent-color: var(--red-deep);
+}
+.zoom {
+  position: fixed;
+  bottom: var(--pad);
+  right: var(--pad);
+  overflow: hidden;
+}
+.zoom button,
+#pick .dismiss {
+  border: none;
+  background: none;
+  font-size: 23px;
+  font-weight: 400;
+}
+.zoom button + button {
+  border-top: 1px solid #0002;
+}
+#atlas li button:hover,
+#atlas li button:focus-visible,
 .tools button:hover,
-#pick button:hover {
-  background: var(--ink);
-  color: #fff;
+.tools label:hover,
+#pick .dismiss:hover {
+  background: #f3f1ec;
+  color: var(--red-deep);
 }
 #pick {
   position: absolute;
-  left: 20px;
-  bottom: 20px;
-  width: min(320px, calc(100vw - 40px));
-  padding: 16px 18px 18px;
-  background: #fff;
-  border: 1.5px solid var(--ink);
+  left: var(--pad);
+  bottom: var(--pad);
+  width: min(320px, calc(100% - 2 * var(--pad) - 60px));
+  padding: 18px;
 }
 #pick h2 {
   font:
     800 21px/1.2 Archivo,
     sans-serif;
+  letter-spacing: -0.02em;
+  padding-right: 25px;
+  overflow-wrap: anywhere;
 }
 #pick p {
-  margin: 4px 0 14px;
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--blue);
+}
+#pick small {
+  display: block;
   color: var(--grey);
+  margin-top: 5px;
 }
-#pick div {
-  display: flex;
-  gap: 8px;
+#pick .dismiss {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border-radius: 50%;
 }
-#pick button {
-  flex: 1;
-}
-#pick button:first-child {
+#pick .destination {
+  border: 0;
   background: var(--red-deep);
-  border-color: var(--red-deep);
-  color: #fff;
+  color: white;
+  font-size: 14px;
+  margin-top: 14px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 7px;
+}
+#pick .destination:hover {
+  background: #78301f;
+}
+#remaining {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  background: #155ab4;
+  color: white;
+  border: 1px solid white;
+  padding: 2px 7px;
+  font-weight: 600;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 6px;
+}
+@media (max-width: 560px) {
+  #atlas {
+    --control: 40px;
+  }
+  #atlas form {
+    width: calc(100% - var(--pad) * 2 - 52px);
+  }
+  .tools label {
+    position: fixed;
+    right: var(--pad);
+    top: calc(var(--pad) + 52px);
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  #pick {
+    padding: 14px;
+  }
+  #pick h2 {
+    font-size: 18px;
+  }
+  #remaining {
+    font-size: 11px;
+    padding: 1px 5px;
+  }
+}
+@media (max-height: 500px) {
+  #pick {
+    max-height: calc(100svh - 92px);
+    overflow: auto;
+    padding: 12px;
+  }
 }
 @media (max-width: 720px) {
   #menu {
@@ -528,16 +648,6 @@ a {
   #speed {
     bottom: 190px;
   }
-  .tools {
-    top: auto;
-    bottom: 20px;
-    right: 20px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  #pick {
-    bottom: 80px;
-  }
   #keys {
     display: none;
   }
@@ -555,6 +665,14 @@ a {
   }
 }
 @media (pointer: coarse) {
+  #note {
+    top: calc(max(14px, env(safe-area-inset-top)) + 152px);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    white-space: normal;
+    text-align: center;
+    border-radius: 9px;
+  }
   #keys {
     display: none;
   }

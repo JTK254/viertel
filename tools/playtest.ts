@@ -31,8 +31,7 @@ const browser = await chromium.launch({
     '--autoplay-policy=no-user-gesture-required',
   ],
 })
-/** Milliseconds until something counts as never going to happen. A jump across town takes a second or two, but with three games at once on a busy
- *  computer it took 50. */
+/** Allow for three games loading and running at once on a busy computer. */
 const PATIENCE = 180_000
 let failed = 0
 const errors: string[] = []
@@ -534,17 +533,39 @@ const parts: Record<string, (k: Kit) => Promise<void>> = {
     await page.fill('#atlas input[type=search]', 'domplatz')
     await until('finds places', "!!document.querySelector('#atlas li button')")
     await page.keyboard.press('Enter')
-    await until('Enter picks the first one', "!!document.querySelector('#pick:not([hidden]) button:nth-child(2)')")
+    await until(
+      'Enter picks the first one',
+      "document.querySelector('#pick:not([hidden]) .destination')?.textContent === 'Set destination'",
+    )
+    await until('previews the route', "document.querySelector('#pick p').textContent.includes('On foot')")
     await shot('map-found')
-    const t0 = Date.now()
-    await page.click('#pick button:nth-child(2)')
-    await until('goes there', '(g => !g.pending && !g.atlas.open && g.walker.grounded)(viertel.game)')
-    const s = (Date.now() - t0) / 1000
+    const start = await at()
+    await page.click('#pick .destination')
+    await until(
+      'returns to play with navigation',
+      '(g => g.playing && !g.atlas.open && g.atlas.mark && !document.querySelector("#remaining").hidden)(viertel.game)',
+    )
     await wait(500)
     const v = await at()
-    check('onto the ground', Math.abs(v.y - v.ground) < 0.4, `${v.e.toFixed(0)}, ${v.n.toFixed(0)}, after ${s.toFixed(1)} s`)
+    check('setting the destination leaves the player in place', Math.hypot(v.e - start.e, v.n - start.n) < 1)
+    check(
+      'blue route is visible on the minimap',
+      await page.evaluate(() => {
+        const c = document.querySelector<HTMLCanvasElement>('#mini canvas')!
+        const pixels = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+        let blue = 0
+        for (let i = 0; i < pixels.length; i += 4) if (pixels[i] === 35 && pixels[i + 1] === 121 && pixels[i + 2] === 237) blue++
+        return blue > 100
+      }),
+    )
     check('Enter in the search is no sprint', await page.evaluate(() => !(window as any).viertel.game.input.hurry.fast))
-    await shot('map-travel')
+    await shot('map-route')
+    await page.keyboard.press('KeyM')
+    await until('reopens with the active route', "document.querySelector('#pick .destination').textContent==='Clear route'")
+    await page.click('#pick .destination')
+    check('route cleared', await page.evaluate(() => !(window as any).viertel.game.atlas.mark))
+    await page.keyboard.press('KeyM')
+    await until('back to the game', 'viertel.game.playing')
     await page.keyboard.press('Escape')
     await until('menu opens on Escape', "!document.querySelector('#menu').hidden")
     const errs: string[] = await page.evaluate(() => (window as any).viertel.world.errors)

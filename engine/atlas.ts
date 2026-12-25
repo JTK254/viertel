@@ -1,7 +1,10 @@
 // The paper side of the game: minimap in the corner, full map on M, both drawn from the same sheets.
+import { distance, type Directions, type Point, type RequestRoute, type RouteResult } from './route.ts'
 import type { World } from './world.ts'
 type Label = { t: string; e: number; n: number; a?: number; k: number; kind?: string }
 export type Mark = { e: number; n: number; t: string }
+type Plan = { pin: Mark; id: number; car: boolean; from: Point; route?: Directions | null; progress: number }
+const format = (m: number) => (m < 995 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km')
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const STAGE: Record<string, string> = { finished: 'Finished', draft: 'Being built', raw: 'Still open: grown from survey data only' }
 
@@ -9,25 +12,52 @@ export class Atlas {
   sheets = new Map<string, HTMLImageElement>()
   streets: Label[] = []
   places: Label[] = []
-  mark: Mark | null = null
+  private landmarks: Label[] = []
+  private visiblePlaces: { place: Label; x: number; y: number; half: number }[] = []
+  private active: Plan | null = null
+  private preview: Plan | null = null
+  private router?: Worker
+  private routeURL = ''
+  private serial = 0
+  get mark() {
+    return this.active?.pin
+  }
+  private overview() {
+    return Math.max(0.25, Math.min(innerWidth / 2000, innerHeight / 1160))
+  }
+  private get grid() {
+    return $<HTMLInputElement>('#grid').checked
+  }
   open = false
   private world: World
   private mini = $<HTMLCanvasElement>('#mini canvas')
   private big = $<HTMLCanvasElement>('#atlas canvas')
   private cx = 0
   private cy = 0
-  private s = 1.6
+  private s = 1
   private picked: Mark | null = null
   me = { e: 0, n: 0, yaw: 0, car: false }
-  onTravel: (m: Mark) => void = () => {}
   onClose: () => void = () => {}
   constructor(world: World) {
     this.world = world
   }
   async load(dir: string) {
     const l = await fetch(`${dir}/map/labels.json`).then(r => r.json())
+    this.routeURL = new URL(dir + '/map/routes.bin', document.baseURI).href
     this.streets = l.streets
     this.places = l.places
+    // Keep a few landmarks for orientation before individual places fit.
+    this.landmarks = this.places.filter(p =>
+      [
+        'Botanischer Garten',
+        'Fürstbischöfliches Schloss',
+        'St.-Paulus-Dom',
+        'Überwasserkirche',
+        'Historisches Rathaus',
+        'St. Ludgeri',
+        'Aasee-Wiesen',
+      ].includes(p.t),
+    )
     for (const t of this.world.index.tiles) {
       const i = new Image()
       i.onload = () => {
@@ -79,6 +109,96 @@ export class Atlas {
     g.fillStyle = '#fff'
     g.fill()
   }
+  // Keep the search off the game thread, and ignore results for a previous pin.
+  private directions(plan: Plan) {
+    plan.id = ++this.serial
+    plan.from = { e: this.me.e, n: this.me.n }
+    plan.car = this.me.car
+    plan.route = undefined
+    plan.progress = 0
+    const finish = ({ id, route }: RouteResult) => {
+      const p = this.preview?.id === id ? this.preview : this.active?.id === id ? this.active : null
+      if (!p) return
+      p.route = route
+      if (this.open) {
+        this.describe()
+        this.draw()
+      }
+    }
+    try {
+      if (!this.router) {
+        const worker = new Worker(new URL('./route-worker.ts', import.meta.url), { type: 'module' })
+        this.router = worker
+        worker.onmessage = ({ data }: MessageEvent<RouteResult>) => finish(data)
+        worker.onerror = () => {
+          worker.terminate()
+          this.router = undefined
+          for (const p of [this.active, this.preview]) if (p && p.route === undefined) finish({ id: p.id, route: null })
+        }
+      }
+      this.router.postMessage({ id: plan.id, url: this.routeURL, from: plan.from, to: plan.pin, car: plan.car } satisfies RequestRoute)
+    } catch {
+      finish({ id: plan.id, route: null })
+    }
+  }
+  clearRoute() {
+    this.active = null
+    $('#remaining').hidden = true
+  }
+  arrived() {
+    const a = this.active
+    if (!a) return false
+    const end = a.route?.points.at(-1)
+    return distance(this.me, a.pin) < 14 || (!!end && distance(this.me, end) < 7)
+  }
+  private follow(plan: Plan) {
+    if (plan.car !== this.me.car) {
+      this.directions(plan)
+      return
+    }
+    const route = plan.route
+    if (!route) {
+      if (route === null && distance(plan.from, this.me) > 30) this.directions(plan)
+      return
+    }
+    const p = route.points
+    let best = Infinity,
+      next = plan.progress
+    // Only look a little ahead so a street across a canal cannot steal progress.
+    for (let i = plan.progress; i < Math.min(p.length, plan.progress + 24); i++) {
+      const d = distance(this.me, p[i])
+      if (d < best) {
+        best = d
+        next = i
+      }
+    }
+    if (best > (plan.car ? 18 : 10) && distance(this.me, plan.from) > 6) {
+      this.directions(plan)
+      return
+    }
+    for (; plan.progress < next; plan.progress++) route.metres -= distance(p[plan.progress], p[plan.progress + 1])
+  }
+  private drawRoute(g: CanvasRenderingContext2D, plan: Plan | null, e: number, n: number, s: number, mini = false) {
+    if (!plan?.route) return
+    const points = plan.route.points
+    g.save()
+    g.beginPath()
+    g.moveTo((this.me.e - e) * s, (n - this.me.n) * s)
+    for (let i = plan.progress; i < points.length; i++) {
+      const p = points[i],
+        q = points[i + 1]
+      if (q) g.quadraticCurveTo((p.e - e) * s, (n - p.n) * s, ((p.e + q.e) / 2 - e) * s, (n - (p.n + q.n) / 2) * s)
+      else g.lineTo((p.e - e) * s, (n - p.n) * s)
+    }
+    g.lineJoin = g.lineCap = 'round'
+    g.strokeStyle = 'rgba(255,255,255,.94)'
+    g.lineWidth = mini ? 14 : 7
+    g.stroke()
+    g.strokeStyle = '#2379ed'
+    g.lineWidth = mini ? 9 : 4.5
+    g.stroke()
+    g.restore()
+  }
   /** Heading-up minimap. */
   drawMini(speed: number) {
     const c = this.mini,
@@ -94,9 +214,16 @@ export class Atlas {
     g.translate(W / 2, H * 0.62)
     g.rotate(turn)
     this.paint(g, e, n, s, W)
-    if (this.mark) {
-      const dx = (this.mark.e - e) * s,
-        dy = -(this.mark.n - n) * s,
+    if (this.active) {
+      this.follow(this.active)
+      this.drawRoute(g, this.active, e, n, s, true)
+      const badge = $('#remaining')
+      badge.hidden = false
+      const { pin, route } = this.active
+      const text = route ? format(route.metres) : route === null ? 'Pin only' : 'Routing…'
+      if (badge.textContent !== text) badge.textContent = text
+      const dx = (pin.e - e) * s,
+        dy = -(pin.n - n) * s,
         a = Math.atan2(dy, dx) + turn
       let X = Math.cos(a) * Math.hypot(dx, dy),
         Y = Math.sin(a) * Math.hypot(dx, dy)
@@ -125,9 +252,15 @@ export class Atlas {
     if (on) {
       this.cx = this.me.e
       this.cy = this.me.n
-      this.s = Math.max(1.1, innerWidth / 1100)
+      this.s = this.overview()
+      if (this.mark) this.fit(this.mark)
+      $<HTMLInputElement>('#atlas input[type=search]').value = ''
+      $('#atlas ul').replaceChildren()
       this.pick(null)
       this.draw()
+    } else {
+      this.picked = null
+      this.preview = null
     }
   }
   draw() {
@@ -150,7 +283,7 @@ export class Atlas {
     g.translate(W / 2, H / 2)
     this.paint(g, this.cx, this.cy, s, Math.max(W, H))
     g.restore()
-    if ($<HTMLInputElement>('#grid').checked)
+    if (this.grid)
       for (const b of this.world.blocks.values()) {
         const x = X(b.e),
           y = Y(b.n + 250),
@@ -170,7 +303,12 @@ export class Atlas {
           g.fillText(b.id, x + 6, y + 15)
         }
       }
-    const boxes: number[][] = [],
+    g.save()
+    g.translate(W / 2, H / 2)
+    this.drawRoute(g, this.picked ? this.preview : this.active, this.cx, this.cy, s)
+    g.restore()
+    const m = this.picked ?? this.mark
+    const boxes: number[][] = [[X(this.me.e) - 14, Y(this.me.n) - 16, 28, 30]],
       free = (x: number, y: number, w: number, h: number) => {
         if (x + w < 0 || y + h < 0 || x > W || y > H) return false
         for (const q of boxes) if (x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] && y + h > q[1]) return false
@@ -180,6 +318,28 @@ export class Atlas {
     g.textAlign = 'center'
     g.lineJoin = 'round'
     g.strokeStyle = 'rgb(255 255 255 / .9)'
+    this.visiblePlaces.length = 0
+    if (m) boxes.push([X(m.e) - 14, Y(m.n) - 36, 28, 38])
+    if (s <= 1.9 && s >= 0.2) {
+      g.font = '600 12px Archivo, sans-serif'
+      for (const l of this.landmarks) {
+        const name = l.t === 'Fürstbischöfliches Schloss' ? 'Schloss' : l.t
+        const x = X(l.e),
+          y = Y(l.n),
+          w = g.measureText(name).width + 8
+        if (x < w / 2 || x > W - w / 2 || !free(x - w / 2, y - 22, w, 26)) continue
+        this.visiblePlaces.push({ place: l, x, y, half: w / 2 })
+        g.fillStyle = '#9c3f2b'
+        g.lineWidth = 4
+        g.strokeText(name, x, y - 7)
+        g.fillText(name, x, y - 7)
+        g.beginPath()
+        g.arc(x, y, 3.8, 0, Math.PI * 2)
+        g.lineWidth = 2
+        g.stroke()
+        g.fill()
+      }
+    }
     for (const l of this.streets) {
       const size = Math.max(10.5, Math.min(15, 8 + s * 2))
       g.font = `600 ${size}px Archivo, sans-serif`
@@ -207,6 +367,7 @@ export class Atlas {
           x = X(l.e),
           y = Y(l.n)
         if (!free(x - w / 2, y - 16, w, 22)) continue
+        this.visiblePlaces.push({ place: l, x, y, half: w / 2 })
         g.fillStyle = '#9c3f2b'
         g.beginPath()
         g.arc(x, y + 3, 2.4, 0, 7)
@@ -215,58 +376,81 @@ export class Atlas {
         g.strokeText(l.t, x, y - 4)
         g.fillText(l.t, x, y - 4)
       }
-    for (const m of [this.mark, this.picked]) if (m) this.flag(g, X(m.e), Y(m.n), 11)
+    if (m) this.flag(g, X(m.e), Y(m.n), 11)
     g.save()
     g.translate(X(this.me.e), Y(this.me.n))
     g.rotate(Math.PI - this.me.yaw)
     this.arrow(g, 11)
     g.restore()
-    const L = [50, 100, 200, 500].find(v => v * s > 70) ?? 500
+    if (innerWidth < 560 && !$('#pick').hidden) return
+    const L = [10, 20, 50, 100, 200, 500, 1000].find(v => v * s >= 70) ?? 500
     g.fillStyle = '#1d1f20'
-    g.fillRect(W - 30 - L * s, H - 26, L * s, 3)
+    g.fillRect(W - 88 - L * s, H - 26, L * s, 3)
     g.font = '600 12px Archivo, sans-serif'
     g.textAlign = 'right'
     g.lineWidth = 3
-    g.strokeText(`${L} m`, W - 30, H - 32)
-    g.fillText(`${L} m`, W - 30, H - 32)
+    g.strokeText(`${L} m`, W - 88, H - 32)
+    g.fillText(`${L} m`, W - 88, H - 32)
+  }
+  private fit(m: Mark) {
+    // Leave room for the floating card while keeping both ends of a route visible.
+    const top = 84,
+      bottom = innerWidth < 720 ? 200 : 96
+    const width = Math.max(200, innerWidth - 110),
+      height = Math.max(120, innerHeight - top - bottom)
+    this.s = Math.min(this.overview() * 1.65, width / (Math.abs(this.me.e - m.e) + 120), height / (Math.abs(this.me.n - m.n) + 120))
+    this.cx = (this.me.e + m.e) / 2
+    this.cy = (this.me.n + m.n) / 2 + (top - bottom) / (2 * this.s)
   }
   private pick(m: Mark | null) {
     this.picked = m
-    const el = $('#pick')
-    el.hidden = !m
+    this.preview = null
+    if (m && this.world.blockAt(m.e, m.n)) {
+      this.preview = { pin: m, id: 0, car: this.me.car, from: this.me, progress: 0 }
+      this.directions(this.preview)
+    }
+    this.describe()
+  }
+  private describe() {
+    const plan = this.picked ? this.preview : this.active,
+      m = this.picked ?? this.mark
+    $('#pick').hidden = !m
     if (!m) return
     const b = this.world.blockAt(m.e, m.n),
-      h = document.createElement('h2'),
-      p = document.createElement('p'),
-      d = document.createElement('div')
-    h.textContent = m.t || b?.meta.title || 'This spot'
-    const km = Math.hypot(m.e - this.me.e, m.n - this.me.n)
-    p.textContent = `${km < 950 ? `${Math.round(km / 10) * 10} m` : `${(km / 1000).toFixed(1)} km`} from you${b ? `. Block ${b.id}: ${STAGE[b.meta.stage] ?? b.meta.stage}${b.meta.by?.length ? `, by ${b.meta.by.join(', ')}` : ''}.` : '. Outside the surveyed area.'}`
-    const mk = (t: string, f: () => void) => {
-      const q = document.createElement('button')
-      q.textContent = t
-      q.onclick = f
-      d.append(q)
+      button = $('#pick .destination')
+    $('#pick h2').textContent = m.t || b?.meta.title || 'Map pin'
+    const route = plan?.route
+    $('#pick p').textContent = !b
+      ? 'Outside the playable area'
+      : route === undefined
+        ? 'Finding a route…'
+        : route === null
+          ? 'No route found · Pin only'
+          : format(route.metres) + ' · ' + (plan?.car ? 'Driving' : 'On foot')
+    const info = $('#pick small')
+    info.hidden = !b || !this.grid
+    if (b)
+      info.textContent = b.id + ' · ' + (STAGE[b.meta.stage] ?? b.meta.stage) + (b.meta.by?.length ? ', by ' + b.meta.by.join(', ') : '')
+    button.hidden = !plan
+    button.textContent = this.picked ? 'Set destination' : 'Clear route'
+    button.onclick = () => {
+      if (!this.picked) {
+        this.clearRoute()
+        this.pick(null)
+        this.draw()
+        return
+      }
+      this.active = this.preview
+      this.show(false)
+      this.onClose()
     }
-    if (b) {
-      mk('Set destination', () => {
-        this.mark = m
-        this.show(false)
-        this.onClose()
-      })
-      mk('Go there now', () => {
-        this.show(false)
-        this.onTravel(m)
-      })
-    }
-    el.replaceChildren(h, p, d)
   }
   private wire() {
     const c = this.big,
       at = (x: number, y: number): [number, number] => [this.cx + (x - innerWidth / 2) / this.s, this.cy - (y - innerHeight / 2) / this.s],
       zoom = (k: number, x = innerWidth / 2, y = innerHeight / 2) => {
         const [e, n] = at(x, y)
-        this.s = Math.max(0.35, Math.min(9, this.s * k))
+        this.s = Math.max(Math.min(innerWidth, innerHeight) / 3400, Math.min(7, this.s * k))
         this.cx = e - (x - innerWidth / 2) / this.s
         this.cy = n + (y - innerHeight / 2) / this.s
         this.draw()
@@ -300,8 +484,10 @@ export class Atlas {
       ptr.delete(e.pointerId)
       if (moved < 6) {
         const [E, N] = at(e.clientX, e.clientY),
-          near = this.places.map(l => ({ l, d: Math.hypot(l.e - E, l.n - N) * this.s })).sort((a, b) => a.d - b.d)[0]
-        this.pick(near && near.d < 16 && this.s > 1.9 ? { e: near.l.e, n: near.l.n, t: near.l.t } : { e: E, n: N, t: '' })
+          near = this.visiblePlaces.find(p => Math.abs(p.x - e.clientX) < p.half && Math.abs(p.y - 6 - e.clientY) < 14)?.place
+        $('#atlas ul').replaceChildren()
+        q.value = ''
+        this.pick(near ? { e: near.e, n: near.n, t: near.t } : { e: E, n: N, t: '' })
         this.draw()
       }
     })
@@ -310,16 +496,25 @@ export class Atlas {
       'wheel',
       e => {
         e.preventDefault()
-        zoom(Math.exp(-e.deltaY * 0.0016), e.clientX, e.clientY)
+        const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1)
+        zoom(Math.exp(-Math.max(-0.8, Math.min(0.8, pixels * (e.ctrlKey ? 0.016 : 0.0055)))), e.clientX, e.clientY)
       },
       { passive: false },
     )
     addEventListener('resize', () => this.open && this.draw())
-    $('#grid').addEventListener('change', () => this.draw())
+    $('#grid').addEventListener('change', () => {
+      this.describe()
+      this.draw()
+    })
+    $('#pick .dismiss').onclick = () => {
+      if (this.picked) this.pick(null)
+      else $('#pick').hidden = true
+      this.draw()
+    }
     $('#atlas .tools').addEventListener('click', e => {
-      const d = (e.target as HTMLElement).dataset?.do
-      if (d === 'in') zoom(1.5)
-      if (d === 'out') zoom(1 / 1.5)
+      const d = (e.target as Element).closest('button')?.dataset.do
+      if (d === 'in') zoom(1.8)
+      if (d === 'out') zoom(1 / 1.8)
       if (d === 'me') {
         this.cx = this.me.e
         this.cy = this.me.n
@@ -358,9 +553,8 @@ export class Atlas {
         b.onclick = () => {
           u.replaceChildren()
           q.value = l.t
-          this.cx = l.e
-          this.cy = l.n
-          this.s = Math.max(this.s, 2.4)
+          q.blur()
+          this.fit(l)
           this.pick({ e: l.e, n: l.n, t: l.t })
           this.draw()
         }

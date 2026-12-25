@@ -80,7 +80,6 @@ export class Game {
     await Promise.all([this.setPerson(who), this.atlas.load(`${this.base}data/${this.s.index.id}`)])
     this.walker.onStep = (f, k) =>
       this.sound.step(f === SURFACE_CODE.water ? 'wet' : SOFT.has(f) ? 'soft' : LOOSE.has(f) ? 'gravel' : 'hard', k)
-    this.atlas.onTravel = m => this.travel(m)
     this.atlas.onClose = () => {
       this.pauseFor('map', false)
     }
@@ -223,16 +222,6 @@ export class Game {
     if (on) this.where()
     this.atlas.show(on)
     this.pauseFor('map', on)
-  }
-  travel(m: Mark) {
-    // jump to a place: always on foot, on open ground
-    if (this.car) this.getOut(true)
-    const w = this.s.world
-    this.walker.place(w.pos(m.e, m.n, 60), this.walker.yaw)
-    this.pending = { m, tries: 0 }
-    this.atlas.mark = null
-    this.pauseFor('map', false)
-    this.note('Loading that block')
   }
   pending: { m: Mark; tries: number } | null = null
   private land() {
@@ -445,9 +434,9 @@ export class Game {
     if ((this.hudT -= dt) < 0) {
       this.hudT = 0.06
       this.atlas.drawMini(sp)
-      if (this.atlas.mark && Math.hypot(this.atlas.mark.e - e, this.atlas.mark.n - n) < 14) {
+      if (this.atlas.arrived()) {
         this.note('You are there')
-        this.atlas.mark = null
+        this.atlas.clearRoute()
       }
     }
     if ((this.streetT -= dt) < 0) {
