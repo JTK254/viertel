@@ -53,6 +53,68 @@ export function bridge(fine: boolean, Z: number): Part {
       kerb,
     )
   }
+  // The ground falls away beside the southern walk in the west and rises above it in the east. Slabs lead over, on measured ground heights.
+  const apron = (rows: [number, number[]][], ACROSS = [SOUTH, -7, -6, -5, ROAD[0]]) => {
+    for (let i = 0; i + 1 < rows.length; i++)
+      for (let k = 0; k + 1 < ACROSS.length; k++) {
+        const [s, z] = rows[i],
+          [e, y] = rows[i + 1],
+          q = [at(s, ACROSS[k], z[k]), at(e, ACROSS[k], y[k]), at(e, ACROSS[k + 1], y[k + 1]), at(s, ACROSS[k + 1], z[k + 1])]
+        m.face(q, { mat: 'paving', tint: '#a99c8b' })
+        out.hit.face(q, 'plain')
+      }
+  }
+  const west: [number, number[]][] = [
+    [-5, [55.4, 55.45, 55.48, 55.49, 55.48]],
+    [-4, [55.46, 55.47, 55.48, 55.48, 55.48]],
+    [S0, [55.48, 55.48, 55.48, 55.48, 55.48]],
+  ]
+  if (fine) {
+    apron(west)
+    apron([
+      [12.6, [55.825, 55.825, 55.825, 55.825, 55.825]],
+      [13, [55.92, 55.9, 55.84, 55.835, 55.835]],
+      [14, [56.01, 55.97, 55.9, 55.87, 55.865]],
+      [15, [56.03, 55.96, 55.89, 55.88, 55.88]],
+      [S1, [56.01, 55.95, 55.9, 55.885, 55.885]],
+      [17.5, [55.99, 55.96, 55.91, 55.87, 55.87]],
+      [18.2, [55.96, 55.93, 55.88, 55.84, 55.84]],
+    ])
+    // North-west, between the setts and the deck.
+    apron(
+      [
+        [-3.9, [55.465, 55.45, 55.455, 55.475, 55.5, 55.53]],
+        [-2.6, [55.485, 55.485, 55.495, 55.515, 55.535, 55.565]],
+        [-2.0, [55.502, 55.502, 55.535, 55.555, 55.575, 55.605]],
+        [-1.5, [55.517, 55.517, 55.517, 55.565, 55.605, 55.645]],
+        [-1.0, [55.531, 55.531, 55.531, 55.535, 55.595, 55.665]],
+        [-0.5, [55.546, 55.546, 55.546, 55.546, 55.595, 55.685]],
+        [0.0, [55.56, 55.56, 55.56, 55.56, 55.605, 55.715]],
+        [0.5, [55.574, 55.574, 55.574, 55.574, 55.635, 55.755]],
+      ],
+      [ROAD[1] + 0.14, 4.5, 5.2, 5.7, NORTH, 6.7],
+    )
+    m.face([at(-3.9, 6.7, 55.3), at(-3.9, ROAD[1] + 0.14, 55.3), at(-3.9, ROAD[1] + 0.14, 55.465), at(-3.9, 6.7, 55.53)], kerb)
+    // The same dip in the carriageway: a wedge of asphalt up to the deck.
+    const dip = [at(-3.9, ROAD[0], 55.41), at(S0, ROAD[0], road(S0)), at(S0, -1.4, road(S0)), at(-3.9, -1.4, 55.5)]
+    m.face(dip, 'asphalt')
+    out.hit.face(dip, 'plain')
+    for (let i = 0; i < 2; i++) {
+      const [s, z] = west[i],
+        [e, y] = west[i + 1]
+      m.face([at(s, SOUTH, 54.4), at(e, SOUTH, 54.4), at(e, SOUTH, y[0]), at(s, SOUTH, z[0])], ashlar)
+      m.face([at(e, ROAD[0], 55.2), at(s, ROAD[0], 55.2), at(s, ROAD[0], z[4]), at(e, ROAD[0], y[4])], kerb)
+    }
+  }
+  // Closed ends: without them one looks under the deck down to the river where the ground is lower.
+  for (const [n0, n1, up] of [
+    [SOUTH, ROAD[0], 0.12],
+    [ROAD[0], ROAD[1], 0],
+    [ROAD[1], NORTH, 0.12],
+  ]) {
+    m.face([at(S0, n1, 54.4), at(S0, n0, 54.4), at(S0, n0, road(S0) + up), at(S0, n1, road(S0) + up)], up ? kerb : 'asphalt')
+    m.face([at(S1, n0, 54.4), at(S1, n1, 54.4), at(S1, n1, road(S1) + up), at(S1, n0, road(S1) + up)], up ? kerb : 'asphalt')
+  }
   if (fine)
     for (let s = -1; s < 16; s += 5)
       m.face(
