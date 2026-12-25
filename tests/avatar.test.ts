@@ -322,7 +322,7 @@ async function square(who: Who) {
       pos: (e: number, n: number, h = 0) => V(e, h, -n),
       map: (p: THREE.Vector3) => [p.x, -p.z],
       heightAt: () => 0,
-      surfaceAt: () => 0,
+      surfaceUnder: () => 0,
     } as unknown as World,
     a = await person(who),
     w = new Walker(a, new Physics(world), world, { around: () => [] } as unknown as ConstructorParameters<typeof Walker>[3])

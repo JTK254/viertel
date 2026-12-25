@@ -33,7 +33,7 @@ function place(boxes: number[][] = [], parked: Partial<Parked>[] = [], { hill = 
       pos: (e: number, n: number, h = 0) => new THREE.Vector3(e, h, -n),
       map: (p: THREE.Vector3) => [p.x, -p.z],
       heightAt: (_: number, n: number) => Math.tan(hill) * n,
-      surfaceAt: () => 0,
+      surfaceUnder: () => 0,
     } as unknown as World,
     others = parked.map((p, i) => ({ key: `${i}`, kind: 'hatch', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, ...p })),
     fleet = {

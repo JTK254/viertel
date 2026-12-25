@@ -30,7 +30,7 @@ function place(boxes: number[][], cars: object[] = []) {
       pos: (e: number, n: number, h = 0) => new THREE.Vector3(e, h, -n),
       map: (p: THREE.Vector3) => [p.x, -p.z],
       heightAt: () => 0,
-      surfaceAt: () => 0,
+      surfaceUnder: () => 0,
     } as unknown as World,
     body = { root: new THREE.Object3D(), step: 0, update() {}, footfall: () => false } as unknown as Avatar,
     w = new Walker(body, new Physics(world), world, { around: () => cars } as unknown as Fleet)

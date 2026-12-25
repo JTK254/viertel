@@ -326,7 +326,7 @@ export class Car {
       return
     }
     if (this.pos.y < ground - 1.2 || !Number.isFinite(this.pos.y)) this.upright() // fell through a gap: back onto the ground
-    this.surface = this.world.surfaceAt(e, n)
+    this.surface = this.world.surfaceUnder(e, n, this.origin(v1).y)
     const turned = this.wheels.map(w => w.spin)
     let steps = 0
     while (this.rest >= H) {
@@ -419,7 +419,7 @@ export class Car {
         vs = v.dot(s),
         lock = c.hand && !w.front,
         [e, n] = [w.contact.x + this.world.origin[0], this.world.origin[1] - w.contact.z],
-        mu = (GRIP[this.world.surfaceAt(e, n)] ?? 1.02) * (lock ? 0.62 : w.front ? 1.02 : 1.06)
+        mu = (GRIP[this.world.surfaceUnder(e, n, w.contact.y)] ?? 1.02) * (lock ? 0.62 : w.front ? 1.02 : 1.06)
       let fs = ((-vs * (MASS / 4)) / H) * 0.22,
         fl =
           (drive / 2) * (w.front ? 1 : 0) +

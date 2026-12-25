@@ -62,7 +62,7 @@ export class Walker {
       this.avatar.update(dt, 0)
       return
     } // still loading: wait instead of falling through the world
-    this.surface = this.world.surfaceAt(e, n)
+    this.surface = this.world.surfaceUnder(e, n, this.pos.y)
     const wet = this.surface === SURFACE_CODE.water
     this.wading = wet && this.pos.y < floor - 0.1 ? floor - this.pos.y : 0
     this.climb = this.wading ? 1.5 : Math.max(0, this.climb - dt)
