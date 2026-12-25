@@ -3,6 +3,9 @@
   "stage": "finished",
   "by": ["schwarzfischer1776"],
   "agents": ["Claude Opus 5.6", "GPT-6"],
+  "polished": [
+    { "date": "2026-12-25", "by": "schwarzfischer1776", "agent": "GPT-6", "pr": 96, "what": "Summer flowers at Spiekerhof 45 and 47, with three clay tubs, 34 window boxes and 19 café table pots" }
+  ],
   "about": "Walk from the cathedral’s Paradise porch through Domgasse to Drubbel. Follow the gabled houses to the tables under the three roofs of Spiekerhof 47, then cross the Aa or turn north for the blue doors of the Apostelkirche.",
   "view": [127.39, 179.25, 319.12, 12.16, 56.5],
   "compared": [

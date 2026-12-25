@@ -1,5 +1,6 @@
 // The two terraces have different furniture. Spacing from DOP, chairs,
 // tablecloths and folded canopies from the spring 2026 view of the square.
+import { floweringShrub, tablePot } from './planting.ts'
 import { Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V3 } from '../../../../../kit/mesh.ts'
 import { box, lathe, tube, random } from '../../../../../kit/shapes.ts'
@@ -96,43 +97,6 @@ function table(cloth: boolean) {
         }
       }
     }
-  }
-  return p
-}
-function flowers(seed: number, scale: number) {
-  const p = new Part(),
-    m = p.m,
-    r = random(seed)
-  for (let i = 0; i < 11; i++) {
-    const a = i * 2.4,
-      x = 0.052 * Math.sin(a) * scale,
-      y = 0.052 * Math.cos(a) * scale,
-      z = r.range(0.075, 0.19) * scale
-    lathe(
-      m,
-      [x, y, 0],
-      [
-        [0, 0],
-        [0.044 * scale, z * 0.67],
-        [0.022 * scale, z],
-        [0, z + 0.02 * scale],
-      ],
-      5,
-      { mat: 'foliage', tint: r.pick(['#3e5324', '#5b6d34', '#33421f']) },
-    )
-    if (i % 2)
-      lathe(
-        m,
-        [x, y, z * 0.92],
-        [
-          [0, 0],
-          [0.028 * scale, 0.021 * scale],
-          [0.025 * scale, 0.033 * scale],
-          [0, 0.031 * scale],
-        ],
-        5,
-        { mat: 'plain', tint: r.pick(['#bf3244', '#f09283', '#eeccae']) },
-      )
   }
   return p
 }
@@ -323,23 +287,8 @@ export function terrace(fine: boolean) {
   const seat = chair(),
     bare = table(false),
     checked = table(true),
-    sprig = flowers(16, 1),
-    pot = new Part(),
+    pots = [tablePot(13), tablePot(14), tablePot(15)],
     r = random(47)
-  lathe(
-    pot.m,
-    [0, 0, 0],
-    [
-      [0.057, 0],
-      [0.08, 0.099],
-      [0.084, 0.102],
-      [0.084, 0.128],
-      [0, 0.128],
-    ],
-    8,
-    { mat: 'plain', tint: '#96755e' },
-  )
-  pot.put(sprig, [0, 0, 0.12])
   // Ground contacts in metres above sea level. The square drops by 35 cm towards no. 47.
   for (const [x, y, z, degrees] of [
     [110.4, 204.4, 54.6, 6],
@@ -365,7 +314,7 @@ export function terrace(fine: boolean) {
     const turn = (degrees * Math.PI) / 180,
       north = y > 200
     p.put(north ? checked : bare, [x, y, z], turn)
-    p.put(pot, [x + r.range(-0.16, 0.16), y + r.range(-0.09, 0.09), z + (north ? 0.767 : 0.757)], x)
+    p.put(pots[Math.floor(x + y) % 3], [x + r.range(-0.16, 0.16), y + r.range(-0.09, 0.09), z + (north ? 0.767 : 0.757)], x)
     for (const s of [-1, 1]) {
       const d = s * r.range(0.593, 0.696)
       p.put(
@@ -391,11 +340,65 @@ export function terrace(fine: boolean) {
     [121.7, 204.2, 54.599],
   ] as V3[])
     p.put(folded, at)
-  const shrub = flowers(2, 3.98)
+  const shrub = floweringShrub()
   for (const at of [
     [122.2, 205.5, 55.206],
     [117.96, 205.63, 55.241],
   ] as V3[])
-    p.put(shrub, at)
+    p.put(shrub, at, at[0])
+
+  // Three flared clay tubs inside the surveyed line of iron posts in the
+  // summer photograph. Feet follow the slope of the setts to the east.
+  const tub = new Part(),
+    clay: Paint = { mat: 'plain', tint: '#a05c40' }
+  lathe(
+    tub.m,
+    [0, 0, 0],
+    [
+      [0.149, -0.021],
+      [0.157, 0.013],
+      [0.153, 0.047],
+      [0.21, 0.317],
+      [0.216, 0.336],
+      [0.216, 0.349],
+      [0.211, 0.357],
+      [0.219, 0.383],
+      [0.24, 0.385],
+      [0.24, 0.437],
+      [0.237, 0.445],
+      [0.213, 0.445],
+      [0.21, 0.417],
+    ],
+    20,
+    clay,
+  )
+  lathe(
+    tub.m,
+    [0, 0, 0.417],
+    [
+      [0.21, 0],
+      [0, 0.002],
+    ],
+    20,
+    'soil',
+  )
+  lathe(
+    tub.hit,
+    [0, 0, 0],
+    [
+      [0.165, -0.025],
+      [0.24, 0.445],
+      [0, 0.445],
+    ],
+    10,
+  )
+  tub.put(shrub, [0, 0, 0.422])
+  for (const at of [
+    [109.52, 188.24, 54.937],
+    [111.5, 188.81, 54.943],
+    [120.32, 187.12, 54.931],
+  ] as V3[])
+    p.put(tub, at, at[0])
+
   return p
 }

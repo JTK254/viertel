@@ -1,11 +1,12 @@
 // The two houses around the little square. The south gables of no. 47 are absent from LoD2;
 // the three separate ridges can be read in the orthophoto. The valley posts divide the bays 3 / 4 / 3.
 import { band, dormer, front, hole, holeOf, mould, stoneWindow, wall, type Opening } from '../../../../../kit/classical.ts'
+import { windowBoxes } from './planting.ts'
 import { roofs } from './roofs.ts'
 import { terrace } from './terrace.ts'
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
-import { box, Face, lathe, prism, random, tube } from '../../../../../kit/shapes.ts'
+import { box, Face, lathe, prism, tube } from '../../../../../kit/shapes.ts'
 
 const oak: Paint = { mat: 'paint', tint: '#382b26' },
   iron: Paint = { mat: 'paint', tint: '#2c3030' },
@@ -22,44 +23,6 @@ const oak: Paint = { mat: 'paint', tint: '#382b26' },
 
 function opening(u: number, v: number, w: number, h: number, part: Part, arch = 0): Opening {
   return { u, v, part, ring: holeOf(w, h, arch) }
-}
-function planter(w: number, seed: number) {
-  const out = new Part(),
-    m = out.m,
-    r = random(seed)
-  box(m, [0, -0.17, -0.18], w, 0.31, 0.16, 0, iron, true)
-  box(m, [0, -0.18, -0.045], w + 0.04, 0.33, 0.045, 0, green)
-  for (const s of [-1, 1]) box(m, [s * w * 0.34, -0.13, -0.23], 0.05, 0.26, 0.08, 0, iron, true)
-  for (let i = 0; i < 6; i++) {
-    const x = ((i - 2.5) * w) / 6,
-      h = r.range(0.13, 0.29)
-    lathe(
-      m,
-      [x, -r.range(0.13, 0.23), -0.04],
-      [
-        [0.085, 0],
-        [0.13, h * 0.6],
-        [0.065, h],
-        [0, h + 0.025],
-      ],
-      5,
-      { mat: 'foliage', tint: r.pick(['#4e612b', '#354a27', '#657236']) },
-    )
-    if (seed === 2 || i % 3 === 0)
-      lathe(
-        m,
-        [x + 0.04, -0.26, h * 0.67],
-        [
-          [0.03, 0],
-          [0.057, 0.055],
-          [0.05, 0.078],
-          [0, 0.074],
-        ],
-        5,
-        { mat: 'plain', tint: r.pick(['#d0b596', '#99342f', '#b14448']) },
-      )
-  }
-  return out
 }
 function door(arched: boolean, fine: boolean) {
   const p = new Part(),
@@ -170,7 +133,7 @@ function lantern() {
   return p
 }
 // No. 47. The gable peaks and eaves below are ratios from the winter view, scaled to the surveyed frontage.
-function small(fine: boolean) {
+function small(fine: boolean, planter: ReturnType<typeof windowBoxes>) {
   const out = new Part(),
     m = out.m,
     A: V2 = [107.34, 207.08],
@@ -208,7 +171,8 @@ function small(fine: boolean) {
       fine,
     ),
     single = stoneWindow({ w: 0.56, h: 0.82, trim: oak, surround: 0.052, sill: 0, sashes: 1, bars: [2, 2], transom: 0, deep: 0.09 }, fine),
-    pots = planter(0.83, 2),
+    pots = [planter(0.83, 2), planter(0.83, 3), planter(0.83, 5)],
+    lower = planter(0.83, 12, true),
     lamp = lantern(),
     base: Opening[] = [opening(5.97, 0.045, 1.28, 2.08, door(false, fine), 0.15)],
     list: Opening[] = []
@@ -217,7 +181,7 @@ function small(fine: boolean) {
   for (const x of [1.68, 3.56, 11.27, 12.58, 13.89]) {
     base.push(opening(x, 0.96, 0.62, 0.95, low))
     if (fine) {
-      out.on(f, pots, x, 0.92, 0.065)
+      out.on(f, lower, x, 0.92, 0.065)
       f.block(m, x - 0.48, 1.96, x + 0.48, 2.22, 0, 0.055, plinth)
       for (let i = -2; i <= 2; i++) f.block(m, x + i * 0.118 - 0.008, 0.94, x + i * 0.118 + 0.008, 1.93, -0.05, -0.03, iron)
     }
@@ -289,7 +253,7 @@ function small(fine: boolean) {
     for (const dx of i === 2 ? [-1.065, -0.355, 0.355, 1.065] : [-1.05, 0, 1.05])
       post(x + dx, eave, Math.min(cap, z - (Math.abs(dx) * (z - eave) * 2) / (b - a)))
     tube(m, [j.at(x, z + 0.035, 0.2), j.at(x, z + 0.035, -8.52)], 0.074, 7, tile)
-    out.on(j, pots, x, 9.41, 0.07)
+    out.on(j, pots[i], x, 9.41, 0.07)
   }
   for (const end of [0, L])
     m.face(
@@ -324,7 +288,7 @@ function small(fine: boolean) {
         green,
       )
     }
-    for (const x of [2.65, 7.02, 8.29, 12.58]) for (const h of [4.03, 6.53]) out.on(j, pots, x, h, 0.072)
+    for (const x of [2.65, 7.02, 8.29, 12.58]) for (const h of [4.03, 6.53]) out.on(j, pots[Math.floor(x + h) % 3], x, h, 0.072)
     for (const x of [4.89, 6.98, L - 0.18]) out.on(f, lamp, x, 1.94, 0.04)
     f.block(m, 4.94, 2.71, 10.34, 3.14, -0.05, 0.48, oak)
     out.signs.push({ kind: 'letters', text: 'Haus am Platz', at: j.at(7.66, 3.56, 0.11), w: 2.55, h: 0.28, bearing: 180.91, fg: '#d4b37a' })
@@ -424,7 +388,7 @@ function tie() {
   }
   return p
 }
-function large(fine: boolean) {
+function large(fine: boolean, planter: ReturnType<typeof windowBoxes>) {
   const out = new Part(),
     m = out.m,
     A: V2 = [87.46, 190.86],
@@ -459,8 +423,8 @@ function large(fine: boolean) {
     second = win(1.29, 1.19),
     third = win(1.19, 0.9),
     top = win(0.54, 0.84),
-    pots = planter(1.19, 1),
-    long = planter(1.8, 2),
+    pots = [planter(1.19, 1), planter(1.19, 3), planter(1.19, 5)],
+    long = planter(1.8, 2, true),
     lamp = lantern(),
     leaf = shutter(),
     anchor = tie(),
@@ -557,7 +521,8 @@ function large(fine: boolean) {
     for (const x of axes) {
       for (const z of [4.52, 8.48]) {
         face.block(m, x - 0.061, z, x + 0.061, z + (z === 4.52 ? 2.38 : 1.19), -0.19, 0.063, stone)
-        out.on(face, pots, x, z - 0.02, 0.13)
+        // On the eight-axis street return the summer boxes line the lower row only.
+        if (face === f || z === 4.52) out.on(face, pots[Math.floor(x + z) % 3], x, z - 0.02, 0.13)
       }
       face.block(m, x - 0.69, 5.51, x + 0.69, 5.64, -0.18, 0.06, stone)
       for (const sign of [-1, 1]) out.on(face, leaf, x + sign * 1.14, 4.56, 0.092)
@@ -565,7 +530,7 @@ function large(fine: boolean) {
   }
   for (const x of E2) {
     f.block(m, x - 0.057, 11.62, x + 0.057, 12.52, -0.18, 0.062, stone)
-    out.on(f, pots, x, 11.58, 0.14)
+    out.on(f, pots[Math.floor(x) % 3], x, 11.58, 0.14)
   }
   for (const [a, b, z] of [
     [2.34, L - 2.34, 13.79],
@@ -682,11 +647,12 @@ export default landmark({
   bearing: 180,
   z: 54.58,
   build({ fine }) {
+    const planter = windowBoxes(fine)
     return new Part()
       .put(roofs(fine), [-114, -192, -54.58])
       .put(terrace(fine), [-114, -192, -54.58])
       .put(fountain(fine), [0, -0.4, 0.344])
-      .put(small(fine), [-114, -192, 0])
-      .put(large(fine), [-114, -192, 0.065])
+      .put(small(fine, planter), [-114, -192, 0])
+      .put(large(fine, planter), [-114, -192, 0.065])
   },
 })
