@@ -21,6 +21,7 @@ import {
 import { landmark, Part, type Context } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, lathe, prism, sweep, tube } from '../../../../../kit/shapes.ts'
+import { hall } from './hoersaal.ts'
 
 const BRICK: Paint = { mat: 'brick', tint: '#98634a' },
   ASHLAR: Paint = { mat: 'dressed', tint: '#c0a477' },
@@ -703,98 +704,9 @@ function stables({ fine }: Context): Part {
       out.put(p, [x, 2.7, 16.36])
     }
 
-  // ---- the low hall in the courtyard
-  const HALL: Paint = { mat: 'plaster', tint: '#b9aa90' },
-    ribbon = stoneWindow(
-      { w: 3, h: 1.5, surround: 0, sashes: 4, transom: 0, bars: [1, 1], fw: 0.06, frame: '#dad9d2', trim: HALL, room: 'hall' },
-      fine,
-    ),
-    h: V2[] = [
-      [-16.5, 31],
-      [8.55, 31],
-      [8.55, 48.45],
-      [-16.5, 48.45],
-    ]
-  for (let i = 0; i < 4; i++) {
-    const a = h[i],
-      b = h[(i + 1) % 4],
-      n = Math.round(len(a, b) / 4.2)
-    wall(
-      out,
-      a,
-      b,
-      0,
-      7.3,
-      HALL,
-      Array.from({ length: n }, (_, k) => at(((k + 0.5) * len(a, b)) / n, 4.6, ribbon, 3, 1.5)),
-      fine,
-    )
-  }
-  prism(
-    m,
-    [
-      [8.5, 33.5],
-      [13.5, 33.5],
-      [13.5, 45.8],
-      [8.5, 45.8],
-    ],
-    0,
-    6.4,
-    HALL,
-    { mat: 'metal', tint: '#8d9092' },
-  )
-  const e = 0.5,
-    METAL: Paint = { mat: 'metal', tint: '#8a8d90' }
-  m.face(
-    [
-      [-16.5 - e, 31 - e, 7.25],
-      [8.55 + e, 31 - e, 7.25],
-      [8.55 + e, 39.7, 9.05],
-      [-16.5 - e, 39.7, 9.05],
-    ],
-    METAL,
-  )
-  m.face(
-    [
-      [8.55 + e, 48.45 + e, 7.25],
-      [-16.5 - e, 48.45 + e, 7.25],
-      [-16.5 - e, 39.7, 9.05],
-      [8.55 + e, 39.7, 9.05],
-    ],
-    METAL,
-  )
-  m.face(
-    [
-      [8.55, 31, 7.2],
-      [8.55, 48.45, 7.2],
-      [8.55, 39.7, 9],
-    ],
-    HALL,
-  )
-  m.face(
-    [
-      [-16.5, 48.45, 7.2],
-      [-16.5, 31, 7.2],
-      [-16.5, 39.7, 9],
-    ],
-    HALL,
-  )
-  sweep(
-    m,
-    h,
-    [
-      [0.02, 7.1],
-      [e, 7.18],
-      [e, 7.3],
-      [0, 7.32],
-    ],
-    0,
-    METAL,
-    true,
-  )
+  hall(out, fine)
 
   prism(out.hit, PLAN, -0.5, 14)
-  prism(out.hit, h, -0.5, 8)
   return out
 }
 

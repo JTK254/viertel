@@ -2,13 +2,24 @@
   "title": "Schlossplatz, forecourt",
   "stage": "finished",
   "by": ["schwarzfischer1776"],
+  "agents": ["Claude Opus 5.6"],
+  "polished": [
+    { "date": "2026-12-25", "by": "JTK254", "agent": "Claude Opus 5.6", "pr": 106, "what": "Lecture hall behind the stables: brick, concrete piers, tall windows, doors with a ramp" }
+  ],
   "about": "The palace forecourt with its cobbled axis, clipped hedges and lawns, the stables, the two brick gate houses and the old stone posts across the avenue.",
   "view": [59, 211, 15, 13, 64],
   "compared": [
     { "view": [81.66, 139.52, 274.11, 2.07, 43.67, 1.72], "photo": "https://commons.wikimedia.org/wiki/File:Schloss_M%C3%BCnster1.jpg", "by": "Jorge Franganillo, CC BY 4.0", "differs": "The photo has a banner over the door and more bicycles at the wings. Its cobbles are a little flatter and greyer, its lawn is patchier, and the trees behind the palace are only just in leaf." },
     { "view": [127.87, 97.16, 126.08, 6.7, 35.9, 1.6], "photo": "https://commons.wikimedia.org/wiki/File:Schlossplatz_01_S%C3%BCdliches_Wachthaus_B_IMG_3068.jpg", "by": "RoxFuchs, CC BY-SA 4.0", "differs": "Our court lies in deeper shade against the sun. The snow guards on the roof, the pallet, the letter boxes and the stickers are missing, the slates are laid in straight courses instead of the old German pattern, and the trees are in full leaf." },
     { "view": [128.24, 63, 36.06, 6.8, 30.55, 1.6], "photo": "https://commons.wikimedia.org/wiki/File:Schlossplatz_01_S%C3%BCdliches_Wachthaus_A_IMG_3070.jpg", "by": "RoxFuchs, CC BY-SA 4.0", "differs": "The front and the paving lie in the shade of the limes and are far darker than in the photo. The lime stands in front of the roof with all its leaves, in the photo it is almost bare. The nearest metres of the wall stand higher, because the photo is shifted or cropped. The coping of the wall is cleaner. The slim stone stele and the yellow bicycle in the background are left out." },
-    { "view": [169.4, 156.7, 324.5, 10.3, 36.8, 1.25], "photo": "https://commons.wikimedia.org/wiki/File:Schlossplatz_06_N%C3%B6rdliches_Wachthaus_A_IMG_3061.jpg", "by": "RoxFuchs, CC BY-SA 4.0", "differs": "The lilac is not in bloom and its leaves are coarser. The young lime in front of the house is in full leaf and hides half the roof with the dormers of the long side, in the photo it is bare. The plinth is smoother. The brick is a little redder in the sun." }
+    { "view": [169.4, 156.7, 324.5, 10.3, 36.8, 1.25], "photo": "https://commons.wikimedia.org/wiki/File:Schlossplatz_06_N%C3%B6rdliches_Wachthaus_A_IMG_3061.jpg", "by": "RoxFuchs, CC BY-SA 4.0", "differs": "The lilac is not in bloom and its leaves are coarser. The young lime in front of the house is in full leaf and hides half the roof with the dormers of the long side, in the photo it is bare. The plinth is smoother. The brick is a little redder in the sun." },
+    { "view": [57.97, 252.65, 93.6, 11.06, 44.88, 1.4], "photo": "https://commons.wikimedia.org/wiki/File:Schlossplatz_05-7_Marstall_Hofseite_B_IMG_3049.jpg", "by": "RoxFuchs, CC BY-SA 4.0", "differs": "Before the hall lies a lawn instead of light paving, and the trees are wider and have no stakes. The rack along the stables is far fuller. The door in the far corner is a window here. The east wing lacks its brick turret and has more dormers. The photo is overexposed." }
+  ],
+  "problems": [
+    [128, 97, "outline", "South gate house: slates lie in straight courses, not in the old German pattern."],
+    [111, 250, "near", "Court of the stables: the arched double door with its steps in the far corner is only a window."],
+    [104, 250, "outline", "East wing of the stables, court side: the brick turret in the roof is missing and there are too many dormers."],
+    [74, 250, "near", "Lecture hall behind this edge: entrance in the west and the whole north side are guesses, no free photo shows them."]
   ],
   "landmarks": [
     { "src": "marstall", "replaces": ["DENW49AL00009Mze"] },
@@ -88,6 +99,8 @@
     ["lamp-crown", 164.4, 126.1, 13],
     ["bikes", 142.2, 94.55, 94, 12],
     ["bikes", 146.6, 176, 94, 8],
+    ["bikes", 73.15, 246.35, 93.8, 44],
+    ["bikes", 103.76, 244.07, 93.8, 24],
     ["bin", 143.1, 86.1, 5],
     ["bench", 141.65, 86.17, 5],
     ["bench", 146.6, 89.67, 275],
@@ -95,6 +108,10 @@
     ["lamp-park", 241.2, 122.3, 0]
   ],
   "removeProps": [
+    [67.98, 247.86, 0.4],
+    [90.16, 247.83, 0.4],
+    [103.97, 244.03, 0.4],
+    [77.65, 247.07, 0.4],
     [78.92, 147.4, 0.4],
     [77.88, 132.07, 0.4],
     [41.48, 134.55, 0.4],
