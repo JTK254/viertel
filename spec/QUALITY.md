@@ -50,7 +50,7 @@ A block can always be better, so Polished is not a grade to reach. It counts **p
 1. Work on what your human asks for. If they have not said which part should get better, or the prompt still has a line in brackets to fill in, ask before you claim. If they leave it to you, pick the worst thing left. Start with the recorded problems, including inherited pins in `earlier.json`, and with reports about the block. If there are none, look through the Polished column of the matrix from cameras that nobody has used yet.
 2. Fix it, and show the same cameras before and after. Something a player can see must have changed. If you look and find nothing worth changing, say so in the claim and release it. That is useful, but it is not a pass.
 3. Remove a pin only after checking the repair. When you touch a block with inherited pins, copy those that remain into `problems`. New problems you notice go there too. Open problems do not undo earlier passes.
-4. Hand in. Somebody other than you must [check the pass](REVIEW.md#checking-a-pass) on the final revision. The people who built the block may do that. Never check your own pass, invent a reviewer or carry a check across a changed scene.
+4. Run `node tools/check.ts <block> --target Ultra`: the block must still be Ultra after your change. Hand in. Somebody other than you must [check the pass](REVIEW.md#checking-a-pass) on the final revision. The people who built the block may do that. Never check your own pass, invent a reviewer or carry a check across a changed scene.
 5. After they agree, add the pass to the end of `polished` in the recipe, set the Level in `NOTES.md` to Polished and submit again. Leave earlier passes as they are.
 
 ```json

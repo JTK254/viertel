@@ -7,8 +7,7 @@ import { ALL, FINISHED, levelName, LEVELS, nextName, STEPS, type Level } from '.
 type Task = Board['tasks'][number]
 
 export function assignment(initial: Board, previewLevel: (level: Level) => void) {
-  const modeButtons = document.querySelectorAll<HTMLButtonElement>('#work-mode button'),
-    place = $<HTMLSelectElement>('#work-place'),
+  const place = $<HTMLSelectElement>('#work-place'),
     choices = $('#work-level'),
     copy = $<HTMLButtonElement>('#copy-brief'),
     line = $('#line'),
@@ -17,7 +16,6 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
     status = $('#work-status')
   let board = initial,
     claims: Map<string, Taken> | null = null,
-    mode: 'block' | 'survey' = 'block',
     target: Level | undefined,
     task: Task | undefined
   const levelOf = (t: Task) => (t.kind === 'survey' ? 0 : t.block ? board.blocks[t.block]?.level : undefined)
@@ -56,7 +54,7 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
     line.textContent = ''
     $('#work-own').hidden = target !== 5 || copy.disabled
     if (!task || !target || typeof current !== 'number') {
-      status.textContent = 'No available task here. Choose another place or switch the kind of work.'
+      status.textContent = 'No available task here. Choose another place.'
       return
     }
     const after = LEVELS[target],
@@ -78,7 +76,7 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
     example.onclick = () => previewLevel(selected)
     $('#work-goal').textContent = after.next
     status.textContent =
-      (mode === 'survey' ? 'One survey opens 16 blocks at Low.' : 'Current detail is ' + now + '.') +
+      (task.kind === 'survey' ? 'One survey opens 16 blocks at Low.' : 'Current detail is ' + now + '.') +
       (claims ? '' : ' Your agent checks availability.')
     write()
   }
@@ -94,8 +92,10 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
   wish.oninput = write
   function populate(requested?: string) {
     const previous = task?.key
-    const list = board.tasks.filter(t => t.kind === mode)
-    modeButtons.forEach(b => b.setAttribute('aria-pressed', String(mode === b.dataset.mode)))
+    // New ground stands in the same list, below the blocks.
+    const blocks = board.tasks.filter(t => t.kind === 'block'),
+      ground = board.tasks.filter(t => t.kind === 'survey'),
+      list = [...blocks, ...ground]
     const options = list.map(t => {
       const held = claims?.has(placeOf(t.key)),
         title = (t.block && board.blocks[t.block]?.title) || t.title.replace(/^(Build |Survey |Finish )/, ''),
@@ -103,7 +103,15 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
       option.disabled = !!held
       return option
     })
-    place.replaceChildren(...options)
+    const group = (label: string, some: HTMLOptionElement[]) => {
+      const g = el('optgroup', { label })
+      g.append(...some)
+      return some.length ? [g] : []
+    }
+    place.replaceChildren(
+      ...group('Improve a block', options.slice(0, blocks.length)),
+      ...group('Open new ground (1 km²)', options.slice(blocks.length)),
+    )
     const key = requested ?? options.find((o, i) => !o.disabled && levelOf(list[i]) === 2)?.value ?? options.find(o => !o.disabled)?.value
     place.value = key ?? ''
     task = list.find(t => t.key === key && !claims?.has(placeOf(t.key)))
@@ -120,19 +128,10 @@ export function assignment(initial: Board, previewLevel: (level: Level) => void)
     wish.value = ''
     render()
   }
-  modeButtons.forEach(
-    b =>
-      (b.onclick = () => {
-        if (b.dataset.mode === mode) return
-        mode = b.dataset.mode === 'survey' ? 'survey' : 'block'
-        populate()
-      }),
-  )
   $('#work-options').hidden = false
   populate()
   return {
     select(key: string) {
-      mode = key.startsWith('survey:') ? 'survey' : 'block'
       target = undefined
       populate(key)
       location.hash = 'build'

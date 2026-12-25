@@ -232,15 +232,11 @@ p {
 .paste {
   background: var(--field);
 }
-#work-mode,
 #work-level {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border: 1.5px solid var(--ink);
   background: #fff;
-}
-#work-level {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 #work-options button {
   display: grid;
@@ -274,6 +270,9 @@ p {
   display: block;
   margin: 18px 0 4px;
   font-weight: 800;
+}
+#work-options label:first-child {
+  margin-top: 0;
 }
 #work-place {
   width: 100%;

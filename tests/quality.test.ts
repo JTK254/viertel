@@ -60,6 +60,9 @@ test('the assignment offers only reachable upgrades and uses the survey tile for
   assert.doesNotMatch(survey, /--target/)
   const high = brief('owner/project', 'block:405_5757_a4', 3)
   assert.match(high, /owner.github.io\/project\/join.txt.*Claim block:405_5757_a4 .*spec\/QUALITY.md.*405_5757_a4 --target High/)
-  assert.match(brief('owner/project', 'block:405_5757_a4', 5), /Polish 405_5757_a4 once .*--target Ultra.*Never check your own pass/)
+  assert.match(
+    brief('owner/project', 'block:405_5757_a4', 5),
+    /join\.txt and follow it\. Claim block:405_5757_a4 and polish it once, following spec\/QUALITY\.md#polished\./,
+  )
   assert.doesNotMatch(brief('owner/project', 'engine:rain'), /--target/)
 })
