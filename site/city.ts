@@ -31,6 +31,7 @@ export type Stop = { name: string; blocks: number; label: string; e: number; n: 
 type On = {
   district: (id: string) => string
   stop: (i: number) => void
+  introEnd: (arrived: boolean) => void
   block: (id: string) => void
   kreis: (k: Area) => void
   survey: (tile: string) => void
@@ -81,6 +82,8 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
   ]
   /** Centre and span of the shorter viewport edge in metres. */
   let cam = { e: stops[3].e, n: stops[3].n, w: WIDEST },
+    intro = !calm.matches && !location.hash.startsWith('#tasks'),
+    landing: typeof cam | undefined,
     stop = -1,
     W = 600,
     H = 600,
@@ -514,7 +517,7 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
     const free = (x: number, y: number, w: number, h: number) => !overlaps(used, x + w / 2, y + h / 2, w / 2, h)
     if (!map.classList.contains('no-grid-labels')) blockLabels(g, b.surveyed, D / cam.w, X, Y, free, portraits.size > 0)
     if (cam.w >= 2500 || level !== null) return
-    g.globalAlpha = 1 - fade(1900, 2500)
+    g.globalAlpha = 1 - fade(2200, 2500)
     for (const [text, e, m] of [
       ['Schloss', 404687, 5757890],
       ['St.-Paulus-Dom', 405583, 5757826],
@@ -669,32 +672,43 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
     stop = i
     on.stop(i)
   }
-  function fly(i: number, ms?: number) {
+  function fly(i: number, ms?: number, opening = false) {
+    if (!opening) halt()
     const a = { ...cam },
-      z = stops[i],
-      r = Math.log(z.w / a.w),
       me = (flight = ++runs),
       t0 = performance.now(),
-      time = calm.matches ? 1 : (ms ?? 500 + Math.abs(r) * 330)
+      time = calm.matches ? 1 : (ms ?? 500 + Math.abs(Math.log(stops[i].w / a.w)) * 330)
     over = null
     const step = (t: number) => {
       if (flight !== me) return
-      const u = clamp((t - t0) / time, 0, 1),
+      // Claims and the drawer dimensions can still change while flying in.
+      const z = landing ?? stops[i],
+        u = clamp((t - t0) / time, 0, 1),
         v = u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2,
-        w = a.w * Math.exp(r * v),
+        w = a.w * (z.w / a.w) ** v,
         // the centre moves with the width, so that the place one flies to stays still on the screen
         f = Math.abs(z.w - a.w) < 1 ? 1 - v : (z.w - w) / (z.w - a.w)
       cam = u === 1 ? { e: z.e, n: z.n, w: z.w } : { e: z.e + (a.e - z.e) * f, n: z.n + (a.n - z.n) * f, w }
       sync()
       draw()
       if (u < 1) requestAnimationFrame(step)
-      else flight = 0
+      else {
+        flight = 0
+        if (opening) endIntro(true)
+      }
     }
     requestAnimationFrame(step)
+  }
+  function endIntro(arrived: boolean) {
+    if (!intro) return
+    intro = false
+    landing = undefined
+    on.introEnd(arrived)
   }
   /** Whoever touches the map takes over from a running flight. */
   const halt = () => {
     clearTimeout(timer)
+    endIntro(false)
     if (flight) runs++
     flight = 0
   }
@@ -839,19 +853,20 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
   function begin() {
     clearTimeout(timer)
     timer = window.setTimeout(() => {
-      if (cam.w === WIDEST && !flight) fly(0, 4900)
+      if (intro && !flight) fly(0, 4900, true)
     }, 620)
   }
   function replay() {
     halt()
+    intro = true
     const { e, n, w } = stops[3]
     cam = { e, n, w }
     sync()
     draw()
     begin()
   }
-  // Skip the introductory flight when the visitor prefers reduced motion.
-  if (calm.matches) cam = { e: stops[0].e, n: stops[0].n, w: stops[0].w }
+  // Reduced motion and direct task links start in Münster.
+  if (!intro) cam = { e: stops[0].e, n: stops[0].n, w: stops[0].w }
   sync(true)
   void document.fonts?.ready.then(draw)
   void drawModel($<HTMLCanvasElement>('canvas', world), b, base)
@@ -860,7 +875,7 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
       for (const id of active.keys()) paintWork(id)
     })
     .catch(e => console.error(e))
-  if (!calm.matches) {
+  if (intro) {
     // Begins with all of Germany and flies down to the first streets, once the map can be seen: so the aim needs no words.
     const io = new IntersectionObserver(
       l => {
@@ -880,13 +895,19 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
   }
   return {
     stops,
+    get entering() {
+      return intro
+    },
+    halt,
+    clearLanding() {
+      landing = undefined
+    },
     visible(id: string, left: number, top: number, right: number, bottom: number) {
       const [e, m] = blockOrigin(id)
       return X(e) >= left && Y(m + BLOCK) >= top && X(e + BLOCK) <= right && Y(m) <= bottom
     },
     // Frame the visible builds within the portion of the map left free by the list.
     frame(ids: string[], left: number, top: number, right: number, bottom: number) {
-      halt()
       const origins = ids.map(id => blockOrigin(id))
       const east = origins.map(p => p[0]),
         north = origins.map(p => p[1])
@@ -894,8 +915,15 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
         x1 = Math.max(...east) + BLOCK
       const y0 = Math.min(...north),
         y1 = Math.max(...north) + BLOCK
-      const scale = Math.max((x1 - x0) / Math.max(1, right - left), (y1 - y0) / Math.max(1, bottom - top), ids.length === 1 ? 1.15 : 1.8)
-      cam = { e: (x0 + x1 + (W - left - right) * scale) / 2, n: (y0 + y1 + (top + bottom - H) * scale) / 2, w: D * scale }
+      // Leave some streets around the builds, even if they all share one neighbourhood.
+      const scale = Math.max((x1 - x0) / Math.max(1, right - left), (y1 - y0) / Math.max(1, bottom - top), 2250 / D)
+      const view = { e: (x0 + x1 + (W - left - right) * scale) / 2, n: (y0 + y1 + (top + bottom - H) * scale) / 2, w: D * scale }
+      if (intro) {
+        landing = view
+        return
+      }
+      halt()
+      cam = view
       sync()
       draw()
     },

@@ -314,6 +314,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
   let ready = false
   const map = livingMap(b, de, base, {
     district: districtOf,
+    introEnd: arrived => recent.introEnd(arrived),
     stop(i) {
       $('#board').classList.toggle('far', i > 0)
       if (ready && !general && !card.hidden) close()
@@ -340,6 +341,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
   $('#replay').onclick = () => {
     close()
     map.replay()
+    recent.open()
   }
   return {
     progress: map.progress,

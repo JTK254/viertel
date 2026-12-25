@@ -24,6 +24,15 @@
   overflow: hidden;
   background: #fffefafa;
 }
+#builds[inert] {
+  visibility: hidden;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #builds {
+    transition: opacity 250ms ease;
+  }
+}
 #builds header {
   display: flex;
   align-items: center;
@@ -186,7 +195,7 @@
 #builds .more:hover {
   background: #faf0e9;
 }
-.board:has(#builds:not([hidden])) .steps-zoom,
+.board:has(.browsing) .steps-zoom,
 .browsing .cell em {
   display: none;
 }

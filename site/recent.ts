@@ -116,21 +116,33 @@ export function recentBuilds(b: Board, map: ReturnType<typeof livingMap>, closeP
   }
   function hide() {
     if (panel.hidden) return
+    panel.inert = false
+    map.clearLanding()
     panel.hidden = true
     area.classList.remove('browsing')
     toggle.setAttribute('aria-expanded', 'false')
     choose()
     map.redraw()
   }
+  function show() {
+    panel.inert = false
+    area.classList.add('browsing')
+    toggle.setAttribute('aria-expanded', 'true')
+  }
   function open() {
     if (toggle.hidden) return
     closePlace()
-    area.classList.add('browsing')
+    // Measure the list before landing so it can appear without moving the streets.
     panel.hidden = false
-    toggle.setAttribute('aria-expanded', 'true')
+    if (map.entering) panel.inert = true
+    else show()
     frame()
   }
-  toggle.onclick = () => (panel.hidden ? open() : hide())
+  toggle.onclick = () => {
+    map.halt()
+    if (panel.hidden) open()
+    else hide()
+  }
   $('header > button', panel).onclick = () => {
     hide()
     toggle.focus()
@@ -152,6 +164,10 @@ export function recentBuilds(b: Board, map: ReturnType<typeof livingMap>, closeP
   if (!location.hash.startsWith('#tasks')) open()
   return {
     hide,
+    open,
+    introEnd(arrived: boolean) {
+      if (panel.inert) arrived ? show() : hide()
+    },
     frame,
     update(fresh: Board) {
       if (!fresh.recent?.length || JSON.stringify(fresh.recent) === JSON.stringify(b.recent)) return
