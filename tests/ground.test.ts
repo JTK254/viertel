@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { stonePixels } from '../engine/setts.ts'
 import { assemble } from '../kit/block.ts'
-import { SURFACE_CODE } from '../kit/ground.ts'
+import { buildGround, SURFACE_CODE, terrainOf } from '../kit/ground.ts'
 import { LAYER, MATERIALS, SETTS } from '../kit/materials.ts'
+import { Mesh } from '../kit/mesh.ts'
 import type { Recipe, Survey } from '../kit/types.ts'
 import { validate } from '../kit/validate.ts'
 import { cities, surveyOf } from '../tools/world.ts'
@@ -246,4 +247,159 @@ test('a hedge is closed at both ends, whichever way it runs', () => {
     }
     assert.ok(out.east > 1.2 && out.west < -1.2, `the ends look the wrong way: east ${out.east.toFixed(2)}, west ${out.west.toFixed(2)}`)
   }
+})
+
+/** The same block on land that is `high(x, y)` metres above 60. */
+const hilly = (s: Survey, high: (x: number, y: number) => number): Survey => {
+    const z = Int16Array.from({ length: 126 * 126 }, (_, i) => Math.round(high((i % 126) * 2, Math.floor(i / 126) * 2) * 100))
+    return { ...s, terrain: { ...s.terrain, z: Buffer.from(z.buffer).toString('base64') } }
+  },
+  /** The drawn ground: how many triangles, and how high it is at a place. */
+  drawn = (s: Survey, fine = true) => {
+    const m = new Mesh()
+    const { water } = buildGround(s, undefined, terrainOf(s), m, new Mesh(), fine)
+    return {
+      tris: m.tris,
+      water: water.tris,
+      at: (x: number, y: number) => {
+        for (let i = 0; i < m.hards; i += 3) {
+          const [a, b, c] = [0, 1, 2].map(k => m.pos.subarray(m.hard[i + k] * 3, m.hard[i + k] * 3 + 3)),
+            all = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]),
+            u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / all,
+            v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / all
+          if (all && u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) return a[2] + (b[2] - a[2]) * u + (c[2] - a[2]) * v
+        }
+        throw new Error(`no ground at ${x}, ${y}`)
+      },
+    }
+  }
+
+test('a long straight path goes over a rise and through a hollow with the land', () => {
+  const land = (x: number) => 2 * Math.exp(-(((x - 80) / 12) ** 2)) - 1.5 * Math.exp(-(((x - 170) / 10) ** 2)),
+    path = block(strip([20, 100], [230, 100], 3)),
+    s = hilly(path, land)
+  for (const [fine, give] of [
+    [true, 0.15],
+    [false, 0.45],
+  ] as const) {
+    // prettier-ignore
+    const g = drawn(s, fine)
+    for (let x = 22; x < 230; x += 2)
+      for (const y of [98, 100.2, 102]) {
+        const off = g.at(x, y) - 0.06 - 60 - land(x)
+        assert.ok(Math.abs(off) < give, `${off.toFixed(2)} m off the land at ${x}, ${y}${fine ? '' : ' from afar'}`)
+      }
+  }
+  assert.ok(drawn(path).tris < drawn(s).tris, 'level land needs fewer triangles')
+})
+/** The same block with a pond in it, 60 m above the sea. */
+const pond = (s: Survey): Survey => ({
+  ...s,
+  paint: [...s.paint, { s: 'water', r: 'water', lvl: 6000, p: [[5000, 10100, 20000, 10100, 20000, 14900, 5000, 14900]] }],
+})
+test('a high bank rises right behind the water, whatever the land does along it', () => {
+  for (const land of [() => 3, (x: number) => 3 + 0.5 * Math.sin(x / 4)]) {
+    const g = drawn(hilly(pond(block()), land))
+    for (let x = 60; x < 190; x += 2)
+      for (const y of [98, 100]) {
+        const off = g.at(x, y) - 0.06 - 60 - land(x)
+        assert.ok(Math.abs(off) < 0.3, `${off.toFixed(2)} m off the land, ${101 - y} m from the water at ${x}`)
+      }
+    assert.ok(g.at(120, 101) < 60.03, 'at the edge it meets the water')
+  }
+})
+test('the shore gets no points of its own, because each would pull the bank down', () => {
+  const shore = (land: (x: number) => number) => drawn(hilly(pond(block()), land)).water
+  assert.equal(
+    shore(x => 3 + 0.5 * Math.sin(x / 4)),
+    shore(() => 3),
+  )
+})
+test('a path that ends at the water leaves the shore on level ground, not in a trench', () => {
+  const s = hilly(pond(block([[118, 40], [122, 40], [122, 101], [118, 101]])), () => 3), // prettier-ignore
+    g = drawn(s)
+  for (let y = 60; y < 100; y += 2)
+    for (const x of [118.2, 120, 121.8]) assert.ok(Math.abs(g.at(x, y) - 63.06) < 0.1, `${(g.at(x, y) - 63.06).toFixed(2)} m at ${x}, ${y}`)
+})
+/** A house of 11 × 10 m on this land. `at`: does its eastern wall, seen from outside, show something solid at this place and height? */
+function houseOn(land: (x: number) => number, cls = 31001, doors: { at: number }[] = []) {
+  const sides: [number, number][] = [[100, 100], [100, 110], [111, 110], [111, 100]], // prettier-ignore
+    cm = (x: number, y: number, z: number) => [x * 100, y * 100, 6000 + z * 100],
+    s = hilly(block(), land)
+  s.buildings.push({
+    id: 'a',
+    cls,
+    rt: 1000,
+    z: 6000,
+    h: 600,
+    foot: [sides.flatMap(([x, y]) => [x * 100, y * 100])],
+    walls: sides.map(([x, y], i) => {
+      const [X, Y] = sides[(i + 1) % 4]
+      return [cm(x, y, 6), cm(X, Y, 6), cm(X, Y, 0), cm(x, y, 0)].flat()
+    }),
+    roofs: [[[...sides].reverse().flatMap(([x, y]) => cm(x, y, 6))]],
+  })
+  const { solid, collider } = assemble(s, { v: 1, buildings: { a: { sides: { E: { doors } } } } } as unknown as Recipe, true),
+    // the wall stands between two points of the terrain grid, so nothing else lies in its plane; the plinth stands out a little
+    faces = ({ pos, idx }: { pos: ArrayLike<number>; idx: ArrayLike<number> }) => {
+      const l: number[][][] = []
+      for (let i = 0; i < idx.length; i += 3) {
+        const t = [0, 1, 2].map(k => [0, 1, 2].map(j => pos[idx[i + k] * 3 + j]))
+        if (t.every(q => q[0] > 110.99 && q[0] < 111.05)) l.push(t.map(q => [-q[2], q[1] - 60]))
+      }
+      return l
+    },
+    on = (l: number[][][], y: number, z: number, seen: boolean) =>
+      l.some(t => {
+        const d = t.map((a, k) => {
+          const c = t[(k + 1) % 3]
+          return (c[0] - a[0]) * (z - a[1]) - (c[1] - a[1]) * (y - a[0])
+        })
+        return d.every(v => v > 0) || (!seen && d.every(v => v < 0))
+      }),
+    [drawn, solidly] = [faces(solid), faces(collider!)]
+  return { drawn: (y: number, z: number) => on(drawn, y, z, true), solid: (y: number, z: number) => on(solidly, y, z, false) }
+}
+const slope = (x: number) => (x < 100 ? 0 : Math.max(-1.5, (100 - x) / 8))
+
+test('a house on a slope stands on the ground all along its wall, to look at and to bump into', () => {
+  const h = houseOn(slope)
+  for (let y = 100.33; y < 110; y += 0.71)
+    for (const z of [2.9, 0.2, -0.2, -1.4]) {
+      assert.ok(h.drawn(y, z), `a gap at ${y.toFixed(1)} m along, ${z} m from the foot of the house`)
+      assert.ok(h.solid(y, z), `one walks in at ${y.toFixed(1)} m, ${z} m from the foot of the house`)
+    }
+  assert.ok(!houseOn(() => 0).drawn(105.1, -0.2), 'on level ground there is nothing to add')
+  assert.ok(!houseOn(slope, 53001).drawn(105.1, -0.3), 'a bridge is open below')
+  assert.ok(!houseOn(x => (x < 100 ? 0 : -8)).drawn(105.1, -0.3), 'so is what stands on posts')
+})
+test('a door that starts below the foot of the house is not walled up', () => {
+  const h = houseOn(slope, 31001, [{ at: 5 }])
+  for (const z of [-1.2, -0.7, -0.2, 0.2]) {
+    assert.ok(!h.drawn(105.1, z), `a wall across the door, ${z} m from the foot of the house`)
+    for (const y of [102.6, 107.6]) assert.ok(h.drawn(y, z), `no wall beside the door at ${y}, ${z}`)
+  }
+  assert.ok(h.drawn(105.1, 2.9), 'and wall again above it')
+})
+test('a high bank that runs on into the next block meets itself there', () => {
+  // the moat below the promenade, where a point too many on one side once opened a gap of two metres
+  const city = cities().find(c => c.path.endsWith('muenster'))!.path,
+    edge = (id: string, at: number) => {
+      const s = surveyOf(city, id),
+        m = new Mesh(),
+        l: [number, number, number, number][] = []
+      buildGround(s, undefined, terrainOf(s), m, new Mesh(), true)
+      for (let i = 0; i < m.hards; i++) {
+        const [a, c] = [m.hard[i], m.hard[i % 3 === 2 ? i - 2 : i + 1]].map(v => [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]])
+        if (Math.abs(a[1] - at) < 0.004 && Math.abs(c[1] - at) < 0.004 && Math.abs(a[0] - c[0]) > 0.005)
+          l.push(a[0] < c[0] ? [a[0], a[2], c[0], c[2]] : [c[0], c[2], a[0], a[2]])
+      }
+      return (x: number) => {
+        const q = l.find(q => q[0] <= x && q[2] >= x)!
+        return q[1] + ((q[3] - q[1]) * (x - q[0])) / (q[2] - q[0])
+      }
+    },
+    [south, north] = [edge('404_5757_d2', 250), edge('404_5757_d3', 0)]
+  for (let x = 180.1; x < 220; x += 0.31)
+    assert.ok(Math.abs(south(x) - north(x)) < 0.3, `${(south(x) - north(x)).toFixed(2)} m apart at ${x.toFixed(1)}`)
 })

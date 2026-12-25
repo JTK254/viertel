@@ -235,6 +235,25 @@ function node(px: number[], py: number[], seg: [number, number][], idOf: (x: num
   return seg
 }
 
+/** Where a line has to bend so that it follows heights `z`, taken at even distances, to within `tol`: the numbers of those places, in order. */
+function bendsOf(z: number[], tol: number): number[] {
+  const at: number[] = [],
+    todo: [number, number][] = [[0, z.length - 1]]
+  for (let e = todo.pop(); e; e = todo.pop()) {
+    const [i, j] = e
+    let worst = tol,
+      m = 0
+    for (let k = i + 1; k < j; k++) {
+      const d = Math.abs(z[k] - z[i] - ((z[j] - z[i]) * (k - i)) / (j - i))
+      if (d > worst) ((worst = d), (m = k))
+    }
+    if (m) (at.push(m), todo.push([i, m], [m, j]))
+  }
+  return at.sort((a, b) => a - b)
+}
+/** Land meets water between 25 cm below its level and 2 cm above, however high the bank is a step further on. In metres. */
+const shore = (land: number, level: number) => Math.max(Math.min(land, level + 0.02), level - 0.25)
+
 export type Ground = {
   surface: Uint8Array
   lawns: number[]
@@ -395,7 +414,81 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
     }
     return i
   }
+  /** The water on either side of an edge, left first. */
+  const ponds = areas.some(a => a.r === 'water'),
+    waterBeside = ([a, b]: [number, number]): (Area | undefined)[] => {
+      const [dx, dy] = [px[b] - px[a], py[b] - py[a]],
+        off = 3 / (Math.hypot(dx, dy) || 1)
+      return [off, -off].map(k => {
+        const q = ponds ? areas[areaAt((px[a] + px[b]) / 2 - dy * k, (py[a] + py[b]) / 2 + dx * k)] : undefined
+        return q?.r === 'water' ? q : undefined
+      })
+    },
+    /** The ground is drawn in flat triangles, so a long edge would cut through every rise and hang above every hollow on its way: it gets points
+     *  where the land bends. Not along water, which is level: there each one would only pull more of the bank down to it. */
+    drape = (seg: [number, number][]) => {
+      const out: [number, number][] = [],
+        dry: [number, number][] = [],
+        level = new Map<number, number>()
+      for (const q of seg) {
+        const water = waterBeside(q).find(w => w)
+        if (water) for (const p of q) level.set(p, water.lvl! / 100)
+        ;(water ? out : dry).push(q)
+      }
+      for (const [a, b] of dry) {
+        const [dx, dy] = [px[b] - px[a], py[b] - py[a]],
+          n = Math.max(1, Math.floor(Math.hypot(dx, dy) / 100)),
+          z = Array.from({ length: n + 1 }, (_, i) => t.at((px[a] + (dx * i) / n) / 100, (py[a] + (dy * i) / n) / 100))
+        if (level.has(a)) z[0] = shore(z[0], level.get(a)!)
+        if (level.has(b)) z[n] = shore(z[n], level.get(b)!)
+        let last = a
+        for (const k of bendsOf(z, fine ? 0.05 : 0.3)) {
+          const p = idOf(Math.round(px[a] + (dx * k) / n), Math.round(py[a] + (dy * k) / n))
+          out.push([last, p])
+          last = p
+        }
+        out.push([last, b])
+      }
+      return out
+    }
   let seg: [number, number][] = []
+  /** A high bank rises right behind the water. Without points there, all the land up to the next one would slope down to it, and a house on the
+   *  bank would stand in the air. */
+  const banks = () => {
+    const BACK = 40,
+      EDGE = 300, // nothing new near the neighbour, whose bank has to meet this one
+      free = (x: number, y: number) =>
+        seg.every(([a, b]) => {
+          if (
+            Math.min(px[a], px[b]) > x + 30 ||
+            Math.max(px[a], px[b]) < x - 30 ||
+            Math.min(py[a], py[b]) > y + 30 ||
+            Math.max(py[a], py[b]) < y - 30
+          )
+            return true
+          const [dx, dy] = [px[b] - px[a], py[b] - py[a]],
+            k = Math.max(0, Math.min(1, ((x - px[a]) * dx + (y - py[a]) * dy) / (dx * dx + dy * dy)))
+          return Math.hypot(px[a] + dx * k - x, py[a] + dy * k - y) > 30
+        }),
+      high: [number, number][] = []
+    for (const q of seg) {
+      const [left, right] = waterBeside(q)
+      if (!left === !right) continue
+      const [a, b] = q,
+        [dx, dy] = [px[b] - px[a], py[b] - py[a]],
+        l = Math.hypot(dx, dy),
+        back = ((left ? -1 : 1) * BACK) / l,
+        n = Math.max(1, Math.round(l / 200))
+      for (let i = 0; i <= n; i++) {
+        const x = Math.round(px[a] + (dx * i) / n - dy * back),
+          y = Math.round(py[a] + (dy * i) / n + dx * back)
+        if (Math.min(x, y) < EDGE || Math.max(x, y) > SIZE - EDGE || t.at(x / 100, y / 100) < (left ?? right)!.lvl! / 100 + 0.5) continue
+        if (areas[areaAt(x, y)].r === 'water' || high.some(p => Math.hypot(p[0] - x, p[1] - y) < 60) || !free(x, y)) continue
+        high.push([x, y])
+      }
+    }
+    for (const [x, y] of high) idOf(x, y)
+  }
   for (let a = 1; a < areas.length; a++)
     for (const q of areas[a].rings)
       for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) {
@@ -413,6 +506,7 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
     ])
       seg.push([idOf(x0, y0), idOf(x1, y1)])
   seg = node(px, py, seg, idOf)
+  seg = node(px, py, drape(seg), idOf) // once more, because the new points lie on whole centimetres, and so a hair beside their edge
   // terrain points only where the land bends, and never right beside an edge
   const near = new Uint8Array(251 * 251),
     step = fine ? 2 : 6
@@ -431,6 +525,7 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
         bend = Math.abs(t.at(x, y) - (t.at(x - 6, y) + t.at(x + 6, y) + t.at(x, y - 6) + t.at(x, y + 6)) / 4)
       if (wet ? x % 4 === 0 && y % 4 === 0 : (x % 12 === 0 && y % 12 === 0) || bend > (fine ? 0.035 : 0.16)) idOf(x * 100, y * 100)
     }
+  if (fine && ponds) banks()
   const xy = new Float64Array(px.length * 2)
   for (let i = 0; i < px.length; i++) {
     xy[i * 2] = px[i]
@@ -481,11 +576,10 @@ export function buildGround(s: Survey, r: Recipe | undefined, t: Terrain, m: Mes
     const x = px[p],
       y = py[p],
       g = t.at(x / 100, y / 100)
-    if (areas[a].r === 'water')
-      return wetEdge.has(p) ? Math.max(Math.min(g, areas[a].lvl! / 100 + 0.02), areas[a].lvl! / 100 - 0.25) : areas[a].lvl! / 100 - 1.1
+    if (areas[a].r === 'water') return wetEdge.has(p) ? shore(g, areas[a].lvl! / 100) : areas[a].lvl! / 100 - 1.1
     if (wetEdge.has(p)) {
       const w = areas.find(q => q.r === 'water' && x >= q.box[0] - 2 && x <= q.box[2] + 2 && y >= q.box[1] - 2 && y <= q.box[3] + 2)
-      if (w) return Math.max(Math.min(g, w.lvl! / 100 + 0.02), w.lvl! / 100 - 0.25)
+      if (w) return shore(g, w.lvl! / 100)
     }
     return g + lift(isRoad(a), x, y)
   }

@@ -94,6 +94,8 @@ export type Wall = {
   /** This is such a wall at the back of a passage; its shop windows end below this height. */ lid?: number
   /** An opening at the foot where a passage goes through: from, to, height. */ notch?: [number, number, number]
 }
+/** A piece of wall below the survey's: from, to, down to. */
+type Foot = [number, number, number]
 type Hole = {
   ring: V2[]
   u0: number
@@ -130,6 +132,40 @@ const sliver = (r: number[]): V3[] | undefined => {
     [x, y, z] = [0, 1, 2].map(k => Math.max(...l.map(q => q[k])) - Math.min(...l.map(q => q[k]))),
     wide = Math.hypot(x, y)
   return wide > 0.005 && wide < 0.016 && z > 0.5 ? l : undefined
+}
+/** The outline of a wall with its feet: wherever it runs along the bottom, it goes down and up again. */
+const reaching = (p: V2[], feet: Foot[]): V2[] => {
+  if (!feet.length) return p
+  const l: V2[] = [],
+    put = (u: number, v: number) => {
+      const q = l[l.length - 1]
+      if (!q || Math.abs(q[0] - u) > 1e-4 || Math.abs(q[1] - v) > 1e-4) l.push([u, v])
+    }
+  p.forEach((a, i) => {
+    const c = p[(i + 1) % p.length],
+      way = Math.sign(c[0] - a[0])
+    put(...a)
+    if (Math.abs(a[1]) > 0.02 || Math.abs(c[1]) > 0.02 || !way) return
+    let end = a[0]
+    for (const [u0, u1, v] of way > 0 ? feet : [...feet].reverse()) {
+      const lo = Math.max(u0, Math.min(a[0], c[0])),
+        hi = Math.min(u1, Math.max(a[0], c[0]))
+      if (hi - lo < 1e-3) continue
+      const [s, e] = way > 0 ? [lo, hi] : [hi, lo]
+      // the next piece goes on from the last, without a way up in between
+      if (Math.abs(s - end) > 1e-3) {
+        if (end !== a[0]) put(end, 0)
+        put(s, 0)
+      }
+      put(s, v)
+      put(e, v)
+      end = e
+    }
+    if (end !== a[0]) put(end, 0)
+  })
+  const [a, z] = [l[0], l[l.length - 1]]
+  if (Math.abs(a[0] - z[0]) < 1e-4 && Math.abs(a[1] - z[1]) < 1e-4) l.pop()
+  return l
 }
 /** How far a point lies in front of a wall; behind it the number is negative. */
 const ahead = (f: Face, q: V3) => (q[0] - f.o[0]) * f.n[0] + (q[1] - f.o[1]) * f.n[1]
@@ -333,6 +369,9 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
   }
   if (!fronts.length) bump(walls)
   if (look.glazed) {
+    if (fine)
+      for (const w of walls)
+        for (const [u0, u1, v] of footOf(w)) m.face([w.f.at(u0, v), w.f.at(u1, v), w.f.at(u1, 0), w.f.at(u0, 0)], look.base ?? look.wall)
     glasshouse(b, walls, look, site, out)
     return
   }
@@ -633,8 +672,9 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
       }
       continue
     }
+    const foot = footOf(w, list)
     m.face(
-      w.poly.map(to),
+      reaching(w.poly, foot).map(to),
       l.wall,
       list.map(h => h.ring.map(to)),
     )
@@ -678,7 +718,8 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
         }
     }
     // plinth, bands, pilasters
-    if (l.base && l.baseH > 0.05 && !w.passage) {
+    // a wall that starts higher up, above a lower part of the house, has none
+    if (l.base && l.baseH > 0.05 && !w.passage && Math.min(...w.poly.map(q => q[1])) < street + l.baseH) {
       let u = 0
       m.paint(l.base)
       const v = street + l.baseH,
@@ -692,6 +733,17 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
         u = Math.max(u, h.u1)
       }
       if (w.L > u + 0.05 && v < w.mid) w.f.block(m, u, 0, w.L, v, 0, 0.035)
+      // and below, where the wall goes on down
+      const doors = list.filter(h => h.v0 < 0).sort((a, c) => a.u0 - c.u0)
+      for (const [from, to, low] of foot) {
+        let u = from
+        for (const h of doors) {
+          if (h.u1 <= u || h.u0 >= to) continue
+          if (h.u0 > u) w.f.block(m, u, low, h.u0, 0, 0, 0.035)
+          u = h.u1
+        }
+        if (to > u) w.f.block(m, u, low, to, 0, 0, 0.035)
+      }
     }
     if (l.bands)
       for (let k = 1; k < floors; k++)
@@ -704,6 +756,50 @@ export function building(b: SurveyBuilding, edit: BuildingEdit | undefined, site
           w.f.block(m, u - 0.28, w.passage ? levels[1] : street, u + 0.28, w.mid - 0.3, 0, 0.1, l.trim)
       }
     }
+  }
+
+  /** The survey ends every wall at one height. Where the ground before it lies lower, on a bank or a slope, the wall goes on down into it, or one could
+   *  look in under the house. So it does around a door that starts lower. From, to, and how deep. */
+  function footOf(w: Wall, list: Hole[] = []): Foot[] {
+    // the survey lists bridges as buildings too, and those are open below
+    if (b.cls === 53001 || w.passage || Math.min(...w.poly.map(q => q[1])) > 0.05) return []
+    const l: Foot[] = list.filter(h => h.v0 < 0.02).map(h => [Math.max(0, h.u0 - 0.1), Math.min(w.L, h.u1 + 0.1), h.v0 - 0.3])
+    if (w.open > 0 && w.lid === undefined && !fronts.includes(w)) {
+      const n = Math.max(1, Math.ceil(w.L)),
+        ground = Array.from({ length: n }, (_, i) =>
+          Math.min(
+            ...[0.05, 0.4].map(d => {
+              const [x, y] = w.f.at((w.L * (i + 0.5)) / n, 0, d)
+              // nobody here knows how the ground goes on in the next block
+              return site.ground(x, y) - base - (Math.min(x, y) < 0 || Math.max(x, y) > 250 ? 1 : 0)
+            }),
+          ),
+        ),
+        // what stands more than a storey above the ground hangs there for a reason
+        lower = (i: number) => ground[i] < 0 && ground[i] > -3.5
+      for (let i = 0; i < n; i++) {
+        if (!lower(i)) continue
+        const from = i
+        while (i + 1 < n && lower(i + 1)) i++
+        // the ground is drawn in flat triangles and may be a little lower than it says
+        l.push([(w.L * from) / n, (w.L * (i + 1)) / n, Math.min(...ground.slice(from, i + 1)) - 0.35])
+      }
+    }
+    // side by side, each as deep as the deepest there; where a passage goes through, there is none
+    const [n0, n1] = w.notch ?? [0, 0],
+      at = [...new Set([n0, n1, ...l.flatMap(q => [q[0], q[1]])])].sort((a, c) => a - c),
+      feet: Foot[] = []
+    for (let i = 0; i + 1 < at.length; i++) {
+      const [u0, u1] = [at[i], at[i + 1]],
+        u = (u0 + u1) / 2,
+        v = Math.min(0, ...l.filter(q => q[0] < u && q[1] > u).map(q => q[2])),
+        last = feet[feet.length - 1]
+      if (v === 0 || u1 - u0 < 1e-3 || (u > n0 && u < n1)) continue
+      if (last && last[1] === u0 && last[2] === v) last[1] = u1
+      else feet.push([u0, u1, v])
+    }
+    for (const [u0, u1, v] of feet) hit.face([w.f.at(u0, v), w.f.at(u1, v), w.f.at(u1, 0), w.f.at(u0, 0)], 'plain')
+    return feet
   }
 
   function archBand(f: Face, h: Hole, e: number, d: number) {
