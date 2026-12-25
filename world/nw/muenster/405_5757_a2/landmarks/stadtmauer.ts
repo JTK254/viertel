@@ -319,6 +319,23 @@ export default landmark({
         52.5,
         0,
       )
+      // ASSUMED: a rough ramp of stones where our water meets the higher level of the block to the west (its water 53.06 m, ours 52.47 m)
+      for (let y = 99.5; y < 115.5; y += 0.42)
+        for (const [x, top] of [
+          [8.95, 53.12],
+          [9.55, 52.9],
+          [10.2, 52.68],
+        ])
+          block(
+            m,
+            x + r.range(-0.12, 0.12),
+            y + r.range(-0.12, 0.12),
+            52.1,
+            r.range(0.62, 0.9),
+            r.range(0.5, 0.75),
+            top - 52.1 + r.range(-0.08, 0.05),
+            r.range(0, 3),
+          )
       // the sill across the river and loose stones around it
       for (let i = 0; i < 15; i++)
         block(
@@ -351,7 +368,7 @@ export default landmark({
           )
       // rushes stand in tufts along both banks; the ones that lean over dry out first
       const rush = (x: number, y: number, h: number) => {
-        for (let i = 0; i < 30; i++) {
+        for (let i = 0; i < 22; i++) {
           const a = r() * 6.283,
             q = Math.sqrt(r()) * 0.2
           m.paint({ mat: 'foliage', tint: r.chance(0.2) ? '#8d8450' : r.pick(['#5a6d33', '#667a3a', '#4f6330']) })
@@ -363,7 +380,7 @@ export default landmark({
             h * r.range(0.6, 1.05),
             a,
             r.range(0.1, 0.6),
-            r.range(0.01, 0.02),
+            r.range(0.012, 0.023),
           )
         }
       }
@@ -379,7 +396,7 @@ export default landmark({
       }
       along(
         [
-          [10, 113],
+          [13, 112],
           [20, 109],
           [35, 110],
           [47, 105],
