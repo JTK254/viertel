@@ -8,7 +8,7 @@ import { uncompared } from '../kit/compared.ts'
 import { blockOrigin, BLOCK } from '../pipeline/geo.ts'
 import type { Issue } from '../site/claims.ts'
 import type { Polish } from '../site/levels.ts'
-import { blockDirs, cities, districtsOf, earlierOf, recipeOf, ROOT, surveyOf, type City } from './world.ts'
+import { blockDirs, cities, districtsOf, earlierOf, recipeOf, ROOT, surveyOf, surveySquares, type City } from './world.ts'
 
 export type Kind = 'block' | 'landmark' | 'survey' | 'kit' | 'engine'
 export type Size = 'S' | 'M' | 'L'
@@ -123,8 +123,7 @@ function cityTasks(c: City, issues: Issue[]): Task[] {
   const out: Task[] = [],
     far = (e: number, n: number) => Math.round(Math.hypot(e - c.seed[0], n - c.seed[1])),
     dirs = blockDirs(c.path),
-    earlier = earlierOf(c.path),
-    tiles = new Set(c.tiles)
+    earlier = earlierOf(c.path)
   for (const b of dirs) {
     const r = recipeOf(c.path, b),
       stage = r?.stage ?? 'raw',
@@ -173,29 +172,16 @@ function cityTasks(c: City, issues: Issue[]): Task[] {
         far: far(e, n),
       })
     }
-  const all = districtsOf(c.path)?.tiles ?? {}
-  for (const t in all) {
-    if (tiles.has(t)) continue
-    const [e, n] = t.split('_').map(Number)
-    if (
-      [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ].some(([a, b]) => tiles.has(`${e + a}_${n + b}`))
-    ) {
-      const names = [...new Set([...all[t]].filter(k => k !== '.'))].map(k => districtsOf(c.path)!.districts.find(d => d.key === k)!.name)
-      out.push({
-        key: `survey:${t}`,
-        kind: 'survey',
-        size: 'S',
-        title: `Survey ${names.slice(0, 3).join(', ')}`,
-        text: `Adds 1 km² with ${[...all[t]].filter(k => k !== '.').length} blocks of ${c.name} that everyone can walk and drive through at once. Mostly downloading and checking.`,
-        city: c.path,
-        far: far(e * 1000 + 500, n * 1000 + 500),
-      })
-    }
+  for (const { id: t, e, n, names, count } of surveySquares(c)) {
+    out.push({
+      key: `survey:${t}`,
+      kind: 'survey',
+      size: 'S',
+      title: `Survey ${names.slice(0, 3).join(', ')}`,
+      text: `Adds 1 km² with ${count} blocks of ${c.name} that everyone can walk and drive through at once. Mostly downloading and checking.`,
+      city: c.path,
+      far: far(e * 1000 + 500, n * 1000 + 500),
+    })
   }
   return out
 }

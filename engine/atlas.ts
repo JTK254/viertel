@@ -1,4 +1,6 @@
 // The paper side of the game: minimap in the corner, full map on M, both drawn from the same sheets.
+import { blockIdAt, tileOf } from '../pipeline/geo.ts'
+import { blockLabels, gridLabel } from '../site/grid.ts'
 import { ALL, COLOUR, LEVELS, levelName, type Level } from '../site/levels.ts'
 import { distance, type Directions, type Point, type RequestRoute, type RouteResult } from './route.ts'
 import type { World } from './world.ts'
@@ -273,6 +275,42 @@ export class Atlas {
       this.preview = null
     }
   }
+  private surveyAt(m?: Mark) {
+    if (!m) return
+    const id = tileOf(blockIdAt(m.e, m.n))
+    const name = this.world.index.surveys?.[id]
+    if (name) return { id, name }
+  }
+  private drawSurveys(g: CanvasRenderingContext2D, X: (e: number) => number, Y: (n: number) => number, selected?: string) {
+    const size = 1000 * this.s
+    g.save()
+    g.textAlign = 'center'
+    g.font = '600 13px Archivo, sans-serif'
+    for (const [id, name] of Object.entries(this.world.index.surveys ?? {})) {
+      const [e, n] = id.split('_').map(Number)
+      const x = X(e * 1000),
+        y = Y(n * 1000 + 1000)
+      if (x + size < 0 || y + size < 0 || x > innerWidth || y > innerHeight) continue
+      const active = selected === id
+      g.fillStyle = active ? '#dce8ed' : '#e5e7e5'
+      g.fillRect(x, y, size, size)
+      g.strokeStyle = active ? COLOUR.survey : '#9eb6c1'
+      g.lineWidth = active ? 3 : 1
+      g.setLineDash(active ? [] : [5, 4])
+      g.strokeRect(x + 1.5, y + 1.5, size - 3, size - 3)
+      const left = Math.max(x, 0),
+        right = Math.min(innerWidth, x + size)
+      const top = Math.max(y, 0),
+        bottom = Math.min(innerHeight, y + size)
+      if (right - left < 72 || bottom - top < 52) continue
+      const cx = (left + right) / 2,
+        cy = (top + bottom) / 2
+      g.fillStyle = active ? COLOUR.survey : '#737c7c'
+      g.fillText(name, cx, cy - 4, right - left - 12)
+      gridLabel(g, id, cx, cy + 12, 11, 'center')
+    }
+    g.restore()
+  }
   draw() {
     const c = this.big,
       d = Math.min(2, devicePixelRatio),
@@ -295,6 +333,7 @@ export class Atlas {
     g.restore()
     const boxes: number[][] = [[X(this.me.e) - 14, Y(this.me.n) - 16, 28, 30]]
     const m = this.picked ?? this.mark
+    const survey = this.surveyAt(m)
     const free = (x: number, y: number, w: number, h: number) => {
       if (x + w < 0 || y + h < 0 || x > W || y > H) return false
       for (const q of boxes) if (x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] && y + h > q[1]) return false
@@ -316,6 +355,7 @@ export class Atlas {
       }
     }
     if (this.grid) {
+      this.drawSurveys(g, X, Y, survey?.id)
       const w = 250 * s
       g.save()
       g.lineWidth = 1
@@ -349,6 +389,7 @@ export class Atlas {
         for (let i = 0; i < level; i++) g.fillRect(left + i * step, top, step - 2, step + 1)
       }
       g.restore()
+      blockLabels(g, this.world.index.tiles, s, X, Y, free)
     }
     g.save()
     g.translate(W / 2, H / 2)
@@ -406,7 +447,7 @@ export class Atlas {
         g.strokeText(l.t, x, y - 4)
         g.fillText(l.t, x, y - 4)
       }
-    if (m) this.flag(g, X(m.e), Y(m.n), 11)
+    if (m && !(survey && this.grid)) this.flag(g, X(m.e), Y(m.n), 11)
     g.save()
     g.translate(X(this.me.e), Y(this.me.n))
     g.rotate(Math.PI - this.me.yaw)
@@ -449,15 +490,21 @@ export class Atlas {
     if (!m) return
     const b = this.world.blockAt(m.e, m.n),
       button = $('#pick .destination')
-    $('#pick h2').textContent = m.t || b?.meta.title || 'Map pin'
+    const survey = this.surveyAt(m)
+    const task = $<HTMLAnchorElement>('#pick .survey')
+    task.hidden = !survey
+    if (survey) task.href = '../#tasks/survey:' + survey.id
+    $('#pick h2').textContent = survey?.name || m.t || b?.meta.title || 'Map pin'
     const route = plan?.route
-    $('#pick p').textContent = !b
-      ? 'Outside the playable area'
-      : route === undefined
-        ? 'Finding a route…'
-        : route === null
-          ? 'No route found · Pin only'
-          : format(route.metres) + ' · ' + (plan?.car ? 'Driving' : this.me.bike ? 'By bicycle' : 'On foot')
+    $('#pick p').textContent = survey
+      ? 'Unbuilt · 1 km² · ' + survey.id
+      : !b
+        ? 'Outside the playable area'
+        : route === undefined
+          ? 'Finding a route…'
+          : route === null
+            ? 'No route found · Pin only'
+            : format(route.metres) + ' · ' + (plan?.car ? 'Driving' : this.me.bike ? 'By bicycle' : 'On foot')
     const info = $('#pick small')
     info.hidden = !b || !this.grid
     if (b) {

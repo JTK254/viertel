@@ -27,6 +27,7 @@ export type CityIndex = {
   seed: [number, number]
   spawn: { at: [number, number]; bearing: number }
   /** Square kilometres with a map picture. */ tiles: string[]
+  /** Neighbouring unbuilt squares, named for their largest district. */ surveys?: Record<string, string>
   blocks: Record<string, { stage: string; level: Level; title?: string; by?: string[] }>
 }
 type Shell = { group: THREE.Group; inst: Instances; dispose: () => void }

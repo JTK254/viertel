@@ -78,13 +78,35 @@ export function levelOf(r: Pick<Recipe, 'stage' | 'compared' | 'polished'> | und
   if (uncompared(r)) return 3
   return r.polished?.length ? 5 : 4 // a new problem does not undo a pass: it is what the next one is for
 }
+/** Unbuilt squares sharing an edge with a playable tile, for the task list and play map. */
+export function surveySquares(city: City) {
+  const d = districtsOf(city.path)
+  if (!d) return []
+  const built = new Set(city.tiles)
+  return Object.entries(d.tiles).flatMap(([id, keys]) => {
+    if (built.has(id)) return []
+    const [e, n] = id.split('_').map(Number)
+    if (![`${e - 1}_${n}`, `${e + 1}_${n}`, `${e}_${n - 1}`, `${e}_${n + 1}`].some(t => built.has(t))) return []
+    const blocks = [...keys].filter(k => k !== '.')
+    if (!blocks.length) return []
+    const counts = new Map<string, number>()
+    for (const k of blocks) {
+      const name = d.districts.find(a => a.key === k)!.name
+      counts.set(name, (counts.get(name) ?? 0) + 1)
+    }
+    const names = [...counts.keys()]
+    const main = names.reduce((a, b) => (counts.get(a)! >= counts.get(b)! ? a : b))
+    return [{ id, e, n, names, main, count: blocks.length }]
+  })
+}
 export function indexOf(city: City) {
   const blocks: Record<string, { stage: string; level: Level; title?: string; by?: string[] }> = {}
   for (const b of blockDirs(city.path)) {
     const r = recipeOf(city.path, b)
     blocks[b] = { stage: r?.stage ?? 'raw', level: levelOf(r), title: r?.title, by: r?.by }
   }
-  return { id: city.id, name: city.name, seed: city.seed, spawn: city.spawn, tiles: city.tiles, blocks }
+  const surveys = Object.fromEntries(surveySquares(city).map(t => [t.id, t.main]))
+  return { id: city.id, name: city.name, seed: city.seed, spawn: city.spawn, tiles: city.tiles, blocks, surveys }
 }
 export const districtsOf = (city: string) => read<Districts>(`${ROOT}/world/${city}/districts.json`)
 /** What is known about blocks from before recipes had the fields `agents` and `problems`. As soon as a recipe has the field itself, that one counts. */

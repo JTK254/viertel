@@ -5,6 +5,7 @@ import { BLOCK, blockIdAt, blockOrigin, blocksOfTile, tileOf } from '../pipeline
 import { isQuiet, type Taken } from './claims.ts'
 import { $, el, n } from './common.ts'
 import { COLOUR, FINISHED, gainOf, levelName, LEVELS, progressOf, STEPS, type MapLevel } from './levels.ts'
+import { blockLabels, gridLabel } from './grid.ts'
 import { drawModel } from './model.ts'
 import { avatar } from './people.ts'
 
@@ -23,8 +24,7 @@ type On = {
   survey: (tile: string) => void
   bare: (id: string) => void
 }
-const WIDEST = 1000000,
-  MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
+const WIDEST = 1000000
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 /** Four squares up to Ultra. Polishing has no last square, so it is counted beside them. */
 export const pips = (l: MapLevel, passes = 0) => {
@@ -261,7 +261,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     }
     g.restore()
   }
-  function city(g: CanvasRenderingContext2D, px: number) {
+  function city(g: CanvasRenderingContext2D, px: number, used: number[][]) {
     const B = BLOCK * px,
       gap = B > 5 ? 0.8 : 0.35
     g.fillStyle = '#fff'
@@ -281,13 +281,12 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
           detail = k?.level ?? 0
         g.fillStyle = level !== null && detail !== level ? '#fafafa' : COLOUR[LEVELS[detail].key]
         g.fillRect(x + gap / 2, y + gap / 2, B - gap, B - gap)
-        if (B > (level === 0 ? 84 : 150) && !k && x >= 0 && x + 84 <= W) {
-          g.fillStyle = '#5f6361'
-          g.font = `500 11px ${MONO}`
-          g.textAlign = 'left'
-          g.fillText(id, x + 6, y + 12)
-          g.textAlign = 'center'
-        }
+        if (B >= 90 && !k) gridLabel(g, id, x + B - 5, y + 10)
+      }
+      if (B >= 17 && B < 90 && survey.has(t)) {
+        const cx = x0 + 2 * B
+        gridLabel(g, t, cx, y0 - 9, 10, 'center')
+        used.push([cx, y0 - 9, 26, 12])
       }
     }
     // Let the playable blocks stand out while keeping nearby survey areas visible.
@@ -338,7 +337,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       }
     if (near > 0) {
       g.globalAlpha = near
-      city(g, px)
+      city(g, px, used)
       if (cam.w < 60000) {
         for (const c of controls) {
           const { offsetLeft: left, offsetTop: top, offsetWidth: w, offsetHeight: h } = c
@@ -417,7 +416,9 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   // Label only a handful of places. Keep them legible as the map moves underneath.
   function edge() {
     const g = ink(ruler)
-    if (cam.w >= 2500 || map.classList.contains('points') || level !== null) return
+    if (map.classList.contains('points')) return
+    blockLabels(g, b.surveyed, D / cam.w, X, Y)
+    if (cam.w >= 2500 || level !== null) return
     const used: number[][] = []
     g.globalAlpha = 1 - fade(1900, 2500)
     for (const [text, e, m] of [
@@ -664,9 +665,6 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     else if (h.id && b.blocks[h.id]) fly(0)
     else if (h.tile) on.survey(h.tile)
     else if (h.id) on.bare(h.id)
-  })
-  world.addEventListener('click', e => {
-    if (world.classList.contains('mini') && e.target === world.firstElementChild) fly(0)
   })
   $('#zin').onclick = () => zoom(W / 2, H / 2, 0.55)
   $('#zout').onclick = () => zoom(W / 2, H / 2, 1.8)

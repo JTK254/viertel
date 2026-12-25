@@ -3,6 +3,18 @@ import { test } from 'node:test'
 import { taken } from '../site/claims.ts'
 import { taskBudget } from '../site/task-cost.ts'
 import { taskIndex } from '../site/task-index.ts'
+import { cities, surveySquares } from '../tools/world.ts'
+
+test('Schlachthof is selectable inside a gap in the model until it becomes playable', () => {
+  const city = cities().find(c => c.path === 'nw/muenster')!
+  const tiles = ['404_5756', '404_5757', '404_5758', '405_5757', '405_5758', '406_5757']
+  const choices = surveySquares({ ...city, tiles })
+  const square = choices.find(t => t.id === '406_5758')
+  assert.equal(square?.main, 'Schlachthof')
+  assert.equal(square?.count, 16)
+  assert.ok(!choices.some(t => tiles.includes(t.id) || t.id === '407_5758'))
+  assert.ok(!surveySquares({ ...city, tiles: [...tiles, '406_5758'] }).some(t => t.id === '406_5758'))
+})
 
 const block = 'block:404_5757_c3',
   claim = {

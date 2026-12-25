@@ -614,6 +614,13 @@ a {
   right: 4px;
   border-radius: 50%;
 }
+#pick .survey {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--red-deep);
+  font-weight: 600;
+  font-size: 14px;
+}
 #pick .destination {
   border: 0;
   background: var(--red-deep);
