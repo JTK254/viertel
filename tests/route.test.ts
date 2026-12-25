@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import { CELL, Ground, Router, distance } from '../engine/route.ts'
 import { navigationData } from '../tools/navigation.ts'
+import { ROOT, surveyOf } from '../tools/world.ts'
 
 const cell = (x: number, y: number) => ({ e: (x + 0.5) * CELL, n: (y + 0.5) * CELL })
 // Rows run from south to north. A dot is a footpath, # a barrier and = a road.
@@ -56,4 +58,24 @@ test('the published survey grid connects Schlossplatz to Domplatz across blocks'
   assert.ok(route.metres > distance(a, b) && route.metres < 1500)
   assert.ok(distance(route.points[0], a) < 3)
   assert.ok(distance(route.points.at(-1)!, b) < 15)
+})
+test('directions go on over a bridge that a recipe takes away, because a landmark stands there instead', () => {
+  const id = '404_5757_d2',
+    city = `../.data/route-${process.pid}`,
+    dir = `${ROOT}/world/${city}/${id}`,
+    s = surveyOf('nw/muenster', id),
+    grid = (...removeBridges: [number, number, number][]) => {
+      fs.writeFileSync(`${dir}/recipe.json`, JSON.stringify({ title: 'x', stage: 'raw', removeBridges }))
+      return gunzipSync(navigationData(city))
+    }
+  fs.mkdirSync(dir, { recursive: true })
+  try {
+    fs.writeFileSync(`${dir}/survey.json`, JSON.stringify(s))
+    const all = grid()
+    assert.ok(all.equals(grid([139, 198, 1])))
+    fs.writeFileSync(`${dir}/survey.json`, JSON.stringify({ ...s, bridges: [] }))
+    assert.ok(!all.equals(grid()), 'without its bridges the block would have other ways')
+  } finally {
+    fs.rmSync(`${ROOT}/world/${city}`, { recursive: true, force: true })
+  }
 })

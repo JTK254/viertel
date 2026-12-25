@@ -1,8 +1,8 @@
 // The covered stretch of the Aa at Spiekerhof: street, pavements and a paved square lie level over the river, between two
-// walls of squared sandstone. The survey only has a deck 5.6 m wide that slopes, and beside it the ground falls into the river bed.
+// walls of squared sandstone. The recipe removes the duplicate deck 5.6 m wide that slopes, and beside it the ground falls into the river bed.
 //
 // Lines of the walls: aerial picture; height and stone of the walls, the railing at the car park: photos. The two mouths of
-// the culvert are ASSUMED (no photo shows them), and so is the level pavement beside Spiekerhof 45: photos of 2021 to 2023
+// the culvert are ASSUMED (no photo shows them), and so is the level pavement beside Spiekerhof 34: photos of 2021 to 2023
 // show the river wall close to the house there, the aerial picture shows tables.
 import { band, hole } from '../../../../../kit/classical.ts'
 import { landmark, Part } from '../../../../../kit/landmark.ts'
@@ -78,18 +78,6 @@ const slabs: V3[][] = [
     [e1, [38, 208, 54.67], [39.6, 219.5, 54.61], e2],
     [e2, [39.6, 219.5, 54.61], [41, 229.1, 54.46], e3],
   ]
-
-// The kit always draws a parapet along both sides of the surveyed deck, and the deck slopes by 0.8 m. These level walls stand round them.
-const INNER: [V2, V2][] = [
-  [
-    [19.9, 197.5],
-    [32.1, 195.02],
-  ],
-  [
-    [31.02, 189.68],
-    [18.82, 192.16],
-  ],
-]
 
 const flat = (q: V3): V2 => [q[0], q[1]],
   lift = (l: V3[], h: number) => l.map((q): V3 => [q[0], q[1], q[2] + h])
@@ -201,19 +189,6 @@ export default landmark({
     for (let i = 0; i + 1 < rail.length; i++) {
       const [a, b] = [rail[i], rail[i + 1]]
       hit.face([a, b, [b[0], b[1], b[2] + 1.1], [a[0], a[1], a[2] + 1.1]])
-    }
-    for (const [a, b] of INNER) {
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        turn = Math.atan2(b[1] - a[1], b[0] - a[0]),
-        mid: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 54.4]
-      box(m, mid, L, 0.5, 1.29, turn, WALL)
-      box(m, [mid[0], mid[1], 55.69], L, 0.6, 0.1, turn, COPING, true)
-      box(hit, mid, L, 0.5, 1.39, turn)
-      for (const [x, y] of [a, b]) {
-        box(m, [x, y, 54.3], 0.7, 0.7, 1.57, turn, WALL)
-        box(m, [x, y, 55.87], 0.82, 0.82, 0.12, turn, COPING, true)
-        box(hit, [x, y, 54.3], 0.7, 0.7, 1.69, turn)
-      }
     }
     if (fine) {
       // dark underside, seen through the mouths

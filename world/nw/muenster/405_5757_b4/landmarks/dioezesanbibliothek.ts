@@ -1,6 +1,6 @@
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint } from '../../../../../kit/mesh.ts'
-import { box, Face } from '../../../../../kit/shapes.ts'
+import { box, Face, lathe, tube } from '../../../../../kit/shapes.ts'
 import type { WindowLook } from '../../../../../kit/types.ts'
 
 const cladding: Paint = { mat: 'stone', tint: '#cabea9' }
@@ -40,11 +40,24 @@ function strip(pitch: number, fine: boolean) {
   f.block(m, -pitch / 2, -1, -w, height, -0.49, 0, cladding)
   f.block(m, w, -1, pitch / 2, height, -0.49, 0, cladding)
   f.block(m, -w, -1, w, 2.52, -0.49, 0, cladding)
+  const joint: Paint = { mat: 'paint', tint: '#928677' }
+  for (const z of [1.01, 2.025, 2.294]) f.panel(m, -pitch / 2, z, pitch / 2, z + 0.009, 0.003, joint)
+  for (const x of [-w, w]) f.panel(m, x - 0.005, 2.03, x + 0.005, 2.52, 0.004, joint)
   for (let i = 0; i < 4; i++) {
     const sill = 2.52 + i * 3.03
     f.block(m, -w, sill + 2.38, w, i === 3 ? height : sill + 3.03, -0.49, 0, cladding)
     p.panes.add(f, -w, sill, w, sill + 2.38, -0.418, pane, i * 0.215)
-    f.block(m, -w, sill, w, sill + 0.04, -0.43, -0.028, edge)
+    f.block(m, -w, sill, w, sill + 0.04, -0.43, -0.028, { mat: 'metal', tint: '#968c7e' })
+    // Fine seams turn the corner into the recessed window reveals.
+    for (const j of [1, 2]) {
+      const z = sill + j * 1.01
+      for (const side of [-1, 1]) {
+        const reveal = new Face([w * side, 0, z], [-side, 0, 0])
+        reveal.panel(m, side === 1 ? -0.41 : 0, 0, side === 1 ? 0 : 0.41, 0.009, 0.003, joint)
+      }
+    }
+    f.panel(m, -0.005, sill + 2.38, 0.005, sill + 3.03, 0.003, joint)
+    p.stain('sill', f, -w, sill - 0.33, w, sill, 0.2)
     f.block(m, -w, sill + 2.3, w, sill + 2.38, -0.42, -0.33, edge)
     for (const j of [0, 1, 2]) {
       const z = sill + j * 1.01
@@ -63,7 +76,31 @@ function pathLight() {
   box(p.m, [0, 0, -0.55], 0.22, 0.25, 1.23, 0, steel)
   for (const x of [-0.091, 0.091]) box(p.m, [x, 0, 0.68], 0.038, 0.25, 2.76, 0, steel)
   box(p.m, [0, 0, 3.44], 0.22, 0.25, 0.3, 0, steel, true)
-  box(p.m, [0, 0, 3.4], 0.13, 0.205, 0.048, 0, 'glow', true)
+  // Recessed circular lens beneath the dark cap. No luminous side strips.
+  lathe(
+    p.m,
+    [0, 0, 3.393],
+    [
+      [0, 0],
+      [0.064, 0],
+      [0.078, 0.018],
+      [0.078, 0.05],
+    ],
+    12,
+    steel,
+  )
+  lathe(
+    p.m,
+    [0, 0, 3.387],
+    [
+      [0, 0],
+      [0.051, 0],
+      [0.055, 0.01],
+    ],
+    12,
+    'glow',
+  )
+  box(p.m, [0, 0, -0.09], 0.234, 0.26, 0.112, 0, steel)
   box(p.hit, [0, 0, -0.55], 0.22, 0.25, 4.29)
   return p
 }
@@ -111,12 +148,45 @@ export default landmark({
         kind: 'letters',
         fg: '#3c3734',
       })
+      // Handrail at the drop to the square, parallel to the façade.
+      const rail: Paint = { mat: 'metal', tint: '#39383a' }
+      tube(
+        m,
+        [
+          [10.14, 0.42, 0.47],
+          [10.14, 0.42, 1.49],
+          [10.14, 7.16, 2.16],
+          [10.14, 7.16, 1.02],
+        ],
+        0.031,
+        8,
+        rail,
+      )
+      box(out.hit, [10.14, 3.79, 0.48], 0.07, 6.78, 1.36)
+      // Plinth below the surveyed fence. Break the coping at each post so
+      // the exposed lip stays within a handspan of the sloping setts.
+      const heights = [0.8, 1.05, 1.25, 1.36, 1.58, 1.71, 1.9, 2.1, 2.23]
+      for (let i = 0; i < 8; i++) {
+        const a = 4.25 + i * 3.985,
+          b = a + 3.985
+        const base = (j: number) => heights[j] + 0.12
+        const p = (u: number, y: number, z: number): [number, number, number] => [16.99 - y * 0.0027 + u, y, z]
+        const A = p(-0.15, a, base(i)),
+          B = p(0.13, a, base(i)),
+          C = p(0.13, b, base(i + 1)),
+          D = p(-0.15, b, base(i + 1))
+        m.face([A, B, C, D], rail)
+        m.face([p(-0.15, b, 0.45), p(-0.15, a, 0.45), A, D], rail)
+        m.face([p(0.13, a, 0.45), p(0.13, b, 0.45), C, B], rail)
+        if (i === 0) m.face([p(-0.15, a, 0.45), p(0.13, a, 0.45), B, A], rail)
+        if (i === 7) m.face([p(0.13, b, 0.45), p(-0.15, b, 0.45), D, C], rail)
+      }
       const light = pathLight()
       for (const [x, y, z] of [
-        [15.94, 3.4, 0.78],
-        [15.94, 11.38, 1.26],
-        [15.94, 20.36, 1.58],
-        [15.94, 29.52, 1.92],
+        [15.94, 3.4, 0.79],
+        [15.94, 11.38, 1.37],
+        [15.94, 20.36, 1.71],
+        [15.94, 29.52, 2.02],
         [15.94, 37.66, 2.23],
       ])
         out.put(light, [x, y, z])

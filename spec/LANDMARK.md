@@ -12,7 +12,7 @@ Apply the [quality matrix](QUALITY.md) to the landmark and its approaches. Updat
 
 ## The file
 
-`world/<land>/<city>/<block>/landmarks/<name>.ts`, and in the block's recipe `"landmarks": [{ "src": "<name>", "replaces": ["<survey id>", …] }]`.
+`world/<land>/<city>/<block>/landmarks/<name>.ts`, and in the block's recipe `"landmarks": [{ "src": "<name>", "replaces": ["<survey id>", …] }]`. A surveyed bridge has no id. If your landmark brings its own, take the surveyed one away with [`removeBridges`](RECIPE.md#what-stands-on-it).
 
 ```ts
 import { stoneWindow, hole, front } from '../../../../../kit/classical.ts'
@@ -76,6 +76,6 @@ Everything that appears more than once is a `Part` of its own: a window, a capit
 
 400,000 triangles near, 8,000 far, 1,500 kB. The program may import from `kit/` and from files next to it, nothing else, and must give the same result every time (`random('seed')` from `kit/shapes.ts` instead of `Math.random`). It has 60 seconds. `node tools/check.ts <block>` also finds faces that are inside out.
 
-If a landmark reaches into the next block, it belongs to the block that holds its front. Hide the surveyed pieces next door with `"hide"` in that block's recipe; this is the one case where a task may touch two blocks.
+If a landmark reaches into the next block, it belongs to the block that holds its front. Hide the surveyed pieces next door with `"hide"` in that block's recipe; this is the one case where a task may touch two blocks. As long as nothing else changes there, the check does not ask you for the proof of that block's detail.
 
 Works of art by living or recently dead artists are not modelled. See [RULES.md](RULES.md).

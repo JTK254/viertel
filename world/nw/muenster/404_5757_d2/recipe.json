@@ -3,6 +3,9 @@
   "stage": "finished",
   "by": ["schwarzfischer1776"],
   "agents": ["Claude Opus 5.6"],
+  "polished": [
+    { "date": "2026-12-25", "by": "schwarzfischer1776", "agent": "Claude Opus 5.6", "pr": 85, "what": "One footbridge to the Stadtbad, not two" }
+  ],
   "about": "The stepped white offices of the LBS with their amber windows, the lawn down to the Aa, the Promenade on the old rampart and the brick Stadtbad beside the Westerholtsche Wiese.",
   "view": [104, 96, 300, 8, 65],
   "compared": [
@@ -10,7 +13,6 @@
     { "view": [136.4, 197.1, 92.9, 3.1, 54.5, 4.6], "photo": "https://commons.wikimedia.org/wiki/File:Hallenbad_-_panoramio.jpg", "by": "michiel1972, CC BY-SA 3.0", "differs": "In 2010 the evening sun lit the gable through trees, here it lies in shade. The name of the bistro is left out, the glazing bars are spaced evenly and the waste bins are missing." }
   ],
   "problems": [
-    [139, 198, "outline", "The survey has the footbridge a second time: a sloping deck below the level one, its rails reach 2 m into the sett path. Recipes cannot hide it."],
     [197.3, 105.8, "ground", "The short stair down to the meadow is a surveyed bridge as well: grass comes through its deck."],
     [102.2, 90, "near", "Large Vertebrae by Henry Moore is protected by copyright: only its plinth stands here."],
     [55, 53, "near", "The water sculpture by Heinz Mack is protected by copyright: its grit plaza is empty."],
@@ -110,6 +112,9 @@
   "removeProps": [
     [185, 26.4, 1.5],
     [163.7, 78.9, 1]
+  ],
+  "removeBridges": [
+    [139, 198, 1]
   ],
   "trees": {
     "add": [

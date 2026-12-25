@@ -112,6 +112,8 @@ export function navigationData(city: string) {
           Ground.blocked,
         )
     for (const b of s.buildings) if (!recipe?.hide?.includes(b.id) && b.cls !== 51009) solids.push({ at, foot: b.foot })
+    // Also those that a recipe takes away (removeBridges): as a rule a landmark or the ground carries the way there instead,
+    // and nothing else here knows of it.
     for (const deck of s.bridges) bridges.push({ at, deck })
   }
   // Decks and footprints can extend beyond the block that owns them.

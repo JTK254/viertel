@@ -1,3 +1,5 @@
+import west from './salzstrasse-west.ts'
+import ecke from './salzstrasse-ecke.ts'
 // Salzstraße 54, 46 and 45. The survey has them 3.7 to 6.2 m high; the surface model shows ordinary town houses.
 // Outlines are the survey's, heights and roof shapes were read from the 1 m surface model, the fronts of 45 and 46 from photos.
 import { front } from '../../../../../kit/classical.ts'
@@ -395,6 +397,71 @@ function strip(fine: boolean): Part {
   return out
 }
 
+// The upper pair at No 46 sits a second tier back in the tiled roof.
+// In IMG 2208 the sharply lit cheeks show the triangular glazing and the
+// shallow curved hood between the two boxes. Depth follows the roof pitch.
+function upperPair(fine: boolean): Part {
+  const pair = new Part(),
+    p = new Part(),
+    m = p.m,
+    w = 0.72,
+    h = 1.38,
+    d = h / SLOPE,
+    a = 1.46,
+    f = front(),
+    pane: WindowLook = {
+      w: 1.15,
+      h: 1.09,
+      sill: 0,
+      sashes: 3,
+      transom: 0.72,
+      bars: [1, 1],
+      frame: '#e5e3dd',
+      fw: 0.05,
+      deep: 0,
+      arch: 0,
+      room: 'dark',
+    }
+  f.panel(m, -w, -0.13, w, h, 0, WHITE)
+  p.panes.add(f, -0.587, 0.136, 0.587, 1.23, 0.015, pane, 0.36)
+  for (const s of [-1, 1]) {
+    const q: V3[] = [
+      [s * w, 0, -0.13],
+      [s * w, d + 0.08, h],
+      [s * w, 0, h],
+    ]
+    m.face(s > 0 ? q : q.reverse(), WHITE)
+    if (!fine) continue
+    const at = (y: number, z: number): V3 => [s * (w + 0.012), y, z]
+    const g = [at(0.11, 0.205), at(1.165, 1.226), at(0.11, 1.226)]
+    m.face(s > 0 ? g : g.reverse(), { mat: 'metal', tint: '#535859' })
+    for (const y of [0.34, 0.57, 0.8]) tube(m, [at(y, 0.09 + SLOPE * y), at(y, 1.246)], 0.027, 5, WHITE)
+    tube(m, [at(0.08, 0.85), at(0.795, 0.85)], 0.026, 5, WHITE)
+  }
+  f.block(m, -0.77, 1.34, 0.77, 1.414, -d - 0.1, 0.06, DARK)
+  if (fine) {
+    f.block(m, -0.74, 1.241, 0.74, 1.34, -0.03, 0.04, WHITE)
+    f.block(m, -0.74, 0.06, 0.74, 0.147, 0, 0.063, WHITE)
+    for (const u of [-0.59, -0.195, 0.195, 0.59]) f.block(m, u - 0.03, 0.13, u + 0.03, 1.245, 0.011, 0.051, WHITE)
+  }
+  for (const s of [-1, 1]) pair.put(p, [s * a, 0, 0])
+  const n = fine ? 12 : 5,
+    hood = (i: number, y: number, dz: number): V3 => {
+      const t = (2 * i) / n - 1
+      return [t * (a - w + 0.015), y, 1.22 + 0.35 * (1 - t * t) + dz]
+    }
+  for (let i = 0; i < n; i++) {
+    const u = hood(i, 0.05, 0),
+      v = hood(i + 1, 0.05, 0),
+      r = hood(i, 0.05, 0.083),
+      t = hood(i + 1, 0.05, 0.083)
+    pair.m.face([u, v, t, r], WHITE)
+    pair.m.face([r, t, hood(i + 1, 1.8, 0.083), hood(i, 1.8, 0.083)], DARK)
+    pair.m.face([v, u, hood(i, 1.8, 0), hood(i + 1, 1.8, 0)], WHITE)
+  }
+  return pair
+}
+
 function fronts(out: Part, fine: boolean) {
   const g = 61.17,
     face = (u: number, z: number): Face => {
@@ -409,6 +476,8 @@ function fronts(out: Part, fine: boolean) {
   out.on(f45, o, 4.52, 6.25)
   const s = strip(fine)
   for (const u of [2.35, 5.3]) out.on(f46, s, u, EAVE - g + 0.55 * SLOPE, -0.55)
+  const setback = 2.76
+  out.on(f46, upperPair(fine), 3.825, EAVE - g + setback * SLOPE, -setback)
   if (!fine) return
   // No 46: stone boxes under the top windows, a quiet board over each shop window
   for (const u of [1.4, 3.05, 4.7, 6.35]) f46.block(m, u - 0.52, 7.08, u + 0.52, 7.36, 0, 0.2, { mat: 'stone', tint: '#d8d3c6' })
@@ -427,8 +496,10 @@ function fronts(out: Part, fine: boolean) {
 
 const commons = (n: string) => 'https://commons.wikimedia.org/wiki/File:' + n.replaceAll(' ', '_')
 export default landmark({
-  title: 'Salzstraße 45, 46 und 54',
+  title: 'Salzstraße 45, 46, 52 und 54–56',
   sources: [
+    ...west.sources,
+    ...ecke.sources,
     'Geobasis NRW: buildings, aerial picture, 1 m surface model (dl-de/zero-2-0)',
     commons('Muenster Salzstr IMG 2208.JPG'),
     commons('Muenster Salzstr IMG 2210.JPG'),
@@ -519,6 +590,7 @@ export default landmark({
     const f = new Part()
     fronts(f, fine)
     put(f)
+    for (const house of [ecke, west]) root.put(house.build({ fine }), [house.at[0] - AT[0], house.at[1] - AT[1], house.z! - AT[2]])
     return root
   },
 })

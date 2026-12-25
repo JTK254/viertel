@@ -864,11 +864,16 @@ th:last-child {
   height: 100%;
 }
 #ruler {
-  z-index: 6;
+  z-index: 4;
   pointer-events: none;
 }
 #world {
   position: absolute;
+  /* The square canvas also spans unsurveyed holes. Let those clicks reach #geo. */
+  pointer-events: none;
+}
+#world > button {
+  pointer-events: auto;
 }
 #world.mini > :not(canvas) {
   display: none;
@@ -992,7 +997,6 @@ th:last-child {
   z-index: 5;
   width: 32px;
   height: 32px;
-  margin: -16px 0 0 -16px;
   padding: 0;
 }
 .pill {
@@ -1014,6 +1018,7 @@ th:last-child {
 }
 @media (prefers-reduced-motion: no-preference) {
   .face.live::before {
+    pointer-events: none;
     content: '';
     position: absolute;
     z-index: -1;

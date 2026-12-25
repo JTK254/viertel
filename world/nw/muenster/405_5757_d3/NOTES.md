@@ -14,12 +14,13 @@ Metres in the block: x east, y north. Building ids are shortened to their first 
   - Department store beside the Clemenskirche: `Karstadt Münster, Germany - panoramio.jpg`, `Münster, Salzstraße, Karstadt -- 2022 -- 4233.jpg`
   - Stubengasse: `Münster-Blick vom Stadhaus-WUS09927.jpg`
   - Second round: `Münster (Germany) 2026-4.jpg` (department store from the south-west, taxis), `Münster, Germany - panoramio - Foto Fitti (65).jpg` (Salzstraße between the department store and No 13), `Münster, Germany - panoramio (26).jpg` (No 52), `Salzstraße56 Geschaeft A IMG 0552.jpg`, `Salzstraße57 Geschaeft B IMG 0550.jpg`, `Münster, Loergasse, Haus -- 2017 -- 9820.jpg`, `Münster, Ringoldsgasse -- 2020 -- 6739.jpg`, `AnDerClemenskirche8 Wohnhaus A IMG 0582a.jpg`, `Muenster Clemenskirche.jpg`
+  - Garden and east edge, Dietmar Rabich on Commons, `Münster, Clemenskirche -- 2017 -- 9809.jpg`, `Münster, Erbdrostenhof -- 2014 -- 4011.jpg` and `Münster, Erbdrostenhof -- 2020 -- 9174-5.jpg`. The latter shows both wings and the brick and stone against the tiled roof.
 - Landmarks. Each file in `landmarks/` lists its own photos; the texts behind them are:
   - `rathaus` (Rathaus and Stadtweinhaus): press releases of the city of Münster of 9 July 2009, 8 May 2009 and 5 January 1999 (Aloys Röhr, Paul Waldow), the city's page on the exhibition in the Bürgerhalle, Max Geisberg, Die Stadt Münster, volume 3 (1934), K. E. O. Fritsch, Denkmäler deutscher Renaissance (1888, plate on Commons)
   - `clemenskirche`: Geisberg, volume 6 (1941), Wikipedia, a record of Foto Marburg in the Deutsche Digitale Bibliothek
   - `dominikanerkirche` (church and convent gate): Geisberg, volume 6 (1941), Wikipedia
   - `stadthaus` (Stadthaus 1 without its surveyed west wing): opinion of the LWL on its value as a monument, paper V/0293/2016 of the city council
-  - `salzstrasse` (Salzstraße 45, 46, 54), `alter-steinweg-ost` (the building at Alter Steinweg and Mauritzstraße, the west part of Salzstraße 40) and `rampen` (two ramps): survey, surface model, aerial picture and the photos named above
+  - `salzstrasse` (Salzstraße 45, 46, 52 and 54–56), `kaufhaus-dach` (department store), `alter-steinweg-ost` (the building at Alter Steinweg and Mauritzstraße, the west part of Salzstraße 40) and `rampen` (two ramps and the garden): survey, surface model, aerial picture and the photos named above
 - Heights and outlines of the houses that the survey lacks: surface models nDOM50 and DOM1, terrain model DGM1, aerial picture.
 - Lane edges of Salzstraße come from the survey, the house fronts from the footprints.
 
@@ -67,13 +68,9 @@ Other things: the signs of the city on Stadthaus 1, the poles of the partner tow
 
 ## Missing
 
-- The building at Alter Steinweg ends in a plain wall at x 249.98, until block `406_5757` is built. East of x 250 there is nothing yet: Salzstraße, Loerstraße and Alter Steinweg open into emptiness.
+- At x 249.98 the Alter Steinweg model ends in a plain wall. The adjoining block now has a survey. Only the two western Erbdrostenhof parts belong here. Their three floors, stone surrounds and roof colour follow the Commons views, with approximate bay spacing. The main court and entrance belong to the neighbour.
 - Stadthaus 1: a small step in the roof edge where model and survey meet (13.4 to 14.5 m in the survey, 14.1 m in the model).
-- The stucco of Salzstraße 40 is simplified. The upper white dormers of No 46 are left out.
-- The department store has a sloping tiled roof with white dormers behind the street front. Here the edge is a flat roof in the colour of tiles. Its glass pyramid at (147, 125) and the light well at (165, 152) are missing too. All this shows only from the air.
-- The curved wooden louvres on the corner of Salzstraße 52. The survey has them as a flat roof on posts (`DENW49AL0000ClTA`), which looked wrong and is hidden.
-- The white glass dormers on the roof of the department store along Salzstraße.
-- Salzstraße 56 has an ornate middle gable and an oriel, No 55 a round pediment and a glass canopy.
+- The stucco of Salzstraße 40, the relief of No 56 and the interior behind the department store glazing are simplified. The original surveyed plate over No 52 stays hidden. The new landmark carries the blades.
 - Loergasse, the yard at x 176–203, y 87–138, cannot be entered: the surveyed houses close it on all sides. If there is a passage through a house, it is not in the survey.
 - Names on shops are invented, by the kit or in the recipe. No real shop is meant.
 
@@ -91,5 +88,44 @@ Other things: the signs of the city on Stadthaus 1, the poles of the partner tow
 - Whoever walks climbs only about 14 cm at once. Stairs with higher steps need half steps in the collider, see `stadthaus-hoefe.ts`. The kerb of the goods ramp near (131, 44) is higher; the way over it by the street, at (128 to 130, 40 to 42), is free.
 - Fronts surveyed in many short pieces (`bd36a723`, 2.2 m each) get no windows until `bay` and `edge` are cut down to one window for each piece.
 - The colour of a parasol depends on its place in the list. A fifth value (here 8) picks another one; a `tint` would be clearer.
-- No clipped yew: short pieces of hedge stand in for them.
+- Clipped yews need their own mesh. The garden now uses shaped crowns in place of the old hedge pieces.
 - `repaint` changes every ring of a surveyed area at once, also the ones far away.
+
+## Street and roof comparisons
+
+The three ground cameras and photo credits are in `recipe.json`. The measurements below use metres in the survey frame. Roof levels are absolute, window dimensions and heights above the shop floor are local. The building data, DOP and DOM1 are from Geobasis NRW. The photographs supplied observations only.
+
+- Salzstraße 52, looking back towards Stadthaus. The first large mismatch was the missing timber screen above the glazed shop. The 2022 corner views confirm that it returns round the angle. The model has 32 blades from 3.69 m at 0.268 m centres, an estimate where they merge near the turn. Five glazed bays turn into two, with two bands of openings above. In the 1280 × 960 overlay the upper curve is within about 4 px in height, the near glazing foot is at about (838,926) against (821,932) and the far tower corner at (392,215) against (365,228). The latter fixes the direction independently of the shop. The light in the game puts the dark brick in deeper shade.
+- No 56, portrait view. The front runs 10.07 m from (96.06,232.30) to (86.54,235.57). The street eaves are about 13.10 m up and the ridge reaches 79.79 m. The oriel projects 0.60 m. The two lower pairs have 0.86 × 1.91 m lights with round fanlights. The upper pairs have 0.86 × 1.92 m lights. Two hipped dormers flank the gable with five finials. At 1280 px equivalent width the fit to eleven eave, sill, pier and apex points has about 56 px RMS error, worst at the left sill (about 95 px). The tip is low and right by about 79 px overall. Keep the measured roof and party walls. No 55's rounded pediment and 1.48 m projecting canopy are estimates. At No 46 the two upper white dormers are 1.44 m each and set back 2.76 m, with a curved link as in IMG 2208.
+- Klemensstraße, looking east past the rank. The stepped brick return, angled white glazing and entrance bays now read from the side. At 1280 wide the tips of the church move from about (940,180) and (970,198) in the photo to (876,139) and (913,160) in the game. The left eaves run out of frame near x 346 instead of meeting at (370,111). The tree crowns hide more of the east return and the entrance is darker and shallower. The four cars and their direction follow this one view. Their spacing and occupancy can vary.
+- From the air, the glass pyramid at (146.96,123.76) measures 13.14 m square. Its edges turn about 43° from the grid. It rises from 78.72 to 86.44 m against the highest DOM1 cell of 85.98 m. The 12.92 × 5.22 m light well at (164.84,151.83) has its floor at 74.98 m against 74.94 m. The roof has two high groups of seven and ten dormers along Salzstraße, seven lower on the north-east and seventeen to the west. There is more uncertainty in the plant housings and lower terraces. The lower deck at 77.16 m allows the hips to meet the retained walls. Some returns might be closer to 74.4 m.
+- The Klemensstraße bands run from (97.2,68.5) to (117.45,51.84) and (102.3,65.3) to (118.7,51.82), with 3.26 × 1.14 m grass openings inside 3.64 × 1.48 m sett borders. The three centres are (99,65), (108.1,57.6) and (115.5,51). The Salzstraße sett return follows the shop corner to (142,209.35). The garden uses eleven clipped yews, about 0.73–1 m in radius and 1.43–1.84 m high, from aerial spread and the church view. The low rail follows the parterre with its top 0.23–0.36 m above the surveyed ground. The two unconfirmed hedge gaps remain open for the crossing paths.
+
+## Combined scene
+
+Same cameras on the starting revision `2d93fbd` and during the final visual pass, before the east wing styling. High quality, headless browser, loaded surroundings and shadows, 12 successive frames per view. Each pair reads earlier → later. These include the other blocks on screen. The medians are wall-clock intervals on a heavily shared machine. They vary too much to infer a steady frame rate or isolate GPU and worker time.
+
+| View | Draw calls | Triangles, millions | Median interval, ms |
+| --- | ---: | ---: | ---: |
+| No 52 | 279 → 280 | 8.648 → 8.757 | 37.0 → 23.9 |
+| Klemensstraße | 282 → 288 | 8.278 → 8.396 | 20.9 → 39.4 |
+| No 56 | 224 → 224 | 8.075 → 8.174 | 24.1 → 34.0 |
+| Roof | 254 → 254 | 10.119 → 10.218 | 34.7 → 47.1 |
+| Store from the north | 273 → 273 | 9.752 → 9.860 | 17.5 → 35.3 |
+
+Block assembly counts below include solid, overlay and clear geometry. Download estimates sum the eight compressed landmark payloads and list the gzipped recipe separately. They exclude shared city assets and cache effects. No in-game network trace was taken.
+
+## Detail check
+
+- Level: Ultra
+- Buildings: Checked the Rathaus and Stadthaus courts, both churches, the retail streets, back roofs, the south-west store entrance and the east boundary. Rebuilt the corner at No 52, oriel and gable at 56, pediment at 55, upper dormers at 46 and the store roof, glazing and returns. Compared nearby and distant silhouettes.
+- Ground: Checked the overhead plan, sett rows, slab crossings, both ramps, stairs and transitions to adjoining streets. The three inset grass openings have sett rims. Gravel reaches the four garden openings. No bank or open water crosses this block.
+- Green: Compared tree rows, shadow and visibility of the shop doors from either end. Kept the light, narrow substitutes for ginkgos and gave the garden clipped crowns and a low rail. The bed contents and seasonal foliage are approximate.
+- Street: Shifted three bicycles and the bin clear of the glass corner, removed the bushes at the approach, placed café seats by the parasols and turned the four-car rank north-west. Checked posts, seats, grates, gates and the steps from both directions.
+- Materials: Sampled photo and game patches at equal scale. Mean RGB at the timber turn was (88,32,27) → (75,37,25), paving (166,162,158) → (174,157,136), shaded masonry (102,102,107) → (38,34,35) and store brick (110,52,34) → (79,43,32). Sun, shadows and exposure explain part of the difference. Kept the correction local.
+- Movement: Live collision meshes from six blocks, walker and vehicles at 30 Hz. Passed 63 walking routes in both directions plus 16 intended collision stops, 5,634.8 m overall. Tested front and oblique approaches, the garden gates, arcades, courts, both ramps and adjoining blocks. Ten drives covering 861.2 m on three streets and both ramps had zero impacts or displaced parked cars.
+- Views: 156,212,237 | 96.6,240,216 | 78,62,77 | 173,184,205 | 177,36,320 | 244,130,307
+- Cost: Near triangles 985,910 → 1,029,514 and far 49,895 → 54,445. Compressed landmarks 2,112 → 2,234 KiB near and 148 → 190 KiB far, recipe 11,726 → 12,815 bytes. Combined views added 0–6 calls. Four of five median intervals increased in the shared run above. Sustained performance needs a quieter machine.
+- Remaining: The No 56 overlay, the inferred front at 54, the depth of the store entrance, lower terraces, the taxi positions, the unconfirmed Loergasse passage and the palace edge remain approximate. See Doubts and Missing for earlier uncertainties.
+- Measurements: Three camera fits, floor openings and roof breaks are recorded above. The screen was the largest street correction and the 13.14 m pyramid the largest roof correction. The 1 m height grid smooths ridges and small dormers.
+- Review: A separate visual review compared the curved corner, west shop, No 56 and skyline to the references. Corrected the hanging north gutter to follow the drop from 74.42 to 71.96 m and the rise to 73.08 m. Rechecked the corner and roof, the garden rail against the terrain and the shop approaches. Repeated the full movement suite with the final geometry.
