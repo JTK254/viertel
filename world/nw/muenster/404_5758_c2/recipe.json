@@ -4,12 +4,24 @@
   "by": ["JTK254"],
   "agents": ["Claude Opus 5.6"],
   "about": "Houses of around 1900 and brick flats between Schmale Straße, Stübbenstraße and Grevener Straße, a blue Art Nouveau front on Steinfurter Straße, and the old trees of the Überwasser cemetery.",
-  "view": [176.5, 100, 6, 6, 60],
-  "compared": [],
-  "problems": [],
+  "view": [171.2, 92, 3, 6, 62],
+  "compared": [
+    { "view": [181.16, 131.59, 290.5, 15.3, 45.6], "photo": "https://commons.wikimedia.org/wiki/File:Grevener_Stra%C3%9Fe_11_Wohnhaus_A_IMG_2795.jpg", "by": "RoxFuchs, CC BY-SA 4.0", "differs": "The painted brick shows red and grey bricks between white joints instead of one even coat. A downpipe crosses the front, the plinth is smooth, the pale band under the roof, the shutters, the memorial tablet and the scrollwork of the cellar grilles are missing." }
+  ],
+  "problems": [
+    [169.2, 136.8, "near", "Painted brick of no. 11 is too colourful, and a downpipe runs over the front."],
+    [174, 128, "life", "The second row of parked cars is missing, the surveyed road is too narrow for it."],
+    [179, 110, "near", "The low fence before no. 6 is black iron, it is a picket fence of wood."],
+    [180, 109.4, "green", "The weeping birch before no. 6 is an ordinary young birch."],
+    [176, 185, "outline", "Most fronts north of no. 13 are guessed from the aerial picture, no free photo was found."],
+    [225, 190, "near", "Shop fronts on Steinfurter Straße have made-up names, windows and awnings."],
+    [50, 45, "ground", "The store yard in the cemetery has bare ground but no heaps, fence or huts."],
+    [26, 135, "near", "The kit put a shop with an awning into the side of the corner house, arched windows belong there."]
+  ],
   "landmarks": [
     { "src": "blaues-haus", "replaces": ["DENW49AL0000a3Yr"], "wear": 0.6 },
-    { "src": "eckhaus-erker" }
+    { "src": "eckhaus-erker" },
+    { "src": "giebel-9-11", "wear": 0.6 }
   ],
   "buildings": {
     "DENW49AL00009WAn": { "style": "altbau-brick", "wall": { "mat": "brick", "tint": "#69302b" }, "base": { "mat": "stone", "tint": "#c9c5ba" }, "baseH": 1, "trim": { "mat": "stone", "tint": "#d0ccc2" }, "roof": { "mat": "roof-tile", "tint": "#3c4148" }, "floors": 3, "bay": 2.6, "surround": "arch", "course": "all", "bands": true, "dormers": "shed", "win": { "w": 1.15, "h": 2, "sill": 0.8, "sashes": 2, "transom": 0.68, "frame": "#e4e3de" } },
@@ -58,8 +70,8 @@
     "DENW49AL00009WCm": { "style": "town-plaster", "wall": { "mat": "plaster", "tint": "#bab5aa" }, "base": { "mat": "plaster", "tint": "#87827a" }, "roof": { "mat": "roof-tile", "tint": "#4c4b4b" }, "floors": 2, "ground": 3.6, "storey": 3.2, "bay": 2.5, "surround": "sill", "dormers": "flat", "win": { "w": 1.15, "h": 1.6, "sill": 0.85, "sashes": 2, "transom": 0.7, "frame": "#e4e3de" } },
     "UUID_00ae9745-eb7d-44b3-bc99-6e4caabf72a4": { "style": "town-brick", "wall": { "mat": "brick-fine", "tint": "#3a3432" }, "base": { "mat": "brick-fine", "tint": "#322d2b" }, "baseH": 0.6, "trim": { "mat": "paint", "tint": "#cfcfcb" }, "roof": { "mat": "roof-tile", "tint": "#303338" }, "floors": 2, "ground": 3.2, "storey": 3, "bay": 2.9, "surround": "frame", "dormers": "gable", "chimneys": 0, "skylights": 0.15, "win": { "w": 1.1, "h": 1.7, "sill": 0.5, "sashes": 1, "frame": "#e4e3de", "fw": 0.09 }, "gutter": "#3b3d40" },
     "UUID_f603942b-dbd7-411f-9369-9437378d875e": { "style": "garage", "wall": { "mat": "brick-fine", "tint": "#3a3432" }, "roof": { "mat": "wood", "tint": "#5d564d" } },
-    "DENW49AL00009WCF": { "style": "altbau-plaster", "wall": { "mat": "plaster", "tint": "#aaa199" }, "base": { "mat": "plaster", "tint": "#a0968d" }, "baseH": 1.8, "trim": { "mat": "stone", "tint": "#8c7667" }, "roof": { "mat": "roof-tile", "tint": "#6e4a3a" }, "floors": 1, "ground": 4, "lift": 1.7, "bay": 2.3, "surround": "frame", "course": "none", "cornice": "none", "dormers": "none", "chimneys": 1, "skylights": 0.3, "eave": 0.55, "verge": 0.3, "win": { "w": 1, "h": 2.05, "sill": 0.75, "sashes": 1, "transom": 0.72, "frame": "#e4e3de" }, "sides": { "E": { "door": "none", "course": "none", "surround": "frame", "rows": [{ "z": -1.5, "w": 0.85, "h": 0.95, "sashes": 1, "transom": 0, "bars": [4, 1], "frame": "#d9d7d2", "room": "dark", "at": [3.5, 5.9, 8] }, { "z": 0.95, "at": [1.72, 3.67, 5.95, 7.95], "w": 1.02, "h": 2.15, "sashes": 1, "transom": 0.72 }, { "z": 5, "at": [3.89, 5.97], "w": 0.92, "h": 1.75, "arch": 0.45, "sashes": 1, "transom": 0.7 }, { "z": 5.25, "at": [2.27, 7.6], "w": 0.62, "h": 0.62, "sashes": 1, "transom": 0 }, { "z": 7.45, "at": [4.7, 5.16], "w": 0.26, "h": 0.62, "arch": 0.13, "sashes": 1, "transom": 0 }] } } },
-    "DENW49AL00009WCD": { "style": "altbau-brick", "wall": { "mat": "brick", "tint": "#8a807a" }, "base": { "mat": "plaster", "tint": "#8f8680" }, "baseH": 1.8, "trim": { "mat": "stone", "tint": "#83695c" }, "roof": { "mat": "roof-tile", "tint": "#7d4f3b" }, "floors": 1, "ground": 4.1, "lift": 1.7, "bay": 2.3, "surround": "frame", "quoins": true, "course": "none", "cornice": "none", "dormers": "none", "chimneys": 1, "skylights": 0.3, "eave": 0.5, "verge": 0.3, "win": { "w": 1, "h": 2.1, "sill": 0.8, "sashes": 2, "transom": 0.7, "frame": "#e4e3de" }, "sides": { "E": { "door": "none", "course": "none", "surround": "lintel", "rows": [{ "z": -1.5, "w": 0.85, "h": 0.95, "sashes": 1, "transom": 0, "bars": [4, 1], "frame": "#d9d7d2", "room": "dark", "at": [1.8, 3.72, 5.9] }, { "z": 1, "at": [1.8, 3.72, 5.9, 7.78], "w": 1.1, "h": 2.25, "sashes": 2, "transom": 0.7 }, { "z": 4.95, "at": [3.72, 5.68], "w": 0.92, "h": 1.8, "sashes": 1, "transom": 0 }, { "z": 5.2, "at": [2.03, 7.42], "w": 0.45, "h": 0.55, "sashes": 1, "transom": 0 }, { "z": 7.5, "at": [4.48, 4.86], "w": 0.22, "h": 0.42, "arch": 0.11, "sashes": 1, "transom": 0 }] } } },
+    "DENW49AL00009WCF": { "style": "altbau-plaster", "wall": { "mat": "plaster", "tint": "#9e9690" }, "base": { "mat": "plaster", "tint": "#a0968d" }, "baseH": 1.8, "trim": { "mat": "stone", "tint": "#7b665b" }, "roof": { "mat": "roof-tile", "tint": "#5a4238" }, "floors": 1, "ground": 4, "lift": 1.7, "bay": 2.3, "surround": "frame", "course": "none", "cornice": "none", "dormers": "none", "chimneys": 1, "skylights": 0.3, "eave": 0.55, "verge": 0.3, "win": { "w": 1, "h": 2.05, "sill": 0.75, "sashes": 1, "transom": 0.72, "frame": "#e4e3de" }, "sides": { "E": { "door": "none", "course": "none", "surround": "none", "rows": [{ "z": -1.5, "w": 0.85, "h": 0.95, "sashes": 1, "transom": 0, "bars": [4, 1], "frame": "#d9d7d2", "room": "dark", "at": [3.5, 5.9, 8] }, { "z": 0.95, "at": [1.72, 3.67, 5.95, 7.95], "w": 1.02, "h": 2.15, "sashes": 1, "transom": 0.72 }, { "z": 7.45, "at": [4.7, 5.16], "w": 0.26, "h": 0.62, "arch": 0.13, "sashes": 1, "transom": 0 }] } }, "quoins": false },
+    "DENW49AL00009WCD": { "style": "altbau-brick", "wall": { "mat": "brick", "tint": "#837c7b" }, "base": { "mat": "plaster", "tint": "#8f8680" }, "baseH": 1.8, "trim": { "mat": "stone", "tint": "#7b665b" }, "roof": { "mat": "roof-tile", "tint": "#6b4838" }, "floors": 1, "ground": 4.1, "lift": 1.7, "bay": 2.3, "surround": "frame", "quoins": true, "course": "none", "cornice": "none", "dormers": "none", "chimneys": 1, "skylights": 0.3, "eave": 0.5, "verge": 0.3, "win": { "w": 1, "h": 2.1, "sill": 0.8, "sashes": 2, "transom": 0.7, "frame": "#e4e3de" }, "sides": { "E": { "door": "none", "course": "none", "surround": "none", "rows": [{ "z": -1.5, "w": 0.85, "h": 0.95, "sashes": 1, "transom": 0, "bars": [4, 1], "frame": "#d9d7d2", "room": "dark", "at": [1.8, 3.72, 5.9] }, { "z": 1, "at": [1.8, 3.72, 5.9, 7.78], "w": 1.1, "h": 2.25, "sashes": 2, "transom": 0.7 }, { "z": 7.5, "at": [4.48, 4.86], "w": 0.22, "h": 0.42, "arch": 0.11, "sashes": 1, "transom": 0 }] } } },
     "DENW49AL00009WCc": { "style": "town-plaster", "wall": { "mat": "plaster", "tint": "#c2bfb7" }, "roof": { "mat": "roof-tile", "tint": "#63605c" }, "dormers": "none" },
     "UUID_ad6fb73d-4662-4fc1-9c8a-6f8e2f3e63da": { "style": "town-plaster", "wall": { "mat": "plaster", "tint": "#d0cfcb" }, "base": { "mat": "plaster", "tint": "#8b8984" }, "trim": { "mat": "plaster", "tint": "#b9b7b2" }, "roof": { "mat": "roof-tile", "tint": "#45474b" }, "floors": 3, "ground": 3.2, "storey": 2.9, "bay": 2.6, "surround": "none", "dormers": "none", "chimneys": 1, "win": { "w": 1.3, "h": 1.45, "sill": 0.85, "sashes": 2, "frame": "#e4e3de" } },
     "UUID_4b819c2f-506d-4017-b1ee-611b70e04ff8": { "style": "town-plaster", "wall": { "mat": "plaster", "tint": "#d0cfcb" }, "base": { "mat": "plaster", "tint": "#8b8984" }, "trim": { "mat": "plaster", "tint": "#b9b7b2" }, "roof": { "mat": "roof-flat", "tint": "#5c5e60" }, "floors": 1, "ground": 3.2, "storey": 2.9, "bay": 2.6, "surround": "none", "dormers": "none", "chimneys": 1, "win": { "w": 1.3, "h": 1.45, "sill": 0.85, "sashes": 2, "frame": "#e4e3de" } },
@@ -133,6 +145,7 @@
     "DENW49AL00009WAq": { "style": "house-plaster", "wall": { "mat": "plaster", "tint": "#cbc8bf" }, "roof": { "mat": "roof-tile", "tint": "#3f4147" }, "dormers": "none", "skylights": 0.4 }
   },
   "paint": [
+    { "s": "concrete", "r": "lane", "tint": "#5f5c56", "p": [[113.5, 83], [117, 82], [128.5, 108], [133.5, 128.5], [133, 131.5], [124.5, 136], [125.6, 147.2], [146, 146.4], [173, 141.4], [173.4, 144.6], [146, 149.8], [122.6, 151], [121, 133.5], [129, 129], [125, 109]] },
     { "s": "paving", "r": "walk", "tint": "#625f59", "under": true, "p": [[0, 131], [9, 128], [25, 121], [28, 108], [60, 101.5], [100, 91], [140, 76], [165, 66], [200, 60.5], [250, 58.5], [250, 212], [232, 224], [205, 250], [0, 250]] },
     { "s": "asphalt", "r": "yard", "tint": "#55544f", "under": true, "p": [[52, 141], [70, 124], [77, 139], [96, 172], [106, 193], [88, 211], [76, 204], [64, 182], [60, 160]] },
     { "s": "paving", "r": "yard", "tint": "#605d56", "under": true, "p": [[60, 157], [73, 166], [82, 160], [76, 142], [64, 144]] },
@@ -164,10 +177,10 @@
     { "s": "grass", "r": "green", "under": true, "p": [[197, 116], [205, 118], [212, 104], [198, 104]] },
     { "s": "grass", "r": "green", "under": true, "p": [[228, 126], [246, 127], [250, 122], [240, 113], [230, 110], [226, 118]] },
     { "s": "forest", "r": "green", "tint": "#4d4232", "under": true, "p": [[212, 78], [217, 78], [220, 67], [214, 62], [213, 68]] },
-    { "s": "paving-red", "r": "walk", "tint": "#7a4a40", "rows": 105, "p": [[29, 101], [45, 101.8], [60, 100.8], [80, 96.4], [100, 89.6], [120, 81.7], [140, 73.6], [157, 67.1], [157.6, 69], [140.7, 75.6], [120.8, 83.7], [100.8, 91.6], [80.6, 98.4], [60.3, 102.8], [45, 103.8], [29, 103]] },
-    { "s": "paving-red", "r": "walk", "tint": "#7a4a40", "rows": 95, "p": [[172, 61.6], [190, 58.7], [205, 57.6], [222, 57], [222, 58.8], [205, 59.4], [190, 60.6], [172.4, 63.5]] },
-    { "s": "asphalt", "r": "walk", "tint": "#92363a", "p": [[222.5, 56.9], [238.6, 56.4], [238.6, 58.2], [222.5, 58.7]] },
-    { "s": "asphalt", "r": "road", "tint": "#6d3a38", "p": [[0, 119.8], [6, 116.2], [11.5, 114.4], [17.6, 115.6], [17.2, 118.2], [13.4, 123.5], [8.3, 127], [0, 131]] },
+    { "s": "paving-red", "r": "walk", "tint": "#5e413b", "rows": 105, "p": [[29, 101], [45, 101.8], [60, 100.8], [80, 96.4], [100, 89.6], [120, 81.7], [140, 73.6], [157, 67.1], [157.6, 69], [140.7, 75.6], [120.8, 83.7], [100.8, 91.6], [80.6, 98.4], [60.3, 102.8], [45, 103.8], [29, 103]] },
+    { "s": "paving-red", "r": "walk", "tint": "#5e413b", "rows": 95, "p": [[172, 61.6], [190, 58.7], [205, 57.6], [222, 57], [222, 58.8], [205, 59.4], [190, 60.6], [172.4, 63.5]] },
+    { "s": "asphalt", "r": "walk", "tint": "#7a3336", "p": [[222.5, 56.9], [238.6, 56.4], [238.6, 58.2], [222.5, 58.7]] },
+    { "s": "asphalt", "r": "road", "tint": "#573539", "p": [[0, 119.8], [6, 116.2], [11.5, 114.4], [17.6, 115.6], [17.2, 118.2], [13.4, 123.5], [8.3, 127], [0, 131]] },
     { "s": "sett", "r": "road", "tint": "#57504a", "p": [[13.4, 123.5], [17.2, 118.2], [19.5, 119.6], [22.6, 126.2], [18.8, 128.3]] },
     { "s": "paving", "r": "walk", "tint": "#726d64", "rows": 112, "p": [[24, 122.5], [41, 115.5], [36.5, 111.8], [29.5, 112.5], [22, 117.8]] },
     { "s": "compacted", "r": "yard", "tint": "#5f5646", "p": [[41, 56], [50, 58], [58, 52], [62, 33], [52, 27], [42, 30]] },
@@ -177,7 +190,8 @@
     { "s": "asphalt", "r": "yard", "tint": "#3f688c", "p": [[235.48, 77.36], [237.91, 78.54], [235.72, 83.04], [233.29, 81.86]] },
     { "s": "asphalt", "r": "yard", "tint": "#3f688c", "p": [[240.68, 79.86], [243.11, 81.04], [240.92, 85.54], [238.49, 84.36]] },
     { "s": "asphalt", "r": "yard", "tint": "#3f688c", "p": [[244.28, 81.56], [246.71, 82.74], [244.52, 87.24], [242.09, 86.06]] },
-    { "s": "concrete", "r": "lane", "tint": "#5f5c56", "p": [[113.5, 83], [117, 82], [128.5, 108], [133.5, 128.5], [133, 131.5], [124.5, 136], [125.6, 147.2], [146, 146.4], [173, 141.4], [173.4, 144.6], [146, 149.8], [122.6, 151], [121, 133.5], [129, 129], [125, 109]] },
+    { "s": "paving", "r": "walk", "tint": "#625f59", "p": [[0, 131.4], [8.3, 127.2], [13.4, 123.7], [18.8, 128.3], [9, 131.5], [0, 135]] },
+    { "s": "paving", "r": "walk", "tint": "#726d64", "rows": 112, "p": [[21, 119.6], [24, 123], [33.8, 118.6], [30, 110.5], [33, 107], [30, 105.6], [25, 110]] },
     { "s": "forest", "r": "green", "tint": "#4d4232", "p": [[30, 110.5], [34.5, 115], [48.8, 112.5], [49.5, 107.2], [40, 105.4], [33, 107]] }
   ],
   "lines": [
@@ -248,5 +262,10 @@
     [231.5, 143.5, 150],
     [220, 160, 60]
   ],
-  "noCars": []
+  "noCars": [
+    [16.8, 121.9, 1.5],
+    [70.1, 228.5, 1],
+    [32.4, 153.9, 1],
+    [21.8, 125.9, 1]
+  ]
 }
