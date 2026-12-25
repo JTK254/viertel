@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { claimIn, placeOf } from '../site/claims.ts'
-import { isProject, SLUG } from '../tools/github.ts'
+import { isProject, MAX_CLAIMS, SLUG } from '../tools/github.ts'
 import { branchOf, keyOf, openTasks } from '../tools/tasks.ts'
 import { bench, BLOCKS, ENGINE, KIT, MARK } from './bench.ts'
 
@@ -50,16 +50,16 @@ test('claims are kept in order', () => {
     issue(20, `claim: ${keys[13]}`, 'gil', 50, { locked: true }),
     issue(21, `claim: ${keys[14]}`, 'gil', 49),
   ]
-  // Who was first, what is open, who has gone quiet, three for each person. Every run looks at all claims, because GitHub drops waiting runs in a rush.
-  // fay's first claim has run out (16), so her fourth may stay (19); cy has handed in 8, which does not run out.
-  assert.deepEqual(closes('issues', ...all), [2, 3, 4, 6, 14, 16, 20, 21])
-  for (const n of [2, 3, 4, 6, 14, 16, 21]) assert.ok(said(n).length > 20)
+  // Who was first, what is open, who has gone quiet. Every run looks at all claims, because GitHub drops waiting runs in a rush.
+  // fay's first claim has run out (16), so only her three newer claims stay; cy has handed in 8, which does not run out.
+  assert.deepEqual(closes('issues', ...all), [2, 3, 4, 6, 16, 20, 21])
+  for (const n of [2, 3, 4, 6, 16, 21]) assert.ok(said(n).length > 20)
   assert.match(said(6), /No word for 30 hours/)
   assert.deepEqual(labels(1), ['claim', 'block'])
   assert.deepEqual([...labels(2), ...labels(4), ...labels(5)], [])
   assert.deepEqual(labels(15), ['wrong'])
   // Every three hours also whose last word came from somebody else (10); that costs a request for each claim.
-  assert.deepEqual(closes('schedule', ...all), [2, 3, 4, 6, 10, 14, 16, 20, 21])
+  assert.deepEqual(closes('schedule', ...all), [2, 3, 4, 6, 10, 16, 20, 21])
   // and then everything is in order: another run changes nothing
   const settled = JSON.stringify(issues())
   robot('issues')
@@ -90,17 +90,29 @@ test('an old issue does not take a task from the person who works on it', () => 
 })
 
 test('a claim that is refused does not get in the way of others', () => {
+  const active = keys.slice(0, MAX_CLAIMS),
+    next = keys[MAX_CLAIMS],
+    refused = active.length + 1,
+    l = [
+      ...active.map((key, k) => issue(k + 1, `claim: ${key}`, 'dan', 5, { labels: claim })),
+      issue(refused, `claim: ${next}`, 'dan', 2),
+      issue(refused + 1, `claim: ${next}`, 'fay', 1), // dan is over the limit, so fay can take this task
+    ]
+  assert.deepEqual(closes('issues', ...l), [refused])
+  assert.match(said(refused), /working on 10 tasks already/)
+  assert.deepEqual(labels(refused + 1), ['claim', 'block'])
+})
+
+test('a claim on an occupied block does not use up the last place', () => {
   const l = [
-    ...[0, 1, 2].map(k => issue(1 + k, `claim: ${keys[k]}`, 'dan', 5, { labels: claim })),
-    issue(4, `claim: ${keys[3]}`, 'dan', 2), // one too many …
-    issue(5, `claim: ${keys[3]}`, 'fay', 1), // … so this one is the first
-    ...[6, 7].map(k => issue(k, `claim: ${keys[k]}`, 'gil', 5, { labels: claim })),
-    issue(8, `claim: ${keys[0]}`, 'gil', 2), // dan is there …
-    issue(9, `claim: ${keys[8]}`, 'gil', 1), // … so this is only the third
+    issue(1, `claim: ${keys[0]}`, 'dan', 5, { labels: claim }),
+    ...keys.slice(1, MAX_CLAIMS).map((key, k) => issue(k + 2, `claim: ${key}`, 'gil', 5, { labels: claim })),
+    issue(MAX_CLAIMS + 1, `claim: ${keys[0]}`, 'gil', 2),
+    issue(MAX_CLAIMS + 2, `claim: ${keys[MAX_CLAIMS]}`, 'gil', 1),
   ]
-  assert.deepEqual(closes('issues', ...l), [4, 8])
-  assert.match(said(4), /working on 3 tasks already/)
-  assert.match(said(8), /dan has been on this since #1/)
+  assert.deepEqual(closes('issues', ...l), [MAX_CLAIMS + 1])
+  assert.match(said(MAX_CLAIMS + 1), /dan has been on this since #1/)
+  assert.deepEqual(labels(MAX_CLAIMS + 2), ['claim', 'block'])
 })
 
 test('a block and its landmarks are one place', () => {
@@ -112,8 +124,8 @@ test('a block and its landmarks are one place', () => {
   assert.deepEqual(closes('issues', issue(1, block, 'ada', 3), issue(2, mark, 'bob', 2)), [2])
 })
 
-test('someone who claims everything keeps three', () => {
-  assert.equal(closes('issues', ...keys.map((k, n) => issue(n + 1, `claim: ${k}`, 'eve'))).length, keys.length - 3)
+test('someone who claims everything keeps ten', () => {
+  assert.equal(closes('issues', ...keys.map((k, n) => issue(n + 1, `claim: ${k}`, 'eve'))).length, keys.length - 10)
 })
 
 test('titles are read kindly, and branches lead back to their task', () => {

@@ -43,7 +43,7 @@ const issues = (await pages<Issue>('issues?state=open&sort=created&direction=asc
   open = new Set(openTasks(issues).map(t => t.key)),
   pulls = await pages<{ user: { login: string }; head: { ref: string } }>('pulls?state=open'),
   taskOf = (i: Issue) => claimIn(i.title)!,
-  /** Work that is handed in and waits for a review does not run out, and does not count towards the three. */
+  /** Work that is handed in and waits for a review does not run out, and does not count towards the limit. */
   handedIn = (i: Issue) => pulls.some(p => p.user.login === i.user.login && p.head.ref === branchOf(taskOf(i)))
 /** When an issue became a claim on its task: written, opened again or renamed, whichever came last. */
 async function since(i: Issue) {
@@ -92,8 +92,8 @@ await sift(async i => {
   if (hours(last) > LEASE_HOURS)
     return `No word for ${Math.floor(hours(last))} hours, so \`${taskOf(i)}\` is open for others again. If you are still on it, commit your work and claim it once more; your branch is still yours.`
 })
-// One person in each place, and three tasks for each person. Whoever was there first counts, by the time the issue became this claim and not by
-// its number, and a claim that this robot has confirmed counts before one that it has never seen.
+// One person per place, up to MAX_CLAIMS unfinished tasks per person. Confirmed claims come first.
+// Then sort by the time the issue became this claim, using its number to break ties.
 const at = new Map<Issue, number>(),
   alone = (i: Issue) => !claims.some(q => q !== i && placeOf(taskOf(q)) === placeOf(taskOf(i)))
 for (const i of claims) at.set(i, alone(i) ? +new Date(i.created_at) : await since(i))
@@ -114,7 +114,7 @@ await sift(i => {
     return taskOf(first) === taskOf(i)
       ? `${first.user.login} has been on this since #${first.number}. ${next}`
       : `${first.user.login} is working in this block, see #${first.number}. One person at a time, because both would change the same files. ${next}`
-  // Nobody loses a confirmed task because of this: a pull request that was closed without a merge counts again, and that can make it four.
+  // Closing a pull request without merging can put its author over the limit. Keep all confirmed claims.
   if (!handedIn(i) && !confirmed(i) && n >= MAX_CLAIMS)
     return `You are working on ${MAX_CLAIMS} tasks already. Hand in or release one, then take this one.`
   holder.set(placeOf(taskOf(i)), i)

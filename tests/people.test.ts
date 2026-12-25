@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
+import { MAX_CLAIMS } from '../tools/github.ts'
 import { bench, BLOCKS, COMPARED, folder, MARK } from './bench.ts'
 
 const { issues, join, change, robot, build, tower, seed } = bench(),
@@ -25,24 +26,27 @@ test('one person at a time works in a block', () => {
   assert.ok(done.ok, done.said)
 })
 
-test('what is handed in does not take one of the three places', () => {
-  const cy = join('cy'),
-    [a, b, c, d, e] = BLOCKS.slice(2, 7)
-  for (const t of [a, b, c]) assert.ok(cy.desk('claim', `block:${t}`).ok)
-  assert.match(cy.desk('claim', `block:${d}`).said, /working on 3 tasks already.*Hand in or release one first/s)
-  assert.equal(cy.git('branch', '--show-current'), `block/${c}`)
-  build(cy, c, 'draft')
+test('handing in work frees a place at the claim limit', () => {
+  // Use a separate city so these claims leave the other tests' blocks free.
+  const { join, build, change, robot } = bench(),
+    cy = join('cy'),
+    active = BLOCKS.slice(0, MAX_CLAIMS),
+    last = active.at(-1)!,
+    [next, extra] = BLOCKS.slice(MAX_CLAIMS)
+  for (const t of active) assert.ok(cy.desk('claim', `block:${t}`).ok)
+  assert.match(cy.desk('claim', `block:${next}`).said, /working on 10 tasks already.*Hand in or release one first/s)
+  assert.equal(cy.git('branch', '--show-current'), `block/${last}`)
+  build(cy, last, 'draft')
   assert.ok(cy.deskWith({ FAKE_LAG: '9' }, ['submit', 'Done.']).ok)
-  assert.ok(cy.desk('claim', `block:${d}`).ok) // at once, although GitHub's search does not know the pull request yet
-  assert.ok(!cy.desk('claim', `block:${e}`).ok)
-  const his = (n: number) => issues()[n - 1].user.login === 'cy' && /^claim/.test(issues()[n - 1].title)
-  assert.deepEqual(robot().filter(his), [])
-  // the maintainer closes the pull request without merging it, so cy has four: he keeps what he is working on
+  assert.ok(cy.desk('claim', `block:${next}`).ok) // at once, although GitHub's search does not know the pull request yet
+  assert.ok(!cy.desk('claim', `block:${extra}`).ok)
+  assert.deepEqual(robot(), [])
+  // Closing the pull request puts cy over the limit, but he keeps the confirmed claims.
   change(l => {
-    l.find((i: any) => i.pull_request?.head === `cy:block/${c}`).state = 'closed'
+    l.find((i: any) => i.pull_request?.head === `cy:block/${last}`).state = 'closed'
   })
-  assert.deepEqual(robot('issues').filter(his), [])
-  assert.deepEqual(robot().filter(his), [])
+  assert.deepEqual(robot('issues'), [MAX_CLAIMS + 1]) // only the closed pull request
+  assert.deepEqual(robot(), [MAX_CLAIMS + 1])
 })
 
 test('an old issue that is opened again does not take the task from the one who works on it', () => {

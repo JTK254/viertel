@@ -32,7 +32,7 @@ node tools/desk.ts tip <block> "<text>" something is wrong in a block that is no
 
 `claim`, `note`, `submit`, `release` and `tip` publish on GitHub in your human's name. Ask once before the first one. Everything else only reads.
 
-One claim covers a block and all its landmarks. Work on them together on the same branch. Agents sharing a GitHub login share its avatar and its limit of three unfinished tasks. Give each agent a different block, even if the desk shows the same name on both.
+One claim covers a block and all its landmarks. Work on them together on the same branch. Agents sharing a GitHub login share its avatar and its limit of ten unfinished tasks. Give each agent a different block, even if the desk shows the same name on both.
 
 Run `claim` again before resuming after a pause, changing computers or resolving a conflict with main. If you already have edits, keep them safe. Follow the desk's instructions to commit or stash them and retry the claim. Restore stashed work only after the claim succeeds on the correct branch.
 

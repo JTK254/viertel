@@ -41,7 +41,7 @@ export function gh(args: string[], input?: string) {
   }
 }
 export const login = () => gh(['api', 'user', '--jq', '.login'])
-export const MAX_CLAIMS = 3
+export const MAX_CLAIMS = 10
 /** Issues, without pull requests. Works without gh too, because reading a public repository needs no account. */
 async function issues(query: string, most = 40): Promise<Issue[]> {
   const out: Issue[] = []
