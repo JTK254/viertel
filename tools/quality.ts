@@ -1,4 +1,5 @@
 // The files can establish evidence and level. Fidelity itself is reviewed against spec/QUALITY.md.
+import { isDeepStrictEqual } from 'node:util'
 import type { Recipe } from '../kit/types.ts'
 import { FINISHED, LEVELS, type Level } from '../site/levels.ts'
 import { levelOf } from './board.ts'
@@ -55,6 +56,30 @@ export function passProblems(before: Recipe | undefined, after: Recipe, seen: bo
   if (pr && added.some(p => p.by.toLowerCase() !== pr.user.toLowerCase()))
     out.push(`The new pass has to name who did it: "by": "${pr.user}".`)
   return out
+}
+
+/** Whether more entries in "hide" are all that tells two recipes of a block apart. That is how a landmark that reaches into the next block takes
+ *  the surveyed piece away there (spec/LANDMARK.md). */
+export function onlyHides(before: Recipe | undefined, after: Recipe | undefined): boolean {
+  if (!before || !after) return false
+  const { hide: was = [], ...old } = before,
+    { hide: now = [], ...rest } = after
+  return now.length > was.length && was.every(id => now.includes(id)) && isDeepStrictEqual(old, rest)
+}
+
+/** The blocks of a change that made room for a landmark next door and nothing else. Nobody has worked on them, so nobody has to prove their detail. */
+export function madeRoom(files: string[], recipes: (folder: string) => [Recipe | undefined, Recipe | undefined]): string[] {
+  const parts = files.map(f => /^(world\/[a-z]+\/[a-z-]+\/(\d+_\d+_[a-d][1-4]))\/(.+)$/.exec(f)).filter(m => !!m),
+    modelled = new Set(parts.filter(m => m[3].startsWith('landmarks/')).map(m => m[2]))
+  return [...new Map(parts.map(m => [m[2], m[1]]))]
+    .filter(
+      ([block, folder]) =>
+        !modelled.has(block) &&
+        modelled.size > 0 &&
+        parts.every(m => m[2] !== block || /^(recipe\.json|postcard\.webp)$/.test(m[3])) &&
+        onlyHides(...recipes(folder)),
+    )
+    .map(([block]) => block)
 }
 
 export const tileBlocks = (tile: string) => [...'abcd'].flatMap(c => [1, 2, 3, 4].map(i => `${tile}_${c}${i}`))

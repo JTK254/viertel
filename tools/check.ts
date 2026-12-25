@@ -17,7 +17,7 @@ import type { Recipe } from '../kit/types.ts'
 import { validate } from '../kit/validate.ts'
 import { ALL, LEVELS } from '../site/levels.ts'
 import { levelOf } from './board.ts'
-import { evidenceProblems, passProblems, tileBlocks } from './quality.ts'
+import { evidenceProblems, madeRoom, passProblems, tileBlocks } from './quality.ts'
 import { inspect, partsOf, slugOf } from './landmark.ts'
 import { openIssues, projectRemote } from './github.ts'
 import { checkPullClaim, editedBlocks } from './ownership.ts'
@@ -281,6 +281,12 @@ const lacking = results.filter(r => r.lacks),
   began = from ?? start(),
   changes = began ? since(began) : [],
   own = new Set(editedBlocks(changes))
+if (began)
+  for (const b of madeRoom(changes, folder => [
+    recipeAt(began, `${folder}/recipe.json`),
+    recipeOf(folder.split('/').slice(1, 3).join('/'), folder.split('/')[3]),
+  ]))
+    own.delete(b)
 for (const result of results) {
   if ((!target && !own.has(result.block)) || result.problems.length) continue
   const city = find(result.block)!.path,
