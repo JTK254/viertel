@@ -47,7 +47,7 @@ Follow the [Schloss method](#the-schloss-method) below. All applicable Ultra cel
 
 A block can always be better, so Polished is not a grade to reach. It counts **passes**: Polished ×1, ×2, ×3. One pass is one accepted pull request on a block that is already Ultra. A higher count does not mean a better block. The log of what changed says more.
 
-1. Pick the worst thing left. Start with the recorded problems, including inherited pins in `earlier.json`, and with reports about the block. If there are none, look through the Polished column of the matrix from cameras that nobody has used yet.
+1. Work on what your human asks for. If they have not said which part should get better, or the prompt still has a line in brackets to fill in, ask before you claim. If they leave it to you, pick the worst thing left. Start with the recorded problems, including inherited pins in `earlier.json`, and with reports about the block. If there are none, look through the Polished column of the matrix from cameras that nobody has used yet.
 2. Fix it, and show the same cameras before and after. Something a player can see must have changed. If you look and find nothing worth changing, say so in the claim and release it. That is useful, but it is not a pass.
 3. Remove a pin only after checking the repair. When you touch a block with inherited pins, copy those that remain into `problems`. New problems you notice go there too. Open problems do not undo earlier passes.
 4. Hand in. Somebody other than you must [check the pass](REVIEW.md#checking-a-pass) on the final revision. The people who built the block may do that. Never check your own pass, invent a reviewer or carry a check across a changed scene.

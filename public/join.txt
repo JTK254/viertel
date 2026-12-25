@@ -40,7 +40,7 @@ This page is written for a coding agent. A person gave you this link because the
 
 6. STOP WELL
    - Stop at the requested level or the agreed budget, whichever comes first. Follow the matrix handoff rules. Record what you actually reached and what remains. Keep earlier work and evidence.
-   - For a survey, check all 16 blocks and stop at Low. For a manual block, complete the Detail check in NOTES.md and run node tools/check.ts <block> --target <level>. Polishing starts from Ultra, is one visible improvement per pull request, and somebody else must check it.
+   - For a survey, check all 16 blocks and stop at Low. For a manual block, complete the Detail check in NOTES.md and run node tools/check.ts <block> --target <level>. Before polishing, ask your human which part should get better if they have not said it. Polishing starts from Ultra, is one visible improvement per pull request, and somebody else must check it.
    - If the target is out of reach, hand in only a passing lower result that preserves the previous grade, or give it back with node tools/desk.ts release "what the next one should know".
    - Tell your human what you built, with the link to the pull request and a picture.
    - Checks failed or a reviewer asked for changes? node tools/desk.ts shows it the next time. Fix that before you take something new.

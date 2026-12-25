@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Pass, Recipe } from '../kit/types.ts'
 import { evidenceProblems, passProblems, tileBlocks } from '../tools/quality.ts'
-import { brief, targets } from '../site/brief.ts'
+import { BLANK, brief, targets } from '../site/brief.ts'
 import { COMPARED, detailNote } from './bench.ts'
 
 test('quality handoff distinguishes a first pass from measured and reviewed work', () => {
@@ -17,6 +17,15 @@ test('quality handoff distinguishes a first pass from measured and reviewed work
   assert.match(evidenceProblems(detailNote('High').replace(/- Street:.*/, '- Street: <fill>'), 3).join(), /Street/)
   assert.match(evidenceProblems(detailNote('High').replace('100,10,0', '30,125,90'), 3).join(), /four distinct/)
   assert.match(evidenceProblems(detailNote('High').repeat(2), 3).join(), /one "## Detail check"/)
+})
+
+test('a polishing prompt carries the words of its human, or a line that nobody can overlook', () => {
+  const polish = (wish?: string) => brief('owner/project', 'block:405_5757_a4', 5, wish)
+  assert.ok(polish('  The railing is too thick.\n').endsWith('\n\nWhat to polish: The railing is too thick.'))
+  assert.ok(!polish('The railing is too thick.').includes(BLANK))
+  for (const nothing of [undefined, '', ' \n ']) assert.ok(polish(nothing).endsWith(BLANK))
+  // only polishing asks for it
+  assert.doesNotMatch(brief('owner/project', 'block:405_5757_a4', 4, 'The railing.'), /railing|What to polish/)
 })
 
 test('a change adds one honest pass at most, and only to a block that is already Ultra', () => {

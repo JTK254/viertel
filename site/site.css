@@ -143,7 +143,15 @@ p {
     Consolas,
     monospace;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
   align-self: center;
+}
+.line mark {
+  background: #f6dc8c;
+  color: inherit;
+}
+#line mark {
+  cursor: text;
 }
 .line button {
   flex: none;
@@ -273,6 +281,20 @@ p {
   border: 1.5px solid var(--ink);
   padding: 9px;
   background: #fff;
+}
+#work-wish {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  font: inherit;
+  line-height: 1.4;
+  resize: vertical;
+}
+#work-wish-help {
+  margin: 5px 0 20px;
 }
 #work-status {
   margin-top: 5px;

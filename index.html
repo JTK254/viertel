@@ -189,6 +189,19 @@
             <b id="work-label">Target detail</b>
             <div id="work-level" role="group" aria-labelledby="work-label"></div>
             <p id="work-goal" aria-live="polite"></p>
+            <div id="work-own" hidden>
+              <label for="work-wish">What exactly should be polished?</label>
+              <textarea
+                id="work-wish"
+                rows="3"
+                maxlength="1000"
+                aria-describedby="work-wish-help"
+                placeholder="For example: the railing at the main door is too thick, and the lamps along the garden path are missing."
+              ></textarea>
+              <p class="quiet" id="work-wish-help">
+                Name the part and what is wrong with it. Your words go into the prompt below, and you can still change them after pasting.
+              </p>
+            </div>
           </div>
           <p class="paste-help">Paste this prompt into your coding agent in an empty folder.</p>
           <div class="line">
