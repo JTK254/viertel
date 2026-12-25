@@ -3,9 +3,9 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Mesh, Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, lathe, prism, sweep, tube } from '../../../../../kit/shapes.ts'
 
-const wall: Paint = { mat: 'rustic', tint: '#bda37f' },
-  block: Paint = { mat: 'ashlar', tint: '#cbbb9d' },
-  trim: Paint = { mat: 'stone', tint: '#d8c39c' },
+const wall: Paint = { mat: 'rustic', tint: '#ad9677' },
+  block: Paint = { mat: 'dressed', tint: '#b8af9e' },
+  trim: Paint = { mat: 'stone', tint: '#cfbea1' },
   worn: Paint = { mat: 'dressed', tint: '#928371' },
   dark: Paint = { mat: 'stone', tint: '#544a3e' },
   tile: Paint = { mat: 'roof-tile', tint: '#92452a' },
@@ -66,7 +66,7 @@ function lancet(w: number, h: number, kind: 'glass' | 'blind' | 'bell', fine: bo
     bell = kind === 'bell',
     depth = blind ? 0.215 : 0.39,
     outline: V2[] = [[-r, 0], ...arch(0, z, r, h - z, fine ? 9 : 2), [r, 0]],
-    fill = blind ? { mat: 'ashlar' as const, tint: '#bdaa8c' } : bell ? shade : glass
+    fill = blind ? { mat: 'dressed' as const, tint: '#b8aa94' } : bell ? shade : glass
   if (!fine) {
     if (!blind) m.face(outline.map(([x, y]) => f.at(x, y, 0.035)).reverse(), fill)
     return { p, outline }
@@ -90,6 +90,50 @@ function lancet(w: number, h: number, kind: 'glass' | 'blind' | 'bell', fine: bo
   f.block(m, -r - 0.17, -0.1, r + 0.17, 0.015, -depth, 0.135, worn)
   const d = 0.055 - depth,
     t = Math.min(0.072, r * 0.052)
+  if (kind === 'glass') {
+    // In CN-06 and 9926 the nave has three lights, unlike the paired
+    // openings of the belfry. Two tightly clustered rows of foils sit above.
+    for (const u of [-r / 3, r / 3]) {
+      f.block(m, u - 0.059, 0, u + 0.059, z + 0.03, -depth, d + 0.065, trim)
+      tube(m, [f.at(u, 0, d + 0.065), f.at(u, z, d + 0.065)], 0.026, 5, block)
+    }
+    for (const i of [-1, 0, 1]) {
+      const u = (i * r * 2) / 3
+      tube(
+        m,
+        arch(u, z, r / 3, r * 0.41, 6).map(([x, y]) => f.at(x, y, d)),
+        0.047,
+        6,
+        trim,
+      )
+      ring(m, u, z + 0.05 * r, 0.236 * r, d, 0.026, trim, 3)
+      for (const j of [-1, 1]) f.panel(m, u + (j * r) / 9 - 0.009, 0, u + (j * r) / 9 + 0.009, z, d - 0.022, lead)
+    }
+    for (const [x, v, rad] of [
+      [-0.43, 0.535, 0.305],
+      [0.43, 0.535, 0.305],
+      [0, 0.978, 0.296],
+    ]) {
+      ring(m, x * r, z + v * r, rad * r, d, 0.049, trim)
+      ring(m, x * r, z + v * r, (rad - 0.04) * r, d, 0.034, trim, petals)
+    }
+    for (let v = 0.15; v < z; v += 0.24) f.panel(m, -r, v, r, v + 0.014, d - 0.03, lead)
+    for (let v = 0.75; v < z; v += 1.2) f.block(m, -r, v, r, v + 0.03, d - 0.024, d + 0.014, dark)
+    mould(
+      m,
+      f,
+      outline,
+      [
+        [0.045, 0.22],
+        [0.1, 0.235],
+        [0.115, 0.28],
+        [0, 0.32],
+      ],
+      worn,
+    )
+    p.stain('sill', f, -r - 0.1, -0.54, r + 0.1, -0.11, 0.48)
+    return { p, outline }
+  }
   for (const s of [-1, 1]) {
     const a = arch(0.5 * r * s, z - 0.19 * r, 0.48 * r, 0.59 * r, 5)
     tube(
@@ -100,13 +144,8 @@ function lancet(w: number, h: number, kind: 'glass' | 'blind' | 'bell', fine: bo
       trim,
     )
     if (!blind) {
-      for (let y = 0.22; y < z - 0.2 * r; y += bell ? 0.235 : 0.47)
-        f.panel(m, ((s - 1) * r) / 2 + 0.035, y, ((s + 1) * r) / 2 - 0.035, y + (bell ? 0.067 : 0.022), d - 0.012, lead)
-      if (!bell)
-        for (const dx of [-0.25, 0, 0.25]) {
-          const x = (s / 2 + dx) * r
-          f.panel(m, x - 0.012, 0.03, x + 0.012, z - 0.18 * r, d - 0.023, lead)
-        }
+      for (let y = 0.22; y < z - 0.2 * r; y += 0.235)
+        f.panel(m, ((s - 1) * r) / 2 + 0.035, y, ((s + 1) * r) / 2 - 0.035, y + 0.067, d - 0.012, lead)
     }
   }
   f.block(m, -t, 0, t, z + 0.22 * r, -depth, d + t, trim)
@@ -134,27 +173,7 @@ function lancet(w: number, h: number, kind: 'glass' | 'blind' | 'bell', fine: bo
       )
     }
   }
-  if (kind === 'glass') {
-    // A dense lead grid under the much heavier bars holding the lights.
-    for (let i = 1; i < 12; i++) {
-      const u = r * (i / 6 - 1)
-      if (i % 3) f.panel(m, u - 0.009, 0.03, u + 0.009, z - r * 0.18, d - 0.032, lead)
-    }
-    for (let v = 0.21; v < z - 0.31; v += 0.47) f.panel(m, -r + 0.04, v, r - 0.04, v + 0.009, d - 0.031, lead)
-    for (let v = 0.88; v < z - 0.31; v += 1.88) f.block(m, -r, v, r, v + 0.036, d + 0.016, d + 0.068, dark)
-    mould(
-      m,
-      f,
-      outline,
-      [
-        [0.045, 0.22],
-        [0.1, 0.235],
-        [0.115, 0.28],
-        [0, 0.32],
-      ],
-      worn,
-    )
-  } else if (bell) {
+  if (bell) {
     for (let v = 0.25; v < z - 0.22 * r; v += 0.235) {
       m.face([f.at(-r, v, d + 0.043), f.at(r, v, d + 0.043), f.at(r, v + 0.083, d - 0.011), f.at(-r, v + 0.083, d - 0.011)], dark)
     }
@@ -234,11 +253,98 @@ function finial(h: number, fine: boolean): Part {
   return p
 }
 
+// The west portal has a tall stone trumeau and a row of narrow projecting
+// canopies on both jambs. Only their architecture is modelled.
+function canopy() {
+  const part = new Part(),
+    m = part.m
+  lathe(
+    m,
+    [0, 0, 0],
+    [
+      [0.12, 0],
+      [0.155, 0.06],
+      [0.152, 0.17],
+      [0.115, 0.2],
+      [0.08, 0.38],
+      [0.024, 0.82],
+      [0.045, 0.86],
+      [0.023, 0.9],
+      [0, 0.96],
+    ],
+    8,
+    worn,
+  )
+  for (let i = 0; i < 6; i++) {
+    const a = (pi * i) / 3,
+      f = new Face([0, 0, 0], [Math.cos(a), Math.sin(a), 0])
+    const gable: V2[] = [
+      [-0.077, 0.02],
+      [0, 0.27],
+      [0.077, 0.02],
+    ]
+    tube(
+      m,
+      gable.map(([x, z]) => f.at(x, z, 0.15)),
+      0.014,
+      4,
+      trim,
+    )
+    tube(m, [f.at(0, 0.27, 0.15), f.at(0, 0.83, 0.027)], 0.01, 4, block)
+    for (const z of [0.34, 0.48, 0.62, 0.76]) box(m, f.at(0, z, 0.215 - z * 0.215), 0.038, 0.038, 0.04, a, block, true)
+  }
+  return part
+}
+
+function portalLeaf() {
+  const part = new Part(),
+    m = part.m,
+    f = front()
+  const iron: Paint = { mat: 'metal', tint: '#453d3c' }
+  for (let i = 0; i < 10; i++) {
+    const x = -0.65 + 0.13 * i
+    f.block(m, x + 0.006, 0.025, x + 0.126, 3.21, 0.126, 0.158, { mat: 'paint', tint: i % 3 === 0 ? '#372f30' : '#30292c' })
+  }
+  for (const z of [0.27, 0.77, 1.27, 1.77, 2.27, 2.77]) {
+    f.block(m, -0.65, z - 0.017, 0.65, z + 0.017, 0.156, 0.18, iron)
+    for (const side of [-1, 1]) {
+      const x = side * 0.44
+      for (const sign of [-1, 1]) {
+        const curve: V2[] = [
+          [0, 0],
+          [0.065, 0.03],
+          [0.078, 0.108],
+          [0.034, 0.159],
+          [-0.018, 0.15],
+          [-0.031, 0.104],
+          [0, 0.083],
+        ]
+        tube(
+          m,
+          curve.map(([u, v]) => f.at(x + side * u, z + sign * v, 0.184)),
+          0.011,
+          5,
+          iron,
+          true,
+        )
+      }
+      f.block(m, x - 0.014, z - 0.013, x + 0.014, z + 0.013, 0.18, 0.197, worn)
+    }
+  }
+  return part
+}
+
 function portal(fine: boolean) {
   const p = new Part(),
     m = p.m,
     f = front()
-  f.block(m, -1.62, 0, 1.62, 3.54, 0, 0.13, { mat: 'wood', tint: '#402c24' })
+  f.block(m, -1.62, -0.07, 1.62, 3.54, 0, 0.13, { mat: 'paint', tint: '#332b2b' })
+  for (const s of [-1, 1]) {
+    const x = s * 2.98
+    f.block(m, x - 0.42, -0.29, x + 0.42, 0.75, 0, 1.07, worn)
+    f.block(m, s * 2.15 - 0.52, -0.29, s * 2.15 + 0.52, 0.75, 0, 0.42, block)
+  }
+  f.block(m, -1.72, -0.24, 1.72, 0.016, 0, 1.24, worn)
   f.block(m, -0.16, 0, 0.16, 3.76, 0.12, 0.48, trim)
   const head = arch(0, 3.58, 1.64, 3.66)
   m.face(head.map(([x, z]) => f.at(x, z, 0.12)).reverse(), glass)
@@ -259,7 +365,56 @@ function portal(fine: boolean) {
   )
   f.block(m, -1.75, 3.43, 1.75, 3.75, 0.11, 0.5, trim)
   if (!fine) return p
-  for (const x of [-1.52, -0.93, -0.33, 0.33, 0.93, 1.52]) f.block(m, x - 0.025, 0.02, x + 0.025, 3.45, 0.13, 0.166, shade)
+  const leaf = portalLeaf(),
+    hood = canopy()
+  for (const z of [3.25, 3.42, 3.62]) f.block(m, -1.7, z, 1.7, z + 0.052, 0.14, 0.54, z === 3.42 ? worn : trim)
+  f.block(m, -1.66, 3.31, 1.66, 3.43, 0.15, 0.44, worn)
+  f.block(m, -0.18, 0.02, 0.18, 0.3, 0.46, 0.57, block)
+  for (const u of [-0.133, -0.068, 0, 0.068, 0.133])
+    lathe(
+      m,
+      [u, -0.491, 0.3],
+      [
+        [0.044, 0],
+        [0.025, 0.15],
+        [0.025, 2.84],
+        [0.055, 2.94],
+      ],
+      8,
+      trim,
+    )
+  p.put(hood, [0, -0.57, 3.2])
+  for (const s of [-1, 1]) {
+    p.put(leaf, [s * 0.84, 0, 0])
+    const u = s * 1.548
+    f.block(m, u - 0.058, 0.016, u + 0.058, 3.25, 0.13, 0.225, worn)
+    const x = s * 1.35
+    tube(m, [f.at(x, 0.77, 0.18), f.at(x, 0.81, 0.24), f.at(x, 1, 0.24), f.at(x, 1.04, 0.18)], 0.019, 7, lead)
+    for (const j of [0, 1, 2, 3, 4, 5]) {
+      const x = s * (1.807 + j * 0.183),
+        y = -0.41 - j * 0.163
+      f.block(m, x - 0.108, -0.23, x + 0.108, 0.691, 0.09, -y + 0.093, block)
+      lathe(
+        m,
+        [x, y, 0.66],
+        [
+          [0.078, 0],
+          [0.078, 0.08],
+          [0.052, 0.16],
+          [0.052, 0.57],
+          [0.085, 0.64],
+          [0.076, 0.69],
+          [0.142, 0.76],
+          [0.146, 0.82],
+          [0.123, 0.86],
+        ],
+        8,
+        trim,
+      )
+      f.block(m, x - 0.058, 3.32, x + 0.058, 3.48, 0.13, -y, worn)
+      p.put(hood, [x, y, 3.28 + 0.065 * (j % 2)])
+    }
+  }
   for (const s of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
       const x = s * (1.73 + i * 0.183),
@@ -279,8 +434,20 @@ function portal(fine: boolean) {
         i % 2 ? block : trim,
       )
     }
-    for (const z of [0.35, 1.8, 3.2]) f.block(m, s * 0.91 - 0.71, z, s * 0.91 + 0.71, z + 0.054, 0.16, 0.193, shade)
-    f.block(m, s * 0.39 - 0.035, 1, s * 0.39 + 0.035, 1.36, 0.16, 0.23, GOLD)
+    const x = s * 2.95
+    for (const dx of [-0.17, 0, 0.17])
+      lathe(
+        m,
+        [x + dx, -0.535, 0.74],
+        [
+          [0.086, 0],
+          [0.073, 0.09],
+          [0.058, 2.37],
+          [0.093, 2.51],
+        ],
+        7,
+        trim,
+      )
   }
   for (let i = 0; i < 5; i++)
     tube(
@@ -493,7 +660,11 @@ function tower(out: Part, fine: boolean) {
       out.on(f, portal(fine), 0, 1.01, 0.04)
       f.block(m, -3.15, 12.95, 3.15, 13.18, 0, 0.49, worn)
       if (fine) out.on(f, dial(), 1.53, 14.67, 0.02)
-      box(out.hit, [-7.42, 0, -0.8], 1.02, 6.38, 8)
+      // Allow the walker to reach the leaves between the projecting jambs.
+      for (const side of [-1, 1]) box(out.hit, [-7.48, side * 2.5, -0.8], 1.08, 1.8, 8)
+      box(out.hit, [-7.03, 0, -0.8], 0.18, 3.2, 8)
+      box(out.hit, [-7.31, 0, -0.8], 0.47, 0.35, 5)
+      box(out.hit, [-7.58, 0, 0.77], 1.28, 3.21, 0.256)
     }
     if (fine && i !== 1)
       for (const u of [-0.22 * w, 0, 0.22 * w]) {
@@ -828,6 +999,7 @@ function hall(out: Part, fine: boolean) {
       [44.64, 12.38],
       [6.94, 12.38],
     ],
+    short = lancet(2.94, 8.19, 'glass', fine),
     light = lancet(2.94, 10.36, 'glass', fine),
     trefoil = lancet(2.94, 10.36, 'glass', fine, 3),
     foil = lancet(2.94, 10.36, 'glass', fine, 5),
@@ -841,7 +1013,14 @@ function hall(out: Part, fine: boolean) {
     for (let i = 0; i < bays.length; i++) {
       const x = bays[i]
       out.on(f, pier, -s * x, 0)
-      if (i) lights.push([[light, trefoil, light, foil, light, trefoil][i - 1], (-s * (x + bays[i - 1])) / 2, 3.04])
+      if (i) {
+        const raised = s === -1 && i <= 2
+        lights.push([
+          raised ? short : [light, trefoil, light, foil, light, trefoil][i - 1],
+          (-s * (x + bays[i - 1])) / 2,
+          raised ? 5.21 : 3.04,
+        ])
+      }
     }
     if (fine) {
       for (const x of [7.2, 20.2, 43.72]) {
@@ -860,36 +1039,112 @@ function hall(out: Part, fine: boolean) {
       lights.map(([l, u, v]) => [l, u + s * 25.79, v]),
       fine,
     )
-    if (s === -1)
-      for (const u of [10.9, 17.43, 29.11]) {
-        const z = u < 19 ? 0.31 : 0.04
-        f.block(m, u - 1.08, z, u + 1.08, 2.88, 0, 0.24, block)
-        f.block(m, u - 0.89, z, u + 0.89, 2.68, 0.22, 0.26, { mat: 'paint', tint: '#3c382e' })
-        f.block(m, u - 0.025, z, u + 0.025, 2.68, 0.26, 0.28, shade)
-        if (fine) {
-          for (const j of [-1, 1]) {
-            f.block(m, u + j * 0.17 - 0.023, 1.28, u + j * 0.17 + 0.023, 1.57, 0.281, 0.335, GOLD)
-            for (let k = 1; k <= 5; k++) {
-              const x = u + j * k * 0.155
-              f.panel(m, x - 0.012, z, x + 0.012, 2.67, 0.271, shade)
-            }
-          }
-        }
-        if (u < 19)
+    if (s === -1) {
+      // The rectangular door falls in the fifth bay, beside the notice case.
+      for (const [u, z, r] of [
+        [10.9, 0.53, 0.88],
+        [17.43, 0.445, 1.17],
+        [34.9, 0.25, 0.96],
+      ]) {
+        const pointed = u < 19,
+          top = pointed ? 2.54 : 2.49
+        const wood: Paint = { mat: 'paint', tint: '#3e3330' }
+        f.block(m, u - r, z - 0.06, u + r, top, 0, 0.248, wood)
+        if (pointed)
           m.face(
-            arch(u, 2.66, 0.9, 0.91)
-              .map(([x, y]) => f.at(x, y, 0.26))
+            arch(u, top, r, r * 1.22)
+              .map(([x, y]) => f.at(x, y, 0.248))
               .reverse(),
             shade,
           )
+        if (!fine) continue
+        const line: V2[] = [
+          [u - r, z],
+          ...(pointed
+            ? arch(u, top, r, r * 1.22)
+            : ([
+                [u - r, top],
+                [u + r, top],
+              ] as V2[])),
+          [u + r, z],
+        ]
+        mould(
+          m,
+          f,
+          line,
+          [
+            [0.246, 0],
+            [0.31, 0.024],
+            [0.32, 0.073],
+            [0.43, 0.134],
+            [0.49, 0.18],
+            [0.51, 0.23],
+            [0, 0.33],
+          ],
+          trim,
+        )
+        f.block(m, u - r - 0.09, z - 0.16, u + r + 0.09, z, 0, 0.51, worn)
+        f.block(m, u - 0.017, z, u + 0.017, top, 0.248, 0.28, shade)
+        for (const j of [-1, 1]) {
+          const x = u + j * 0.16
+          tube(m, [f.at(x, z + 0.87, 0.25), f.at(x, z + 0.9, 0.33), f.at(x, z + 1.12, 0.33), f.at(x, z + 1.15, 0.25)], 0.018, 6, lead)
+          for (let k = 1; k < 7; k++) {
+            const l = u + (j * k * r) / 7
+            f.panel(m, l - 0.009, z, l + 0.009, top, 0.253, shade)
+          }
+          for (const y of [z + 0.38, z + 1.69])
+            f.block(m, u + j * r * 0.74 - r * 0.25, y, u + j * r * 0.74 + r * 0.25, y + 0.044, 0.254, 0.28, dark)
+        }
+        f.block(out.hit, u - r - 0.3, z - 0.2, u + r + 0.3, top, 0, 0.26)
+        for (const j of [-1, 1]) f.block(out.hit, u + j * (r + 0.15) - 0.15, z - 0.2, u + j * (r + 0.15) + 0.15, top, 0.25, 0.49)
       }
+      if (fine) {
+        f.block(m, 28.4, 1.17, 30.05, 2.04, 0, 0.145, lead)
+        f.panel(m, 28.47, 1.23, 29.98, 1.98, 0.148, worn)
+        for (const x of [28.58, 29.07, 29.56]) f.panel(m, x, 1.36, x + 0.34, 1.86, 0.152, block)
+        f.block(m, 30.46, 1.35, 31.29, 1.87, 0, 0.065, dark)
+        // Three roof lights sit just above the eaves on the tiled pitch.
+        for (const x of [13, 26.8, 41.5]) {
+          const p = (u: number, v: number, h: number): V3 => [x + u, -12.3 + v - h * 0.82, 14.31 + (v * 17.76) / 12.38 + h * 0.57]
+          m.face([p(-0.45, 0.69, 0.055), p(0.45, 0.69, 0.055), p(0.45, 1.08, 0.055), p(-0.45, 1.08, 0.055)], glass)
+          tube(
+            m,
+            [p(-0.45, 0.69, 0.055), p(0.45, 0.69, 0.055), p(0.45, 1.08, 0.055), p(-0.45, 1.08, 0.055), p(-0.45, 0.69, 0.055)],
+            0.045,
+            5,
+            lead,
+          )
+        }
+      }
+    }
     const end = new Face([s === 1 ? 44.64 : 6.94, 0.08, 0], [s, 0, 0])
     facade(out, end, 24.6, -1, 14.39, wall, s === 1 ? [[lancet(2.85, 5.84, 'glass', fine), -8.74, 7.61]] : [], fine)
     if (fine && s === 1) {
       for (const u of [-2, 0, 2]) end.panel(m, u - 0.31, 24.26, u + 0.31, 26.17, 0.16, glass)
     }
   }
-  for (const z of [0.38, 2.56, 13.97]) sweep(m, nave, course, z, z < 1 ? worn : trim, true)
+  // Stop the low courses at the door jambs, instead of passing through the leaves.
+  for (const z of [0.38, 2.56, 13.97]) {
+    const paint = z < 1 ? worn : trim
+    if (z > 10) sweep(m, nave, course, z, paint, true)
+    else {
+      sweep(m, [[36.16, -12.22], nave[1], nave[2], nave[3], nave[0], [9.75, -12.22]], course, z, paint)
+      for (const [x, X] of [
+        [12.05, 16],
+        [18.86, 33.64],
+      ])
+        sweep(
+          m,
+          [
+            [x, -12.22],
+            [X, -12.22],
+          ],
+          course,
+          z,
+          paint,
+        )
+    }
+  }
   roof(m, 6.89, 44.74, 0.08, 12.38, 14.31, 32.07)
 
   const choir: V2[] = [
@@ -992,6 +1247,37 @@ export default landmark({
     tower(out, fine)
     hall(out, fine)
     chapel(out, fine)
+    if (fine) {
+      // The short square stone posts in CN-06 follow the sloping east edge
+      // at 2.22 m centres. Only their tops are bevelled.
+      const post = new Part(),
+        stone: Paint = { mat: 'concrete', tint: '#82776b' }
+      const foot: V2[] = [
+        [-0.148, -0.148],
+        [0.148, -0.148],
+        [0.148, 0.148],
+        [-0.148, 0.148],
+      ]
+      sweep(
+        post.m,
+        foot,
+        [
+          [0, -0.14],
+          [0, 0.745],
+          [-0.015, 0.76],
+        ],
+        0,
+        stone,
+        true,
+      )
+      post.m.face(
+        foot.map(([x, y]) => [x * 0.899, y * 0.899, 0.76]),
+        stone,
+      )
+      box(post.hit, [0, 0, -0.14], 0.296, 0.296, 0.9)
+      const levels = [0.494, 0.444, 0.399, 0.381, 0.369, 0.342, 0.311, 0.289, 0.272, 0.236, 0.207]
+      for (const [i, z] of levels.entries()) out.put(post, [48.996 + i * 0.7086, -36.759 + i * 2.102, z], -0.325)
+    }
     return out
   },
 })
