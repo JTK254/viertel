@@ -1,5 +1,6 @@
 // Small things that give Annette-Allee its look: two bent steel tubes guard every lime between the parked cars, and
-// weathered round timber posts keep cars off the verge in the east. The two plastered walls are here because the kit's walls are brick or rough stone. The kit only has a knee-high hoop and a steel bollard.
+// weathered round timber posts keep cars off the verge in the east. The kit only has a knee-high hoop and a steel bollard.
+// The walls are here because the kit has no smooth ones, and its brick is much redder than the old wall of the cemetery.
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V3 } from '../../../../../kit/mesh.ts'
 import { box, lathe, tube } from '../../../../../kit/shapes.ts'
@@ -7,7 +8,9 @@ import { LIMES, POSTS, WALLS } from './allee-list.ts'
 
 const STEEL: Paint = { mat: 'metal', tint: '#7b7d7b' },
   TIMBER: Paint = { mat: 'wood', tint: '#6f675a' },
-  BRICK: Paint = { mat: 'brick', tint: '#7a4c40' },
+  BRICK: Paint = { mat: 'brick', tint: '#66473d' },
+  SMOOTH: Paint = { mat: 'concrete', tint: '#9a9384' },
+  OLD: Paint = { mat: 'plaster', tint: '#8f8a7e' },
   STONE: Paint = { mat: 'stone', tint: '#8d8471' }
 
 export default landmark({
@@ -40,9 +43,9 @@ export default landmark({
       for (const side of [-0.62, 0.62]) out.put(hoop, [x + Math.cos(turn) * side, y + Math.sin(turn) * side, z], turn + Math.PI / 2)
     for (const [x, y, z] of POSTS) out.put(post, [x, y, z])
     for (const [x, y, z] of [[177.6, 84.4, 3.64], [170.9, 80, 3.76]] as const) out.put(pier, [x, y, z], 0.6)
-    // the garden wall of the villas and the old wall through the cemetery: smooth plaster under a stone coping
-    for (const [x, y, z, l, w, h, turn] of WALLS) {
-      box(out.m, [x, y, z - 0.6], l, w, h + 0.6, turn, h > 1.5 ? { mat: 'plaster', tint: '#8f8a7e' } : { mat: 'concrete', tint: '#9a9384' })
+    // garden wall of the villas, old wall through the cemetery, and its brick wall on the street, all under a stone coping
+    for (const [x, y, z, l, w, h, turn, kind] of WALLS) {
+      box(out.m, [x, y, z - 0.6], l, w, h + 0.6, turn, [SMOOTH, OLD, BRICK][kind])
       box(out.m, [x, y, z + h], l, w + 0.1, 0.08, turn, STONE, true)
       box(out.hit, [x, y, z - 0.6], l, w, h + 0.68, turn)
     }

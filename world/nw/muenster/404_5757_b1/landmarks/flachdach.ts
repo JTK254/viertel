@@ -38,11 +38,7 @@ export default landmark({
         [...S([2.4, 7.2], 3.9), ...S([4.8], 0.7)],
       ]
     ring.forEach((a, i) => wall(out, a, ring[(i + 1) % 4], -3.5, LOW + 0.55, WALL, sides[i], fine))
-    // door under a thin canopy, a little left of the middle
-    box(m, [0.1, -4.88, 0], 1.25, 0.1, 2.3, 0, { mat: 'wood', tint: '#54402f' })
-    box(m, [0.1, -5.5, 2.5], 2.6, 1.3, 0.14, 0, CAP, true)
-    box(m, [0.1, -5.7, -0.6], 2.2, 1.7, 0.6, 0, DECK)
-    box(out.hit, [0.1, -5.7, -0.6], 2.2, 1.7, 0.6, 0)
+    // the way in is through the low entrance building in front, which the recipe dresses
     prism(m, ring.map(([x, y]): V2 => [x * 0.985, y * 0.97]), LOW - 0.02, LOW, DECK)
     if (fine) sweep(m, ring, [[0, 0], [0.04, 0], [0.04, 0.07], [-0.3, 0.07], [-0.3, -0.5]], LOW + 0.55, CAP, true)
     top.forEach((a, i) => wall(out, a, top[(i + 1) % 4], LOW, HIGH + 0.3, WALL, i === 2 ? W([3, 8], LOW + 0.3) : i === 0 ? S([2.2, 8.6], LOW + 0.55) : [], fine))
