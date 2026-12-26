@@ -39,19 +39,26 @@ test('a task goes from the claim to the pull request', () => {
   assert.match(ada.check(block, '--target', 'High').said, /Requested High, reached Medium/)
   assert.ok(ada.check(block, '--target', 'Medium').ok)
   assert.match(ada.desk('show', block).said, /Detail now +Medium[\s\S]*Default goal +High[\s\S]*--target High/)
-  const done = ada.desk('submit', 'Roofs and walls. The yard is missing.')
+  for (const value of ['', '<name and version>', 'One\nModel: Other']) {
+    assert.match(ada.deskWith({ VIERTEL_MODEL: value }, ['submit', 'Roofs.']).said, /Every PR needs --model/)
+  }
+  const done = ada.desk('submit', 'Roofs and walls. The yard is missing.', '--model', 'Claude Opus 5.6')
   assert.ok(done.ok, done.said)
   assert.doesNotMatch(done.said, /Taking the postcard/) // what the desk itself has tidied up is no reason for a new one
   const pr = issues()[1]
   assert.ok(pr.html_url.endsWith(`/${SLUG}/pull/2`), pr.html_url)
   assert.equal(pr.title, `${block}: A test`)
   assert.equal(pr.pull_request.head, `ada:block/${block}`)
+  assert.match(pr.body, /^Model: Claude Opus 5\.6$/m)
   assert.match(pr.body, /Closes #1/)
   assert.match(pr.body, new RegExp(`raw\\.githubusercontent\\.com/ada/viertel/[0-9a-f]{40}/${folder(block)}/postcard\\.webp`))
-  assert.deepEqual(JSON.parse(fs.readFileSync(`${ada.dir}/${folder(block)}/recipe.json`, 'utf8')).by, ['ada'])
+  const recipe = () => JSON.parse(fs.readFileSync(`${ada.dir}/${folder(block)}/recipe.json`, 'utf8'))
+  assert.deepEqual(recipe().by, ['ada'])
+  assert.deepEqual(recipe().agents, ['Claude Opus 5.6'])
   assert.equal(sh(ada.fork, 'log', '-1', '--format=%s', `block/${block}`), `${block}: A test`)
   assert.match(ada.desk('submit', 'again').said, /Updated https/)
-  assert.equal(issues()[1].comments[0].body, 'again')
+  assert.equal(issues()[1].comments[0].body, 'again\n\nModel: by hand')
+  assert.deepEqual(recipe().agents, ['Claude Opus 5.6', 'by hand'])
   assert.match(bob.desk('review').said, new RegExp(`#2 +${block}: A test +by ada.*changes blocks only`))
   // there is nothing to give back: the block would be offered to others although it is done
   const back = ada.desk('release', 'I need a free place.')

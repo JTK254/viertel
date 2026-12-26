@@ -83,8 +83,7 @@ export function boardOf(c: City): Board {
       Object.entries(blocks).map(([id, b]) => {
         const r = recipeOf(c.path, id),
           survey = surveyOf(c.path, id),
-          problems = r?.problems ?? earlier[id]?.problems ?? [],
-          agents = r?.agents ?? earlier[id]?.agents
+          problems = r?.problems ?? earlier[id]?.problems ?? []
         return [
           id,
           {
@@ -92,7 +91,6 @@ export function boardOf(c: City): Board {
             view: streetView(r, survey),
             area: pointsArea(footprintOf(survey)),
             ...(r?.about ? { about: r.about } : {}),
-            ...(agents?.length ? { agents } : {}),
             ...(problems.length ? { problems } : {}),
             ...(r?.polished?.length ? { polished: r.polished } : {}),
             ...(fs.existsSync(`${ROOT}/world/${c.path}/${id}/postcard.webp`) ? { card: true } : {}),
@@ -108,21 +106,23 @@ export function boardOf(c: City): Board {
   }
 }
 /** Everyone who has built something, with what they built. */
-export type Builder = { name: string; blocks: string[]; landmarks: number; passes: number }
+export type Builder = { name: string; blocks: string[]; landmarks: number; passes: number; models: string[] }
 export function buildersOf(): Builder[] {
   const m = new Map<string, Builder>(),
-    of = (name: string) => m.get(name) ?? { name, blocks: [], landmarks: 0, passes: 0 }
+    of = (name: string): Builder => m.get(name) ?? { name, blocks: [], landmarks: 0, passes: 0, models: [] }
   for (const c of cities())
     for (const [id, b] of Object.entries(indexOf(c).blocks)) {
       for (const name of b.by ?? []) {
         const e = of(name)
+        for (const model of b.agents ?? []) if (!e.models.includes(model)) e.models.push(model)
         e.blocks.push(b.title ?? id)
         const dir = `${ROOT}/world/${c.path}/${id}/landmarks`
         if (b.by![0] === name && fs.existsSync(dir)) e.landmarks += fs.readdirSync(dir).filter(f => f.endsWith('.ts')).length
         m.set(name, e)
       }
-      for (const { by } of recipeOf(c.path, id)?.polished ?? []) {
+      for (const { by, agent } of recipeOf(c.path, id)?.polished ?? []) {
         const e = of(by)
+        if (!e.models.includes(agent)) e.models.push(agent)
         e.passes++
         m.set(by, e)
       }

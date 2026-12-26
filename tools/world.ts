@@ -100,10 +100,11 @@ export function surveySquares(city: City) {
   })
 }
 export function indexOf(city: City) {
-  const blocks: Record<string, { stage: string; level: Level; title?: string; by?: string[] }> = {}
+  const blocks: Record<string, { stage: string; level: Level; title?: string; by?: string[]; agents?: string[] }> = {}
+  const earlier = earlierOf(city.path)
   for (const b of blockDirs(city.path)) {
     const r = recipeOf(city.path, b)
-    blocks[b] = { stage: r?.stage ?? 'raw', level: levelOf(r), title: r?.title, by: r?.by }
+    blocks[b] = { stage: r?.stage ?? 'raw', level: levelOf(r), title: r?.title, by: r?.by, agents: r?.agents ?? earlier[b]?.agents }
   }
   const surveys = Object.fromEntries(surveySquares(city).map(t => [t.id, t.main]))
   return { id: city.id, name: city.name, seed: city.seed, spawn: city.spawn, tiles: city.tiles, blocks, surveys }
