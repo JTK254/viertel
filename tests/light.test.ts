@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { lightOf, MOMENT } from '../engine/sky.ts'
 import { COLS, columnsOf, STEP } from '../kit/columns.ts'
 import { Panes } from '../kit/glass.ts'
-import { airOf, BRIGHT, FAR, NEAR, onSurface, openAir, skyOf, type Around, type Sun } from '../kit/light.ts'
+import { airOf, BRIGHT, FAR, NEAR, onSurface, openAir, skyOf, type Around, type Grid, type Sun } from '../kit/light.ts'
 import { Mesh } from '../kit/mesh.ts'
 import { box } from '../kit/shapes.ts'
 import { SPECIES } from '../kit/species.ts'
@@ -16,7 +16,8 @@ const Z = 60,
   /** Few directions, for tests that look at whole grids. */ few = skyOf(16, () => [0.5, 0.5, 0.5]),
   sun: Sun = { dir: [0.5, -0.5, Math.SQRT1_2], light: [4, 4, 4] },
   open = openAir(sky, sun)
-type House = { x: number; y: number; w: number; d: number; h: number; tint?: string }
+/** `z` lifts it off the ground, for upper floors over an arcade. */
+type House = { x: number; y: number; w: number; d: number; h: number; z?: number; tint?: string }
 const flat = (m: Mesh) => columnsOf(m, new Panes(), () => Z)
 /** Nine blocks with these houses; positions count from the middle block's corner. */
 function town(houses: House[], trees: number[] = []): Around {
@@ -31,7 +32,7 @@ function town(houses: House[], trees: number[] = []): Around {
       const mx = o.x + o.w / 2 - x0,
         my = o.y + o.d / 2 - y0
       if (mx < 0 || my < 0 || mx >= COLS || my >= COLS) continue // as in the city: a house belongs to the block its middle stands in
-      box(m, [mx, my, Z], o.w, o.d, o.h, 0, { mat: 'plaster', tint: o.tint ?? '#b0b0b0' })
+      box(m, [mx, my, Z + (o.z ?? 0)], o.w, o.d, o.h, 0, { mat: 'plaster', tint: o.tint ?? '#b0b0b0' }, !!o.z)
     }
     return flat(m)
   })
@@ -123,6 +124,39 @@ test('both grids agree across the border of two blocks, also under a house that 
       }
     assert.ok(off / sum < 0.1, `${S} points a side: neighbouring points differ by ${((off / sum) * 100).toFixed(1)} %`)
   }
+})
+/** Light that the wall at `x` gets, 6 and 12 m up: read a step in front of it and between two points, as the game does. `side` is where the street lies. */
+function onWall(houses: House[], x: number, side: number, grid: Grid): number[] {
+  const S = grid.side,
+    gap = COLS / S,
+    h = [6, 12],
+    v = airOf(town(houses), first, sun, grid).look({ gap, from: 0, side: S, h, smooth: false }, first),
+    u = (x + 1.3 * side) / gap - 0.5,
+    i = Math.floor(u),
+    sum = [0, 0, 0]
+  for (let k = 0; k < h.length; k++)
+    for (const n of [i, i + 1]) {
+      const p = ((k * S + (S >> 1)) * S + n) * 12
+      onSurface(v.subarray(p, p + 12), side, 0, 0).forEach((l, c) => (sum[c] += (l * (1 - Math.abs(u - n))) / h.length))
+    }
+  return sum
+}
+test('what hangs in the air has its own colour, not that of leaves', () => {
+  // thin roofs along a street, in the grey of the houses
+  for (const g of [NEAR, FAR])
+    for (const x of [121, 123, 126, 128]) {
+      const v = onWall(
+        [
+          { x: x - 40, y: 40, w: 40, d: 170, h: 16 },
+          { x, y: 40, w: 4, d: 170, h: 2, z: 5 },
+          { x: x + 20, y: 40, w: 40, d: 170, h: 16 },
+        ],
+        x,
+        1,
+        g,
+      )
+      assert.ok(v[1] < v[0] * 1.03, `${g.side} points a side, wall at ${x}: green ${v[1].toFixed(4)} against red ${v[0].toFixed(4)}`)
+    }
 })
 test('every point next to open air has light', () => {
   const g = NEAR,
