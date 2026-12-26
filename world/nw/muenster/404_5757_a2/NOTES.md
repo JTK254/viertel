@@ -18,7 +18,7 @@
 ## Edges
 
 - 404_5757_b2 (x 250): carriageway, sett strip and both pavements of Robert-Koch-Straße have the same edges and colours there. The meadow has the same colour.
-- 404_5757_a3 (y 250): the tall part of the new campus building is its landmark `campus` and reaches down to about y 207 here. Do not build it again. The aerial picture and the surface model put its western wall about 3 m further west than that landmark does. The bed at (248, 212) goes on a few metres beyond x 250 in reality.
+- 404_5757_a3 (y 250): the tall part of the new campus building is its landmark `campus` and reaches down to about y 207 here. Do not build it again. The lower wings end inside its walls. The surface model still shows scaffolding there, so outlines come from the aerial picture. The bed at (248, 212) goes on a few metres beyond x 250 in reality.
 - Neither neighbour was merged when this was built. All three were put together in a test copy and looked at from above.
 
 ## Doubts

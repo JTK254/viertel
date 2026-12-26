@@ -1,5 +1,5 @@
 // The two lower wings of the new Hüffer-Campus building. Its tall part is the landmark "campus" of 404_5757_a3 and reaches down to
-// about y 207 here. The survey has none of it. Outline from the aerial picture, roofs from the official surface model: 14.7 m for
+// about y 207 here. The survey has none of it. Outline from the aerial picture of 27 February 2026, roofs from the official surface model: 14.7 m for
 // the southern wing, 4.8 m for the western one. No free photo of the fronts was found: they repeat the window grid of the tall part.
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { V2, V3 } from '../../../../../kit/mesh.ts'
@@ -9,19 +9,23 @@ import { body, even, paint, win } from './haus.ts'
 const CLINKER = paint('brick-fine', '#7a5145'),
   RIM = paint('concrete', '#a19d93'),
   ROOF = paint('gravel', '#77736a'),
+  // both rings end half a metre inside the tall part, so that no wall lies on another
   SOUTH: V2[] = [
-    [212, 182.5],
-    [243.5, 204.3],
-    [236, 215.5],
-    [225.5, 208.5],
-    [214.5, 225.5],
-    [193.6, 211],
+    [212.2, 184.7],
+    [243, 205.3],
+    [235.8, 216.4],
+    [223, 208],
+    [214, 222],
+    [195.6, 209.4],
   ],
+  // with the light well between the wings
   WEST: V2[] = [
-    [177.5, 235],
-    [192.5, 211.5],
-    [206, 220.5],
-    [191, 244.5],
+    [179.4, 235.3],
+    [195.9, 209.8],
+    [206.8, 217.2],
+    [204.9, 220.8],
+    [212, 225.4],
+    [198, 247.8],
   ]
 
 export default landmark({
