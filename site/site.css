@@ -1003,8 +1003,8 @@ th:last-child {
   white-space: nowrap;
 }
 .showing span:nth-child(2) {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .showing b {
   font-size: 20px;
@@ -1133,6 +1133,16 @@ a.item:hover {
   color: var(--blue);
   font-weight: 600;
   padding: 2px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.model-credit {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  margin-top: 2px;
+  color: var(--grey);
   overflow-wrap: anywhere;
 }
 .block-credits button:hover {
@@ -2096,6 +2106,9 @@ a.item:hover {
   }
   #panel > div {
     max-height: 40svh;
+  }
+  #panel > div:has(.block-credits) {
+    max-height: min(60svh, max(40svh, 318px));
   }
   #panel .about p {
     margin-top: 6px;

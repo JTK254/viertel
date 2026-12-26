@@ -11,6 +11,7 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import type { Recipe } from '../kit/types.ts'
+import { validate } from '../kit/validate.ts'
 import { blockOrigin } from '../pipeline/geo.ts'
 import { formatRecipe } from './format.ts'
 import {
@@ -37,7 +38,7 @@ import { fitting, looks, markdown } from './proof.ts'
 import { FINISHED, LEVELS, goalOf, levelName, nextName, polishOrder } from '../site/levels.ts'
 import { kindOf } from '../site/task-index.ts'
 import { levelOf } from './board.ts'
-import { BLOCK_ID, cities, earlierOf, recipeOf, ROOT } from './world.ts'
+import { BLOCK_ID, cities, earlierOf, recipeOf, ROOT, surveyOf } from './world.ts'
 
 const args = process.argv.slice(2),
   opt = (k: string) => {
@@ -527,6 +528,7 @@ async function submit() {
   const code = changed.filter(f => /\.(ts|css|html)$/.test(f) && fs.existsSync(`${ROOT}/${f}`))
   if (code.length) node('node_modules/prettier/bin/prettier.cjs', '--log-level', 'warn', '--write', '--', ...code)
   /** A finished block has been improved, and the pass is not written down yet. */ let polished = false
+  let build: { city: string; id: string } | undefined
   if (k === 'block' || k === 'landmark') {
     const { upToDate, postcard } = await import('./postcard.ts') // only here, because it brings the whole browser along
     const own = c.key.split(':')[1].split('/')[0],
@@ -545,9 +547,10 @@ async function submit() {
       // Whoever polishes is named in the pass and earns points there. The block still belongs to those who built it.
       const was = recipeAt(base, city, b)
       if (levelOf(was) >= FINISHED && levelOf(r) >= FINISHED) polished ||= (r.polished?.length ?? 0) <= (was?.polished?.length ?? 0)
-      else if (!r.by.includes(me)) r.by.push(me)
-      if (r.stage !== 'raw' && !r.agents?.length)
-        say(`Block ${b} does not say which model built it. Write it into "agents" in recipe.json, for example ["Claude Opus 5.6"].`)
+      else {
+        if (!r.by.includes(me)) r.by.push(me)
+        if (b === own && r.stage !== 'raw') build = { city, id: b }
+      }
       const s = formatRecipe(r)
       if (s !== fs.readFileSync(f, 'utf8')) fs.writeFileSync(f, s)
       if (r.stage !== 'raw' && !(await upToDate(city, b))) {
@@ -600,6 +603,22 @@ async function submit() {
   const latest = (await current()).c
   if (latest.number !== c.number || latest.key !== c.key)
     throw new Stop('The claim changed during checks. Check your task and submit again.')
+  // The website reads the recipe. A failed check must not leave a model credit behind.
+  if (build) {
+    const { city, id } = build
+    const r = recipeOf(city, id)!
+    const previous = r.agents ?? earlierOf(city)[id]?.agents ?? []
+    const submitted = model
+      .split(',')
+      .map(s => s.trim())
+      .filter(s => s && s.toLowerCase() !== 'unknown')
+    if (submitted.some(name => !previous.includes(name))) {
+      r.agents = [...new Set([...previous, ...submitted])]
+      const errors = validate(r, surveyOf(city, id))
+      if (errors.length) throw new Stop(errors.join('\n'))
+      fs.writeFileSync(`${ROOT}/world/${city}/${id}/recipe.json`, formatRecipe(r))
+    }
+  }
   const city = touched[0]?.[0],
     title =
       k === 'block'

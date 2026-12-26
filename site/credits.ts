@@ -1,4 +1,5 @@
 import type { Builder } from '../tools/board.ts'
+import { modelLabel } from './attribution.ts'
 import { $, base, el } from './common.ts'
 const list = (await (await fetch(`${base}data/builders.json`)).json()) as Builder[]
 $('#builders').append(
@@ -6,7 +7,12 @@ $('#builders').append(
     el(
       'tr',
       {},
-      el('td', {}, el('a', { href: `https://github.com/${encodeURIComponent(b.name)}`, textContent: b.name })),
+      el(
+        'td',
+        {},
+        el('a', { href: `https://github.com/${encodeURIComponent(b.name)}`, textContent: b.name }),
+        el('small', { className: 'model-credit', textContent: modelLabel(b.models) }),
+      ),
       el('td', {
         textContent: [
           ...b.blocks,
