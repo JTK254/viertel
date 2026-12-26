@@ -67,8 +67,8 @@ export default landmark({
         return { part, ring: holeOf(w, h) }
       },
       one = make(0.95, 2.1),
-      field = make(0.95, 2, { deep: 0.42, trim: WHITE }),
-      wide = make(1.35, 2, { deep: 0.42, trim: WHITE }),
+      field = make(0.95, 2, { deep: 0.16, trim: WHITE }),
+      wide = make(1.35, 2, { deep: 0.16, trim: WHITE }),
       tall = make(1, 2.4),
       cellar = make(0.95, 0.6, { transom: 0, sill: 0, room: 'dark' }),
       small = make(0.95, 0.95, { transom: 0, deep: 0.12 }),
