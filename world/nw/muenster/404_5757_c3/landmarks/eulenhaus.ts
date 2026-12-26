@@ -21,7 +21,7 @@ export default landmark({
     'outline: official survey, Geobasis NRW',
     'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Eulenhaus_--_2016_--_1541.jpg',
     'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Eulenhaus_--_2016_--_1543.jpg',
-    'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Eulenturm_--_2020_--_9293.jpg',
+    'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Eulenturm_--_2020_--_9293.jpg',
     'photos by Dietmar Rabich, CC BY-SA 4.0. The stone owl is only a plain block: its maker is unknown',
   ],
   at: [153.69, 73.05],

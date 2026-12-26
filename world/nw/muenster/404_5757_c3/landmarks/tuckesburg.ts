@@ -47,8 +47,8 @@ export default landmark({
   sources: [
     'outline: official survey, Geobasis NRW',
     'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Tuckesburg_--_2016_--_1562.jpg',
-    'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Tuckesburg_--_2017_--_9482.jpg',
-    'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Tuckesburg_--_2020_--_9297.jpg',
+    'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Tuckesburg_--_2017_--_9482.jpg',
+    'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Tuckesburg_--_2020_--_9297.jpg',
     'photos by Dietmar Rabich, CC BY-SA 4.0. North side inferred',
   ],
   at: [70.36, 155.58],

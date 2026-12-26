@@ -17,7 +17,7 @@ export default landmark({
     'outline and heights: official survey, Geobasis NRW',
     'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Wasserb%C3%A4r_--_2016_--_1546.jpg',
     'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Wasserb%C3%A4r_--_2016_--_1565.jpg',
-    'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Wasserb%C3%A4r_--_2020_--_9294.jpg',
+    'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Wasserb%C3%A4r_--_2020_--_9294.jpg',
     'photos by Dietmar Rabich, CC BY-SA 4.0',
   ],
   at: [123.12, 99.48],
