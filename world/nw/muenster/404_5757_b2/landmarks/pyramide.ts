@@ -21,7 +21,12 @@ export default landmark({
     const P = new Part(),
       m = P.m,
       top: V3 = [0, 0, TOP - FOOT],
-      c: V3[] = [[-X, -Y, 0], [X, -Y, 0], [X, Y, 0], [-X, Y, 0]],
+      c: V3[] = [
+        [-X, -Y, 0],
+        [X, -Y, 0],
+        [X, Y, 0],
+        [-X, Y, 0],
+      ],
       mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
       up = (p: V3): V3 => [p[0], p[1], p[2] + 0.05]
     // kerb: the roof slopes away under it

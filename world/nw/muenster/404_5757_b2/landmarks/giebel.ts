@@ -22,21 +22,53 @@ export default landmark({
     const P = new Part(),
       m = P.m,
       f = new Face([0, 0, 0], [0, -1, 0]),
-      flat = (r: V2[], d: number, p: Paint) => m.face(r.map(c => f.at(c[0], c[1], d)), p)
+      flat = (r: V2[], d: number, p: Paint) =>
+        m.face(
+          r.map(c => f.at(c[0], c[1], d)),
+          p,
+        )
     // dark ground with the panes laid on it
     const line = [-HALF, -2.75, -1.35, 0, 1.35, 2.75, HALF]
-    flat([[-HALF, LOW], [HALF, LOW], [HALF, roof(HALF)], [0, roof(0)], [-HALF, roof(HALF)]], 0.05, STEEL)
+    flat(
+      [
+        [-HALF, LOW],
+        [HALF, LOW],
+        [HALF, roof(HALF)],
+        [0, roof(0)],
+        [-HALF, roof(HALF)],
+      ],
+      0.05,
+      STEEL,
+    )
     for (const s of [-1, 1]) {
       const a = Math.min(s * 2.75, s * HALF),
         b = Math.max(s * 2.75, s * HALF)
-      flat([[a, WIN], [b, WIN], [b, LOW], [a, LOW]], 0.05, STEEL)
+      flat(
+        [
+          [a, WIN],
+          [b, WIN],
+          [b, LOW],
+          [a, LOW],
+        ],
+        0.05,
+        STEEL,
+      )
     }
     for (let i = 0; i < 6; i++) {
       const a = line[i] + 0.05,
         b = line[i + 1] - 0.05,
         end = i % 5 === 0,
         v0 = end ? WIN + 0.08 : LOW + 0.08
-      flat([[a, v0], [b, v0], [b, roof(b) - 0.09], [a, roof(a) - 0.09]], 0.06, PANE)
+      flat(
+        [
+          [a, v0],
+          [b, v0],
+          [b, roof(b) - 0.09],
+          [a, roof(a) - 0.09],
+        ],
+        0.06,
+        PANE,
+      )
       if (!fine) continue
       if (end) {
         // the part that opens, with a bar in its middle

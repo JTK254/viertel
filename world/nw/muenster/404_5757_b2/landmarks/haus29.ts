@@ -51,7 +51,17 @@ export default landmark({
   build({ fine }) {
     const P = new Part(),
       m = P.m,
-      look: StoneWindow = { sashes: 1, transom: 0.7, bars: [1, 1], frame: '#c3c5c3', fw: 0.07, deep: 0.17, surround: 0, trim: BROWN, room: 'office' },
+      look: StoneWindow = {
+        sashes: 1,
+        transom: 0.7,
+        bars: [1, 1],
+        frame: '#c3c5c3',
+        fw: 0.07,
+        deep: 0.17,
+        surround: 0,
+        trim: BROWN,
+        room: 'office',
+      },
       make = (w: number, h: number, o: StoneWindow = {}) => {
         const part = stoneWindow({ ...look, ...o, w, h }, fine)
         return { part, ring: holeOf(w, h) }
@@ -72,7 +82,14 @@ export default landmark({
       return L > 0 ? wall(P, q(...a), q(...b), z0, z1, p, o, fine) : null
     }
     /** Two windows side by side; the strip between them is painted like their reveals. */
-    const pairs = (at: number[], v: number, w = one): [Win, number, number][] => at.flatMap(c => [[w, c - 0.73, v], [w, c + 0.73, v]] as [Win, number, number][]),
+    const pairs = (at: number[], v: number, w = one): [Win, number, number][] =>
+        at.flatMap(
+          c =>
+            [
+              [w, c - 0.73, v],
+              [w, c + 0.73, v],
+            ] as [Win, number, number][],
+        ),
       strips = (f: Face | null, a: number, at: number[], v: number, h: number, p: Paint) => {
         if (f && fine) for (const c of at) f.block(m, Math.abs(c - a) - 0.255, v - 0.1, Math.abs(c - a) + 0.255, v + h, 0, 0.015, p)
       }
@@ -83,7 +100,14 @@ export default landmark({
       U = 10.72,
       ends = [155.8, 151.8, 128.65, 125.3],
       low = [147.65, 142.2, 136.95, 131.9]
-    side([E, T0], [W, T0], -0.8, 1.58, PLINTH, ends.concat(144.85, 139.65).map(s => [cellar, s, 0.75]))
+    side(
+      [E, T0],
+      [W, T0],
+      -0.8,
+      1.58,
+      PLINTH,
+      ends.concat(144.85, 139.65).map(s => [cellar, s, 0.75]),
+    )
     const g = side([E, T0], [W, T0], 1.58, 9.85, CREAM, [
       ...pairs([...ends, ...low], G),
       [one, 144.85, G],
@@ -92,35 +116,63 @@ export default landmark({
     ])
     strips(g, E, [...ends, ...low], G, 2.1, BROWN)
     strips(g, E, ends, M, 2.1, BROWN)
-    for (const [a, b] of [[E, F1], [F0, W]]) {
+    for (const [a, b] of [
+      [E, F1],
+      [F0, W],
+    ]) {
       const here = ends.filter(s => s < a && s > b),
         f = side([a, T0], [b, T0], 9.85, EAVE, CREAM, pairs(here, U))
       strips(f, a, here, U, 2.1, BROWN)
     }
     // the second floor in the middle steps back
     side([F1, T0], [F1, SET], 9.85, EAVE, CREAM, [], 1)
-    side([F1, SET], [F0, SET], 9.85, EAVE, CREAM, [148.2, 144.85, 142.6, 140.35, 138.2, 135.8, 133].map(s => [tall, s, 10.42]))
+    side(
+      [F1, SET],
+      [F0, SET],
+      9.85,
+      EAVE,
+      CREAM,
+      [148.2, 144.85, 142.6, 140.35, 138.2, 135.8, 133].map(s => [tall, s, 10.42]),
+    )
     side([F0, SET], [F0, T0], 9.85, EAVE, CREAM, [], 1)
     // the brown field
     const B0 = 5.95,
       B1 = 9.65
-    const f = side([F1, OUT], [F0, OUT], B0, B1, BROWN, [...pairs([147.45], 6.65, field), ...[143.2, 140.15, 137.2, 134.15, 131.95].map(s => [wide, s, 6.65] as [Win, number, number])])!
+    const f = side([F1, OUT], [F0, OUT], B0, B1, BROWN, [
+      ...pairs([147.45], 6.65, field),
+      ...[143.2, 140.15, 137.2, 134.15, 131.95].map(s => [wide, s, 6.65] as [Win, number, number]),
+    ])!
     if (fine) {
       // pale frames round its windows
-      for (const [c, w] of [[147.45, 2.41], [143.2, 1.35], [140.15, 1.35], [137.2, 1.35], [134.15, 1.35], [131.95, 1.35]]) {
+      for (const [c, w] of [
+        [147.45, 2.41],
+        [143.2, 1.35],
+        [140.15, 1.35],
+        [137.2, 1.35],
+        [134.15, 1.35],
+        [131.95, 1.35],
+      ]) {
         const u = F1 - c,
           e = 0.09
-        for (const [a, b, c0, d] of [[-w / 2 - e, 6.6, -w / 2, 8.74], [w / 2, 6.6, w / 2 + e, 8.74], [-w / 2, 8.65, w / 2, 8.74]]) f.block(m, u + a, b, u + c0, d, 0, 0.03, WHITE)
+        for (const [a, b, c0, d] of [
+          [-w / 2 - e, 6.6, -w / 2, 8.74],
+          [w / 2, 6.6, w / 2 + e, 8.74],
+          [-w / 2, 8.65, w / 2, 8.74],
+        ])
+          f.block(m, u + a, b, u + c0, d, 0, 0.03, WHITE)
       }
       f.block(m, F1 - 147.45 - 0.255, 6.65, F1 - 147.45 + 0.255, 8.65, 0, 0.02, WHITE)
     }
     side([F1, T0], [F1, OUT], B0, B1, BROWN, [], 1)
     side([F0, OUT], [F0, T0], B0, B1, BROWN, [], 1)
     const mid = (F0 + F1) / 2,
-      slab = (z: number, h: number, t0: number, t1: number, more: number, p: Paint) => box(m, r3(mid, (t0 + t1) / 2, z), F1 - F0 + more, t1 - t0, h, 0, p, true)
+      slab = (z: number, h: number, t0: number, t1: number, more: number, p: Paint) =>
+        box(m, r3(mid, (t0 + t1) / 2, z), F1 - F0 + more, t1 - t0, h, 0, p, true)
     slab(5.7, 0.26, T0, OUT + 0.03, 0.06, WHITE)
     slab(B1, 0.2, SET, OUT + 0.12, 0.2, WHITE)
-    if (fine) for (const s of [149, 145.8, 143.2, 140.55, 137.95, 135.4, 132.9, 131.15]) box(m, r3(s, (T0 + OUT) / 2 + 0.02, 5.2), 0.42, OUT - T0 + 0.04, 0.52, 0, WHITE, true)
+    if (fine)
+      for (const s of [149, 145.8, 143.2, 140.55, 137.95, 135.4, 132.9, 131.15])
+        box(m, r3(s, (T0 + OUT) / 2 + 0.02, 5.2), 0.42, OUT - T0 + 0.04, 0.52, 0, WHITE, true)
     // railing
     const railT = OUT + 0.02
     for (const z of fine ? [9.95, 10.72] : [10.72]) box(m, r3(mid, railT, z), F1 - F0, 0.04, 0.04, 0, RAIL, true)
@@ -132,7 +184,12 @@ export default landmark({
     // ---- ends
     const wEnd = (z0: number, z1: number, p: Paint, list: [Win, number, number][] = []) => side([W, T0], [W, BACK], z0, z1, p, list, 1)
     wEnd(-0.8, 1.52, PLINTH)
-    const w = wEnd(1.52, EAVE, YELLOW, [G, M, U].flatMap(v => pairs([140.7], v)))
+    const w = wEnd(
+      1.52,
+      EAVE,
+      YELLOW,
+      [G, M, U].flatMap(v => pairs([140.7], v)),
+    )
     for (const v of [G, M, U]) strips(w, T0, [140.7], v, 2.1, BROWN)
     side([E, BACK], [E, T0], -0.8, EAVE, YELLOW)
 
@@ -143,21 +200,51 @@ export default landmark({
       C0 = 146,
       C1 = 150.55,
       BAY = 132.2,
-      rows = (list: number[]): [Win, number, number][] => list.flatMap(s => [...[2.9, 6.85, 10.8].map(v => [plain, s, v] as [Win, number, number]), [small, s, 15.05]])
+      rows = (list: number[]): [Win, number, number][] =>
+        list.flatMap(s => [...[2.9, 6.85, 10.8].map(v => [plain, s, v] as [Win, number, number]), [small, s, 15.05]])
     side([W, BACK], [A0, BACK], -0.8, EAVE, YELLOW)
     side([A1, BACK], [C0, BACK], -0.8, top, YELLOW, rows([131.4, 134, 136.6, 139.2, 141.8, 144.4]))
     side([C1, BACK], [E, BACK], -0.8, EAVE, YELLOW)
     side([123.35, BACK], [A0, BACK], EAVE, top, YELLOW)
-    side([C1, BACK], [157.9, BACK], EAVE, top, SLATE, [151.8, 153.5, 155.2, 156.9].map(s => [small, s, 15.1]))
+    side(
+      [C1, BACK],
+      [157.9, BACK],
+      EAVE,
+      top,
+      SLATE,
+      [151.8, 153.5, 155.2, 156.9].map(s => [small, s, 15.1]),
+    )
     for (const [a, b, list] of [
-      [A0, A1, [[plain, 126, 6.85], [plain, 128.5, 6.85], [plain, 126, 10.8], [plain, 128.5, 10.8]]],
-      [C0, C1, [[stair, 148.3, 4.8], [stair, 148.3, 8.8], [stair, 148.3, 12.8]]],
+      [
+        A0,
+        A1,
+        [
+          [plain, 126, 6.85],
+          [plain, 128.5, 6.85],
+          [plain, 126, 10.8],
+          [plain, 128.5, 10.8],
+        ],
+      ],
+      [
+        C0,
+        C1,
+        [
+          [stair, 148.3, 4.8],
+          [stair, 148.3, 8.8],
+          [stair, 148.3, 12.8],
+        ],
+      ],
     ] as [number, number, [Win, number, number][]][]) {
       side([a, BACK], [a, BAY], -0.8, 18.4, YELLOW, [], 1)
       side([a, BAY], [b, BAY], -0.8, 18.4, a === C0 ? BROWN : YELLOW, list)
       side([b, BAY], [b, BACK], -0.8, 18.4, YELLOW, [], 1)
       // its own shallow roof runs back into the slope
-      const lid = (e: number, z: number, t0: number, t1: number): V3[] => [r3(b + e, t0, z), r3(a - e, t0, z), r3(a - e, t1, z + 1.75), r3(b + e, t1, z + 1.75)]
+      const lid = (e: number, z: number, t0: number, t1: number): V3[] => [
+        r3(b + e, t0, z),
+        r3(a - e, t0, z),
+        r3(a - e, t1, z + 1.75),
+        r3(b + e, t1, z + 1.75),
+      ]
       m.face(lid(0.2, 18.45, BAY - 0.25, 137.6).reverse(), TILE)
       for (const s of [a, b]) {
         const c: V3[] = [r3(s, BACK, 16.6), r3(s, 137.6, 20), r3(s, 137.6, 20.2), r3(s, BACK, 18.6)]
@@ -202,12 +289,34 @@ export default landmark({
       const D = new Part(),
         h = 1.62,
         deep = 2.3,
-        win = make((wd - 0.5 - (n - 1) * 0.3) / n, 0.98, { sashes: n > 1 ? 2 : 3, transom: 0, deep: 0.06, sill: 0, trim: WHITE, room: 'office', frame: '#d6d7d4' }),
+        win = make((wd - 0.5 - (n - 1) * 0.3) / n, 0.98, {
+          sashes: n > 1 ? 2 : 3,
+          transom: 0,
+          deep: 0.06,
+          sill: 0,
+          trim: WHITE,
+          room: 'office',
+          frame: '#d6d7d4',
+        }),
         w1 = (wd - 0.5 - (n - 1) * 0.3) / n
-      wall(D, [-wd / 2, 0], [wd / 2, 0], 0, h, SLATE, Array.from({ length: n }, (_, i) => ({ u: 0.25 + w1 / 2 + i * (w1 + 0.3), v: 0.38, part: win.part, ring: win.ring })), fine)
+      wall(
+        D,
+        [-wd / 2, 0],
+        [wd / 2, 0],
+        0,
+        h,
+        SLATE,
+        Array.from({ length: n }, (_, i) => ({ u: 0.25 + w1 / 2 + i * (w1 + 0.3), v: 0.38, part: win.part, ring: win.ring })),
+        fine,
+      )
       for (const k of [-1, 1]) {
         const x = (k * wd) / 2,
-          c: V3[] = [[x, 0, 0], [x, 0, h], [x, deep, h], [x, deep, 0]]
+          c: V3[] = [
+            [x, 0, 0],
+            [x, 0, h],
+            [x, deep, h],
+            [x, deep, 0],
+          ]
         D.m.face(k > 0 ? c.reverse() : c, SLATE)
       }
       box(D.m, [0, deep / 2 - 0.1, h], wd + 0.24, deep + 0.2, 0.1, 0, SLATE, true)
@@ -225,7 +334,12 @@ export default landmark({
       const sky = (s: number, t: number, up: number) => {
         const z = (y: number) => (up > 0 ? zE + ((n - y) * (ridge - zE)) / (n - 141) : zB + ((y - b0) * (ridge - zB)) / (141 - b0)),
           flat = (h: number, l: number, d: number): V3[] => {
-            const c = [r3(s + h, t + l, z(t + l) + d), r3(s - h, t + l, z(t + l) + d), r3(s - h, t - l, z(t - l) + d), r3(s + h, t - l, z(t - l) + d)]
+            const c = [
+              r3(s + h, t + l, z(t + l) + d),
+              r3(s - h, t + l, z(t + l) + d),
+              r3(s - h, t - l, z(t - l) + d),
+              r3(s + h, t - l, z(t - l) + d),
+            ]
             return c
           }
         m.face(flat(0.66, 0.52, 0.07), PIPE)
@@ -247,7 +361,11 @@ export default landmark({
       door(134.4, T0, 1)
       door(127.25, BAY, -1)
     }
-    for (const [s, t] of [[134.4, T0 + 0.55], [127.25, BAY - 0.55]]) box(P.hit, r3(s, t, -0.3), 1.8, 1, 0.42)
+    for (const [s, t] of [
+      [134.4, T0 + 0.55],
+      [127.25, BAY - 0.55],
+    ])
+      box(P.hit, r3(s, t, -0.3), 1.8, 1, 0.42)
 
     // ---- brick piers of the front fence, a low wall between them, and the small gate standing open
     const FT = 153.1
@@ -259,7 +377,10 @@ export default landmark({
     for (let i = 0; i < 8; i++) pier(125.8 + i * 4.4)
     pier(123.1)
     pier(120.5)
-    for (const [a, b] of [[125.8, 156.6], [120.5, 123.1]]) {
+    for (const [a, b] of [
+      [125.8, 156.6],
+      [120.5, 123.1],
+    ]) {
       box(m, r3((a + b) / 2, FT, -0.4), b - a, 0.26, 0.75, 0, BRICK)
       box(m, r3((a + b) / 2, FT, 0.35), b - a, 0.32, 0.05, 0, CAP, true)
       box(P.hit, r3((a + b) / 2, FT, -0.4), b - a, 0.2, 1.5)
