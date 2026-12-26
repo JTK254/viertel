@@ -7,28 +7,23 @@
   "view": [104, 98, 146, -2, 62],
   "compared": [
     { "view": [136.6, 47.7, 245.2, 4.8, 53], "photo": "https://www.mapillary.com/app/?pKey=490560685703326", "by": "ramap, CC BY-SA 4.0", "differs": "The photo is from April 2020: bare limes, and the carriageway still grey, not yet red. Its grit is rougher, with patches of earth, and manhole covers are missing here. The ivy grows loosely over the wall; here it is a clipped hedge." },
-    { "view": [188.7, 83, 52, 0, 55], "photo": "https://www.mapillary.com/app/?pKey=758308067000837", "by": "Morina, CC BY-SA 4.0", "differs": "The limes fork low, lean and have shoots at the foot; here they stand straight and hide the flat villa on the right. Glazed white bays on the apartment houses are plain windows here. The shade is darker, and yellow leaves on the grit are missing." }
+    { "view": [188.7, 83, 52, 0, 55], "photo": "https://www.mapillary.com/app/?pKey=758308067000837", "by": "Morina, CC BY-SA 4.0", "differs": "The limes fork low, lean and have shoots at the foot; here they stand straight and hide the flat villa on the right. The shade is darker, and yellow leaves on the grit are missing." }
   ],
   "problems": [
     [118, 188.6, "green", "Five blue cedars of the old cemetery are plain conifers, the kit has no cedar."],
     [130, 47.5, "green", "The ivy on the brick wall is a clipped hedge. The kit has no ivy for walls."],
-    [184, 98, "outline", "White glazed bay windows of the apartment houses are missing, plain windows stand there."],
     [53, 240, "near", "Sculptures on old family graves are left out, only plain stones stand there."],
     [193, 84, "green", "The old limes fork low and lean, with shoots at the foot. Here all trunks are straight."]
   ],
   "landmarks": [
     { "src": "graeber" },
     { "src": "allee" },
-    { "src": "flachdach", "replaces": ["UUID_fe4dcff9-2bdc-4dd4-b59a-8cf5e867c1e2"] }
+    { "src": "flachdach", "replaces": ["UUID_fe4dcff9-2bdc-4dd4-b59a-8cf5e867c1e2"] },
+    { "src": "stadtvillen", "replaces": ["DENW49AL00009OXr", "UUID_a576fa0a-c8ef-47f2-a45d-72f60861446b", "UUID_1fd33604-0320-4b39-83e4-2347804f94d3", "UUID_2c8c73b7-a4cd-40de-bdb6-5083234e8fb2"] },
+    { "src": "terrassenhaus", "replaces": ["DENW49AL00009OY1", "UUID_c4b8ffcd-c2b1-43b8-8923-3e3aacb5651a"] }
   ],
   "buildings": {
-    "DENW49AL00009OXr": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#cdc2ab" }, "base": { "mat": "concrete", "tint": "#8d877b" }, "baseH": 0.5, "roof": { "mat": "roof-slate", "tint": "#4b5156" }, "floors": 4, "bands": true, "bay": 3.1, "win": { "w": 1.6, "h": 1.65, "sill": 0.7, "sashes": 2, "bars": [1, 2], "frame": "#eeeeea" }, "surround": "none", "course": "all", "balconies": 0.45, "chimneys": 1, "skylights": 0.2, "dormers": "none", "door": "glass", "wear": 0.6 },
-    "UUID_a576fa0a-c8ef-47f2-a45d-72f60861446b": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#cdc2ab" }, "base": { "mat": "concrete", "tint": "#8d877b" }, "baseH": 0.5, "roof": { "mat": "roof-slate", "tint": "#4b5156" }, "floors": 4, "bands": true, "bay": 3.1, "win": { "w": 1.6, "h": 1.65, "sill": 0.7, "sashes": 2, "bars": [1, 2], "frame": "#eeeeea" }, "surround": "none", "course": "all", "balconies": 0.45, "chimneys": 1, "skylights": 0.2, "dormers": "none", "door": "glass", "wear": 0.6 },
-    "UUID_1fd33604-0320-4b39-83e4-2347804f94d3": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#cdc2ab" }, "base": { "mat": "concrete", "tint": "#8d877b" }, "baseH": 0.5, "roof": { "mat": "roof-slate", "tint": "#4b5156" }, "floors": 3, "bands": true, "bay": 3.1, "win": { "w": 1.6, "h": 1.65, "sill": 0.7, "sashes": 2, "bars": [1, 2], "frame": "#eeeeea" }, "surround": "none", "course": "all", "balconies": 0.45, "chimneys": 1, "skylights": 0.2, "dormers": "none", "door": "glass", "wear": 0.6 },
-    "UUID_2c8c73b7-a4cd-40de-bdb6-5083234e8fb2": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#cdc2ab" }, "base": { "mat": "concrete", "tint": "#8d877b" }, "baseH": 0.5, "roof": { "mat": "roof-flat", "tint": "#a39c8d" }, "floors": 3, "bands": true, "bay": 3.1, "win": { "w": 1.6, "h": 1.65, "sill": 0.7, "sashes": 2, "bars": [1, 2], "frame": "#eeeeea" }, "surround": "none", "course": "all", "balconies": 0.45, "chimneys": 1, "skylights": 0.2, "dormers": "none", "door": "glass", "wear": 0.6 },
     "DENW49AL00009OXm": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#d5cfc0" }, "base": { "mat": "concrete", "tint": "#8d877b" }, "baseH": 0.5, "roof": { "mat": "copper", "tint": "#7d8785" }, "floors": 3, "bands": true, "bay": 3.1, "win": { "w": 1.6, "h": 1.65, "sill": 0.7, "sashes": 2, "bars": [1, 2], "frame": "#eeeeea" }, "surround": "none", "course": "all", "balconies": 0.2, "chimneys": 1, "skylights": 0.2, "dormers": "none", "door": "glass", "wear": 0.6 },
-    "DENW49AL00009OY1": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#cbc8bf" }, "roof": { "mat": "roof-slate", "tint": "#565350" }, "floors": 3, "bay": 3.8, "win": { "w": 2.6, "h": 2, "sill": 0.25, "sashes": 3, "frame": "#5a4f45" }, "surround": "none", "balconies": 0.85, "chimneys": 2, "skylights": 0.5, "dormers": "flat", "wear": 1 },
-    "UUID_c4b8ffcd-c2b1-43b8-8923-3e3aacb5651a": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#cbc8bf" }, "roof": { "mat": "roof-slate", "tint": "#565350" }, "floors": 3, "bay": 3.8, "win": { "w": 2.6, "h": 2, "sill": 0.25, "sashes": 3, "frame": "#5a4f45" }, "surround": "none", "balconies": 0.85, "chimneys": 2, "skylights": 0.5, "dormers": "flat", "wear": 1 },
     "DENW49AL00009OXM": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#cbc8bf" }, "roof": { "mat": "roof-flat", "tint": "#5f5b55" }, "floors": 2, "bay": 3.8, "win": { "w": 2.6, "h": 2, "sill": 0.25, "sashes": 3, "frame": "#5a4f45" }, "surround": "none", "balconies": 0, "chimneys": 2, "skylights": 0.5, "dormers": "none", "wear": 1 },
     "UUID_61d8d24e-6c7a-4749-8983-7416bec74d1d": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#cbc8bf" }, "roof": { "mat": "roof-flat", "tint": "#5f5b55" }, "floors": 2, "bay": 3.8, "win": { "w": 2.6, "h": 2, "sill": 0.25, "sashes": 3, "frame": "#5a4f45" }, "surround": "none", "balconies": 0, "chimneys": 2, "skylights": 0.5, "dormers": "none", "wear": 1 },
     "DENW49AL00009OXO": { "style": "garage", "wall": { "mat": "plaster", "tint": "#b9b4a8" }, "roof": { "mat": "grass", "tint": "#6f4a3c" } },
