@@ -1,32 +1,43 @@
 // North front, looking from the other pavement. The two survey solids share a single shopfront.
 import { dormer, front, holeOf, ironBalcony, lump, mould, stoneWindow, wall, type Opening } from '../../../../../kit/classical.ts'
 import { landmark, Part } from '../../../../../kit/landmark.ts'
-import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
-import { box, prism, sweep, tube } from '../../../../../kit/shapes.ts'
+import { unit, type Paint, type V2, type V3 } from '../../../../../kit/mesh.ts'
+import { box, prism, random, sweep, tube } from '../../../../../kit/shapes.ts'
+import { blossoms, bond, clinker } from './fronts.ts'
+import { leafage, type Skin } from './gruen.ts'
+import { bracket, brazier, capital, cloud, corbel, herm, pendant, shield } from './stuck.ts'
 
-const BLUE: Paint = { mat: 'plaster', tint: '#6c86a0' },
+const BLUE: Paint = { mat: 'plaster', tint: '#7698b4' },
   DARK: Paint = { mat: 'paint', tint: '#242731' },
-  EDGE: Paint = { mat: 'paint', tint: '#455c76' },
-  CERAMIC: Paint = { mat: 'lacquer', tint: '#e8e2cb' },
+  EDGE: Paint = { mat: 'paint', tint: '#678aa8' },
+  CERAMIC: Paint = { mat: 'lacquer', tint: '#e9e3ce' },
   JOINT: Paint = { mat: 'plain', tint: '#a9a48f' },
   CARVED: Paint = { mat: 'stone', tint: '#ddd5c2' },
-  CREAM: Paint = { mat: 'paint', tint: '#ede3cd' },
-  BRICK: Paint = { mat: 'brick', tint: '#964632' },
+  CREAM: Paint = { mat: 'paint', tint: '#e8e4d8' },
+  BRICK: Paint = clinker('#a35039'),
   ROOF: Paint = { mat: 'roof-tile', tint: '#484648' },
   TILE: Paint = { mat: 'roof-tile', tint: '#a4593c' } // away from the street the tiles are orange (aerial picture)
 const WIDTH = 12.52,
   EAVE = 12.42,
   RIDGE = 17.4
 
-function flowerBox() {
+/** A white box on the sill, whatever was in flower planted in it, hanging over its rim. */
+function flowerBox(tints: readonly string[], w = 0.7) {
   const part = new Part(),
-    m = part.m
-  box(m, [0, -0.17, 0], 0.93, 0.26, 0.18, 0, CREAM, true)
-  for (let i = 0; i < 9; i++) {
-    const x = (i - 4) * 0.1
-    lump(m, [x, -0.19, 0.2], 0.11, { mat: 'foliage', tint: '#4e6229' }, 0.8, i)
-    lump(m, [x, -0.23, 0.29 + 0.04 * Math.sin(i * 2)], 0.055, { mat: 'plain', tint: ['#e4ad43', '#b93942', '#f6efdb'][i % 3] }, 1, i)
-  }
+    m = part.m,
+    q = random(tints.join()),
+    mound: Skin = r => {
+      const z = r.range(-0.35, 1),
+        a = r.range(0, 6.2832),
+        c = Math.sqrt(1 - z * z),
+        n = unit([Math.cos(a) * c * 0.35, Math.sin(a) * c, z])
+      return [[Math.cos(a) * c * (w * 0.5 + 0.02), -0.17 + Math.sin(a) * c * 0.115, 0.16 + z * 0.13], n]
+    }
+  box(m, [0, -0.17, 0], w, 0.2, 0.15, 0, CREAM, true)
+  lump(m, [0, -0.17, 0.15], 0.07, { mat: 'forest', tint: '#26331a' }, 0.9, 3, 5)
+  leafage(m, 330, mound, [0.045, 0.09], ['#5c7a3a', '#6d8c48', '#4b672f', '#81994f'], q, 0.26)
+  blossoms(m, front(), -w / 2, w / 2, 0.15, 0.2, tints, 44, 0)
+  blossoms(m, front(), -w / 2 + 0.03, w / 2 - 0.03, 0.2, 0.13, tints, 34, 0)
   return part
 }
 
@@ -94,34 +105,12 @@ function timberDoor(w: number, panels: number, fine: boolean) {
   return part
 }
 
-// Plain stucco panels in the apron positions, with returned cornices and drops.
-// The sculptural reliefs and figures are left out.
+/** Under the sills: shields below the upper windows, clouds of plaster below those of the bay. */
 function apron(w: number, upper: boolean) {
   const part = new Part(),
-    m = part.m,
-    f = front()
-  const half = w * 0.47
-  f.block(m, -half, -0.26, half, -0.119, 0, 0.11, CREAM)
-  f.block(m, -half - 0.04, -0.17, half + 0.04, -0.13, 0.098, 0.155, EDGE)
-  if (upper) {
-    const b = Math.min(0.253, w * 0.225)
-    f.block(m, -b, -0.74, b, -0.23, 0, 0.094, CREAM)
-    f.block(m, -b + 0.045, -0.777, b - 0.045, -0.74, 0, 0.083, CREAM)
-    f.block(m, -b - 0.07, -0.316, b + 0.07, -0.249, 0.055, 0.15, CREAM)
-    for (const s of [-1, 1]) {
-      const x = s * (b + 0.07)
-      for (let i = 0; i < 3; i++) {
-        const r = 0.052 - i * 0.008
-        f.block(m, x - r, -0.414 - 0.098 * i, x + r, -0.32 - 0.098 * i, 0, 0.12 - 0.02 * i, CREAM)
-      }
-    }
-  } else {
-    for (const s of [-1, 1]) {
-      const x = s * (half - 0.065)
-      f.block(m, x - 0.065, -0.458, x + 0.065, -0.21, 0, 0.097, CREAM)
-    }
-    for (const x of [-w * 0.27, 0, w * 0.27]) f.block(m, x - 0.047, -0.367, x + 0.047, -0.225, 0, 0.083, CREAM)
-  }
+    half = w * 0.47
+  front().block(part.m, -half - 0.04, -0.17, half + 0.04, -0.13, 0.098, 0.155, EDGE)
+  part.put(upper ? shield(w) : cloud(w * 0.9), [0, 0, upper ? -0.17 : -0.2])
   return part
 }
 
@@ -176,7 +165,8 @@ export default landmark({
           f.block(pane, -w / 2, h * 0.72 - 0.039, w / 2, h * 0.72 + 0.033, -0.156, -0.113, CREAM)
         }
         if (upper || lower) {
-          part.put(apron(w, upper), [0, 0, 0])
+          // on the flat wall the lower windows have only their sill
+          if (upper || w < 1) part.put(apron(w, upper), [0, 0, 0])
           const b = w / 2 + 0.065
           if (lower) {
             for (const x of [-b, b]) f.block(pane, x - 0.014, 0.06, x + 0.014, h + 0.075, 0.115, 0.138, CREAM)
@@ -191,8 +181,7 @@ export default landmark({
       }
       return (u: number, v: number): Opening => ({ u, v, part, ring: holeOf(w, h, arch) })
     }
-    const flowers = flowerBox(),
-      gate = timberDoor(3.35, 3, fine),
+    const gate = timberDoor(3.35, 3, fine),
       door = new Part().put(timberDoor(1.02, 1, fine), [0, fine ? 0.306 : -0.015, 0])
     wall(
       out,
@@ -246,7 +235,7 @@ export default landmark({
       box(table.hit, [0, 0, 0], 1.15, 1.3, 0.74)
       for (const x of [7.55, 9.05, 10.55, 12]) out.put(table, [x, -1.15, 0.02])
     }
-    f.block(m, 0, 3.52, WIDTH, 4.32, 0, 0.14, { mat: 'plaster', tint: '#bbb6ab' })
+    f.block(m, 0, 3.52, WIDTH, 4.32, 0, 0.14, { mat: 'plaster', tint: '#a9adb2' })
     f.block(m, 0, 3.48, WIDTH, 3.56, 0, 0.21, EDGE)
     f.block(m, 0, 4.28, WIDTH, 4.47, 0, 0.23, BLUE)
     if (fine) {
@@ -269,7 +258,8 @@ export default landmark({
       }
       for (const x of [7.07, 9.1]) {
         for (const t of [-0.05, 0, 0.05]) f.block(m, x + t - 0.011, t === 0 ? 2.36 : 2.55, x + t + 0.011, 3.26, 0.13, 0.159, CREAM)
-        f.block(m, x - 0.114, 3.19, x + 0.114, 3.26, 0.13, 0.18, CREAM)
+        f.block(m, x - 0.114, 3.19, x + 0.114, 3.24, 0.13, 0.19, CREAM)
+        out.put(capital(), [x, -0.13, 3.5])
       }
       // Projecting house number, legible from either side along Frauenstraße.
       f.block(m, 3.86, 3.36, 3.94, 3.43, 0.16, 1.055, DARK)
@@ -286,9 +276,17 @@ export default landmark({
           fg: '#f0ddaa',
         })
       }
-      for (const x of [4.96, 7.98, 10.06, 11.06]) out.put(flowers, [x, -0.04, 0.92])
+      for (const [x, w, ...tints] of [
+        [4.96, 0.8, '#e7e3da', '#d8b9c6', '#cfa3b8'],
+        [7.62, 0.66, '#e08a1e', '#e7a93a', '#e9e2da', '#cf8fa8'],
+        [8.34, 0.66, '#7b5aa6', '#9a7cc0', '#dcd7e6'],
+        [9.8, 0.68, '#cf3f7a', '#d9658f', '#e6d9dc'],
+        [10.55, 0.68, '#8c6aa8', '#e2dfe0'],
+        [11.3, 0.7, '#efece4', '#e3e0d8', '#c79fc4'],
+      ] as [number, number, ...string[]][])
+        out.put(flowerBox(tints, w), [x, -0.04, 0.92])
       for (const [x, text] of [
-        [2.03, 'Blaues Haus'],
+        [2.03, 'Blauer Erker'],
         [10.31, 'Frauenstraße 24'],
       ] as const)
         out.signs.push({ text, at: [x, -0.158, 3.91], w: x === 2.03 ? 2.91 : 3.26, h: 0.49, kind: 'letters', bearing: 180, fg: '#233657' })
@@ -333,79 +331,14 @@ export default landmark({
       ])
         outer.block(m, a, z, b, z + 0.105, 0, 0.026, BLUE)
     }
-    // Carved half figures in front of a shell, garlands under them, and small pointed trophies one storey lower. The shapes are
-    // simplified: a turned head, a body that narrows downwards and leaves made of lumps.
-    const figure = new Part(),
-      trophy = new Part()
-    if (fine) {
-      const q = figure.m
-      for (let i = 0; i <= 10; i++) {
-        const a = (Math.PI * i) / 10
-        tube(
-          q,
-          [
-            [0.05 * Math.cos(a), -0.02, 1.2 + 0.05 * Math.sin(a)],
-            [0.215 * Math.cos(a), -0.05, 1.2 + 0.235 * Math.sin(a)],
-          ],
-          0.024,
-          5,
-          CARVED,
-          true,
-        )
-      }
-      lump(q, [0, -0.13, 1.2], 0.092, CARVED, 1.25, 3, 9)
-      lump(q, [0, -0.09, 0.98], 0.145, CARVED, 0.95, 5, 9)
-      lump(q, [0, -0.1, 0.8], 0.115, CARVED, 1.1, 7, 9)
-      for (const s of [-1, 1]) {
-        lump(q, [s * 0.13, -0.08, 1.0], 0.06, CARVED, 1.2, 9 + s)
-        tube(
-          q,
-          [
-            [s * 0.14, -0.09, 0.98],
-            [s * 0.17, -0.1, 0.8],
-            [s * 0.05, -0.17, 0.72],
-          ],
-          0.036,
-          6,
-          CARVED,
-          true,
-        )
-      }
-      const g = front()
-      for (let i = 0; i < 5; i++)
-        g.block(q, -0.13 + i * 0.013, 0.1 + (4 - i) * 0.13, 0.13 - i * 0.013, 0.23 + (4 - i) * 0.13, 0, 0.11 - i * 0.008, CARVED)
-      g.block(q, -0.17, 0.02, 0.17, 0.1, 0, 0.14, CARVED)
-      // mask and garland
-      lump(q, [0, -0.06, -0.3], 0.13, CARVED, 1.1, 13, 9)
-      for (const [x, z, r] of [
-        [-0.13, -0.22, 0.06],
-        [0.13, -0.22, 0.06],
-        [-0.09, -0.46, 0.065],
-        [0.09, -0.46, 0.065],
-        [0, -0.56, 0.075],
-        [0, -0.7, 0.055],
-        [0, -0.81, 0.038],
-      ])
-        lump(q, [x, -0.05, z], r, CARVED, 1.1, 20 + Math.round(z * 10))
-      const w = trophy.m
-      g.block(w, -0.16, 0, 0.16, 0.1, 0, 0.12, CARVED)
-      g.block(w, -0.12, 0.1, 0.12, 0.34, 0, 0.08, CARVED)
-      g.block(w, -0.16, 0.34, 0.16, 0.42, 0, 0.13, CARVED)
-      for (const [x, z, r] of [
-        [-0.11, 0.52, 0.075],
-        [0.11, 0.52, 0.075],
-        [0, 0.55, 0.1],
-        [-0.06, 0.7, 0.065],
-        [0.06, 0.7, 0.065],
-        [0, 0.83, 0.06],
-        [0, 0.96, 0.036],
-      ])
-        lump(w, [x, -0.05, z], r, CARVED, 1.15, 40 + Math.round(z * 10))
-    }
+    const [woman, hanging, fire] = fine ? [herm(), pendant(), brazier()] : []
     for (const x of [0.21, 3.95, 8.52, 12.31]) {
       if (fine) {
-        out.put(figure, [x, -0.128, 10.3])
-        out.put(trophy, [x, -0.128, 5.3])
+        out.put(woman!, [x, -0.13, 10.38])
+        outer.block(m, x - 0.23, 10.18, x + 0.23, 10.37, 0.13, 0.2, BLUE)
+        outer.block(m, x - 0.26, 10.3, x + 0.26, 10.38, 0.13, 0.25, EDGE)
+        out.put(hanging!, [x, -0.13, 10.14])
+        out.put(fire!, [x, -0.13, 5.35])
       }
       outer.block(m, x - 0.21, 4.43, x + 0.21, EAVE, 0, 0.13, BLUE)
       for (const z of [4.47, 11.86]) outer.block(m, x - 0.26, z, x + 0.26, z + 0.18, 0.13, 0.21, BLUE)
@@ -476,47 +409,10 @@ export default landmark({
       )
     if (fine) {
       m.face(bay.map(([x, y]): V3 => [x, y, 4.31]).reverse(), EDGE)
-      // the gilded shell that seems to carry the bay
-      const shell: Paint = { mat: 'stone', tint: '#b9a274' }
-      for (let i = 0; i <= 16; i++) {
-        const s = i / 8 - 1,
-          x = 6.25 + s * 1.9,
-          y = Math.abs(s) < 0.55 ? -0.72 : -0.72 * (1 - (Math.abs(s) - 0.55) / 0.5)
-        tube(
-          m,
-          [
-            [6.25 + s * 0.25, -0.16, 3.58],
-            [6.25 + s * 1.15, -0.2 + y * 0.45, 3.78 - 0.05 * Math.abs(s)],
-            [x, Math.min(-0.2, y), 4.24],
-          ],
-          0.07,
-          6,
-          shell,
-          true,
-        )
-        if (i % 2 === 0) lump(m, [x, Math.min(-0.22, y - 0.02), 4.2], 0.08, shell, 0.8, i + 3)
-      }
-      lump(m, [6.25, -0.3, 3.66], 0.2, shell, 0.9, 5, 9)
-      // small carved brackets at both ends of the two name boards
-      for (const x of [3.95, 8.52, 0.25, 12.2]) {
-        f.block(m, x - 0.24, 4.14, x + 0.24, 4.22, 0.14, 0.27, CARVED)
-        for (let i = 0; i < 5; i++) {
-          const a = ((i - 2) * Math.PI) / 9
-          tube(
-            m,
-            [
-              [x + 0.24 * Math.sin(a), -0.21, 4.12],
-              [x + 0.09 * Math.sin(a), -0.17, 3.72],
-            ],
-            0.04,
-            5,
-            CARVED,
-            true,
-          )
-        }
-        lump(m, [x, -0.2, 3.76], 0.075, CARVED, 1.1, 7)
-      }
-      for (const x of [5.71, 6.79]) out.put(flowers, [x, -0.82, 9.07])
+      corbel(m, f, 6.25, 2.13, 3.55, 4.31, x => (0.63 * Math.min(1, (2.13 - Math.abs(x - 6.25)) / 1.04)) ** 1)
+      const scroll = bracket()
+      for (const x of [3.95, 8.52, 0.25, 12.2]) out.put(scroll, [x, -0.14, 4.2])
+      for (const x of [5.71, 6.79]) out.put(flowerBox(['#e0a92e', '#d9902a', '#e9c65a'], 0.62), [x, -0.82, 9.07])
       for (const x of [0.13, 12.4])
         tube(
           m,
@@ -585,7 +481,7 @@ export default landmark({
       for (const x of [0.23, 4.69]) {
         attic.block(m, x - 0.095, 12.48, x + 0.095, 15.27, 0, 0.19, CREAM)
         out.on(attic, end, x, 12.493)
-        out.on(attic, figure, x, 13.65, 0.19)
+        out.on(attic, hanging!, x, 14.78, 0.19)
         // the scroll that leads down to the eaves
         const s = x < 1 ? -1 : 1
         tube(
@@ -696,6 +592,6 @@ export default landmark({
     m.face([[...left, EAVE], [0, 0, EAVE], apexL], BRICK)
     box(m, [0.32, 5.47, 16.42], 0.61, 0.71, 1.5, 0, BRICK)
     prism(out.hit, [[0, 0], [WIDTH, 0], right, left], -0.5, EAVE)
-    return out
+    return bond(out)
   },
 })

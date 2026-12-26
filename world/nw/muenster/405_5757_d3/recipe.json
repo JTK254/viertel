@@ -3,14 +3,19 @@
   "stage": "finished",
   "by": ["schwarzfischer1776"],
   "agents": ["Claude Opus 5.6", "GPT-6"],
+  "polished": [
+    { "date": "2026-12-26", "by": "schwarzfischer1776", "agent": "Claude Opus 5.6", "pr": 146, "what": "Prinzipalmarkt 5 with its three gables, arcade and shop" }
+  ],
   "about": "The square behind the historic town hall, the shopping street Salzstraße with the Dominikanerkirche, and the baroque Clemenskirche in its small garden.",
   "view": [156, 212, 237, 16, 56],
   "compared": [
     { "view": [156, 212, 237, 17.8, 51.4], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Germany_-_panoramio_(26).jpg", "by": "Foto Fitti, CC BY-SA 3.0", "differs": "The sun is out in the game. The shop display and the fittings behind the curved blades are simpler. The tower in the distance sits a little farther right." },
     { "view": [96.6, 240, 216, 35.6, 67.5, 1.6], "photo": "https://commons.wikimedia.org/wiki/File:Salzstra%C3%9Fe56_Geschaeft_A_IMG_0552.jpg", "by": "RoxFuchs, CC BY-SA 4.0", "differs": "The gable peak falls below and right of the photographic one. Relief and finials are simplified. The glass is darker and the shop name is invented." },
-    { "view": [78, 62, 77, 6.6, 40], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster_(Germany)_2026-4.jpg", "by": "Jorge Franganillo, CC BY 4.0", "differs": "The store eaves crop higher on the left. The church tips fall left of their positions in the photo. The shop entrance has shallower reveals, and the trees obscure more of the east return." }
+    { "view": [78, 62, 77, 6.6, 40], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster_(Germany)_2026-4.jpg", "by": "Jorge Franganillo, CC BY 4.0", "differs": "The store eaves crop higher on the left. The church tips fall left of their positions in the photo. The shop entrance has shallower reveals, and the trees obscure more of the east return." },
+    { "view": [18.16, 283.37, 196.68, 5.25, 21.4, 1.3], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster_-_Prinzipalmarkt.jpg", "by": "Jorge Franganillo, CC BY 4.0", "differs": "Prinzipalmarkt 5 stands in the morning shade in the game, in the photo the afternoon sun is on it. The figures on the rain pipes and on the middle gable are left out." }
   ],
   "problems": [
+    [6, 208, "outline", "Prinzipalmarkt 5. The roofs behind the three gables and the side to the lane are inferred. Check with a photo from above."],
     [112, 61, "life", "Klemensstraße taxi rank. Car paint and occupancy vary. The positions are approximate."],
     [91, 234, "outline", "No. 56. The gable tip sits low in the comparison. The stone relief is simplified."],
     [111, 225, "near", "No. 54. The openings and shopfront are inferred from the measured shell and neighbouring houses."],
@@ -25,8 +30,8 @@
     { "src": "stadthaus", "replaces": [] },
     { "src": "salzstrasse", "replaces": ["UUID_21b09e99-3382-4eff-998d-10f292a59a11", "DENW49AL00009NNH", "DENW49AL00009NO0", "DENW49AL00009NMV", "UUID_88985b46-a12b-4a95-a108-73e173bdaa96", "UUID_4aac05c2-e1f8-473d-9122-e9240f066bb0"] },
     { "src": "alter-steinweg-ost", "replaces": ["DENW49AL00009O2K"] },
-    { "src": "rampen", "replaces": [] },
-    { "src": "kaufhaus-dach", "replaces": ["UUID_8cba0f13-5ef5-4b51-bef5-3d4a0112763f"] }
+    { "src": "kaufhaus", "replaces": ["UUID_8cba0f13-5ef5-4b51-bef5-3d4a0112763f"] },
+    { "src": "prinzipalmarkt-5", "wear": 0.6, "replaces": ["UUID_f1903df0-6d6d-45d2-8750-b8d7fb929a62", "UUID_9f406a09-b7d1-4132-8563-0c04f674afc6", "UUID_29b35f37-315c-46b3-a83a-2d0a78bdf305"] }
   ],
   "buildings": {
     "UUID_152f8a27-d696-4fcb-ba12-e1674668d28c": { "style": "town-plaster", "wall": { "mat": "plaster", "tint": "#d8cfbb" }, "roof": { "mat": "roof-flat", "tint": "#77736a" } },
@@ -34,9 +39,6 @@
     "UUID_8004709d-fdc8-40b2-8d34-c6850d53cc28": { "style": "gable-arcade", "wall": { "mat": "dressed", "tint": "#a89a80" }, "roof": { "mat": "roof-tile", "tint": "#7f4e3a" }, "gable": "triangular", "gableH": 20.6, "arcade": { "depth": 3.5, "arch": "round", "pier": 0.8 }, "ground": 4.6, "storey": 3.3, "bay": 1.3, "edge": 0.8, "win": { "w": 0.92, "h": 2.1, "bars": [1, 1], "transom": 0 }, "surround": "none", "course": "ground", "gutter": "#7d8b92" },
     "UUID_20a5ecc5-be9b-435e-8968-89d748bd49e4": { "style": "gable-arcade", "wall": { "mat": "dressed", "tint": "#a89a80" }, "roof": { "mat": "roof-tile", "tint": "#7f4e3a" }, "gable": "triangular", "gableH": 20.6, "arcade": { "depth": 3.5, "arch": "round", "pier": 0.8 }, "ground": 4.6, "storey": 3.3, "bay": 1.3, "edge": 0.8, "win": { "w": 0.92, "h": 2.1, "bars": [1, 1], "transom": 0 }, "surround": "none", "course": "ground", "gutter": "#7d8b92" },
     "DENW49AL00009NMk": { "style": "gable-arcade", "wall": { "mat": "dressed", "tint": "#bdb092" }, "roof": { "mat": "roof-tile", "tint": "#8a533c" }, "gable": "stepped", "gableH": 20.4, "arcade": { "depth": 3.5, "arch": "round", "pier": 0.8, "n": 3 }, "ground": 5, "storey": 3.4, "bay": 1.8, "edge": 0.85, "win": { "w": 0.95, "h": 2.3, "bars": [2, 4], "transom": 0 }, "surround": "none", "course": "none" },
-    "UUID_f1903df0-6d6d-45d2-8750-b8d7fb929a62": { "style": "gable-arcade", "wall": { "mat": "dressed", "tint": "#c4b797" }, "roof": { "mat": "roof-tile", "tint": "#8a523c" }, "gable": "stepped", "arcade": { "depth": 3.5, "arch": "round", "pier": 0.75, "column": true }, "ground": 4.6, "storey": 3.1, "bay": 1.75, "edge": 0.9, "win": { "w": 0.95, "h": 1.95, "bars": [2, 3], "transom": 0 }, "surround": "none", "course": "ground", "dormers": "none", "gableH": 22.4, "gableAt": 0.3 },
-    "UUID_9f406a09-b7d1-4132-8563-0c04f674afc6": { "style": "gable-arcade", "wall": { "mat": "dressed", "tint": "#c4b797" }, "roof": { "mat": "roof-tile", "tint": "#8a523c" }, "gable": "stepped", "arcade": { "depth": 3.5, "arch": "round", "pier": 0.75, "column": true }, "ground": 4.6, "storey": 3.1, "bay": 1.75, "edge": 0.9, "win": { "w": 0.95, "h": 1.95, "bars": [2, 3], "transom": 0 }, "surround": "none", "course": "ground", "dormers": "none", "gableH": 19.6 },
-    "UUID_29b35f37-315c-46b3-a83a-2d0a78bdf305": { "style": "gable-arcade", "wall": { "mat": "dressed", "tint": "#c4b797" }, "roof": { "mat": "roof-tile", "tint": "#8a523c" }, "gable": "none", "arcade": { "depth": 3.5, "arch": "round", "pier": 0.75, "column": true }, "ground": 4.6, "storey": 3.1, "bay": 1.75, "edge": 0.9, "win": { "w": 0.95, "h": 1.95, "bars": [2, 3], "transom": 0 }, "surround": "none", "course": "ground", "dormers": "none" },
     "DENW49AL00009NMi": { "style": "gable-arcade", "wall": { "mat": "brick", "tint": "#86594a" }, "trim": { "mat": "stone", "tint": "#c2b190" }, "roof": { "mat": "roof-tile", "tint": "#7f4d3a" }, "gable": "stepped", "gableH": 20.6, "arcade": null, "ground": 4.2, "storey": 3.2, "bay": 2.1, "edge": 1, "win": { "w": 1.35, "h": 1.8, "bars": [2, 3], "transom": 0 }, "surround": "frame", "course": "ground" },
     "UUID_6731fd0e-7e51-43e2-9cf8-eca84ad385e1": { "style": "town-plaster", "wall": { "mat": "plaster", "tint": "#d5ccb9" }, "roof": { "mat": "roof-flat", "tint": "#77756f" } },
     "UUID_a4bb6647-6b57-45b7-b893-d09a4d683c4b": { "style": "town-plaster", "wall": { "mat": "plaster", "tint": "#d5ccb9" }, "roof": { "mat": "roof-flat", "tint": "#77756f" } },
