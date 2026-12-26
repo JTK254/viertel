@@ -16,7 +16,8 @@ function dormer(): Part {
   const out = new Part(),
     m = out.m,
     f = new Face([0, 0, 0], [0, -1, 0]),
-    arc = (w: number, z: number, rise: number, d: number) => Array.from({ length: 7 }, (_, i) => f.at(w / 2 - (i * w) / 6, z + rise * Math.sin((i * Math.PI) / 6), d))
+    arc = (w: number, z: number, rise: number, d: number) =>
+      Array.from({ length: 7 }, (_, i) => f.at(w / 2 - (i * w) / 6, z + rise * Math.sin((i * Math.PI) / 6), d))
   // cheeks, arched front, glass and bars; the front stands 0.5 m before the wall
   box(m, [0, -0.22, 0], 1.36, 0.5, 2.05, 0, { mat: 'metal', tint: '#3a3a39' })
   m.face([f.at(-0.76, 0, 0.5), f.at(0.76, 0, 0.5), ...arc(1.52, 1.98, 0.3, 0.5)], FRAME)
@@ -41,19 +42,73 @@ export default landmark({
     const out = new Part(),
       // walls in the order in which the outline runs counter-clockwise, seen from above: the outside is on the right
       runs: { p: V2[]; low?: number; at: number[] }[] = [
-        { p: [[215.11, 72.27], [212.39, 76.76], [201.34, 70.06]], at: [0, 3] },
-        { p: [[218.53, 62.52], [220.36, 63.63], [218.37, 66.92]], at: [0, 0] },
-        { p: [[209.42, 56.99], [218.53, 62.52]], low: 63.65, at: [2] },
+        {
+          p: [
+            [215.11, 72.27],
+            [212.39, 76.76],
+            [201.34, 70.06],
+          ],
+          at: [0, 3],
+        },
+        {
+          p: [
+            [218.53, 62.52],
+            [220.36, 63.63],
+            [218.37, 66.92],
+          ],
+          at: [0, 0],
+        },
+        {
+          p: [
+            [209.42, 56.99],
+            [218.53, 62.52],
+          ],
+          low: 63.65,
+          at: [2],
+        },
       ]
     const win = dormer()
     for (const { p, low, at } of runs) {
       const z = low ?? FOOT,
         line = p
       // concave slope with a kick at its foot
-      sweep(out.m, line, low ? [[0.24, z], [0.1, EAVE], [0, EAVE]] : [[0, z], [0.5, z], [0.3, z + 0.5], [0.2, z + 1.3], [0.1, EAVE], [0, EAVE]], 0, TILE)
+      sweep(
+        out.m,
+        line,
+        low
+          ? [
+              [0.24, z],
+              [0.1, EAVE],
+              [0, EAVE],
+            ]
+          : [
+              [0, z],
+              [0.5, z],
+              [0.3, z + 0.5],
+              [0.2, z + 1.3],
+              [0.1, EAVE],
+              [0, EAVE],
+            ],
+        0,
+        TILE,
+      )
       if (low) {
         // nothing below: the low wing stands in front
-      } else sweep(out.m, line, [[0, FOOT - 0.62], [0.1, FOOT - 0.62], [0.12, FOOT - 0.2], [0.42, FOOT - 0.08], [0.46, FOOT + 0.01], [0, FOOT + 0.01]], 0, BAND)
+      } else
+        sweep(
+          out.m,
+          line,
+          [
+            [0, FOOT - 0.62],
+            [0.1, FOOT - 0.62],
+            [0.12, FOOT - 0.2],
+            [0.42, FOOT - 0.08],
+            [0.46, FOOT + 0.01],
+            [0, FOOT + 0.01],
+          ],
+          0,
+          BAND,
+        )
       if (!fine) continue
       for (let i = 0; i + 1 < p.length; i++) {
         const [a, b] = [p[i], p[i + 1]],

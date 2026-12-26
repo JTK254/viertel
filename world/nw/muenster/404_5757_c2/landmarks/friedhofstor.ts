@@ -130,11 +130,19 @@ function pier(tall: boolean, fine: boolean): Part {
           b = -0.2,
           t = 4.5
         m.face([p(-h, d, 3.92), p(h, d, 3.92), p(0, d, t)], STONE)
-        m.face([p(-0.15, d - 0.006, 4), p(0.15, d - 0.006, 4), p(0.11, d - 0.006, 4.14), p(0, d - 0.006, 4.27), p(-0.11, d - 0.006, 4.14)], HOLE)
+        m.face(
+          [p(-0.15, d - 0.006, 4), p(0.15, d - 0.006, 4), p(0.11, d - 0.006, 4.14), p(0, d - 0.006, 4.27), p(-0.11, d - 0.006, 4.14)],
+          HOLE,
+        )
         // coping on both slopes
         for (const s of [-1, 1]) {
           const q: V3[] = [p(s * (h + 0.06), d - 0.04, 3.92), p(s * (h + 0.06), b, 3.92), p(0, b, t + 0.08), p(0, d - 0.04, t + 0.08)],
-            front: V3[] = [p(s * (h + 0.06), d - 0.04, 3.92), p(0, d - 0.04, t + 0.08), p(0, d - 0.04, t - 0.02), p(s * (h - 0.03), d - 0.04, 3.92)]
+            front: V3[] = [
+              p(s * (h + 0.06), d - 0.04, 3.92),
+              p(0, d - 0.04, t + 0.08),
+              p(0, d - 0.04, t - 0.02),
+              p(s * (h - 0.03), d - 0.04, 3.92),
+            ]
           m.face(s > 0 ? q : q.reverse(), MOSS)
           m.face(s > 0 ? front : front.reverse(), MOSS)
         }
@@ -200,7 +208,19 @@ function leaf(): Part {
       5,
       IRON,
     )
-    if (i % 2) lathe(m, [x, 0, 2.44], [[0.02, 0], [0.05, 0.05], [0.05, 0.09], [0.02, 0.14]], 5, IRON)
+    if (i % 2)
+      lathe(
+        m,
+        [x, 0, 2.44],
+        [
+          [0.02, 0],
+          [0.05, 0.05],
+          [0.05, 0.09],
+          [0.02, 0.14],
+        ],
+        5,
+        IRON,
+      )
   }
   // the flat crosses on the plate and in the band above it
   const cross = (z0: number, z1: number, y: number) => {
@@ -295,8 +315,26 @@ export default landmark({
       out.put(l, [-1.88, 0, 0]) // closed
       out.put(l, [1.88, 0.05, 0], Math.PI / 2 - 0.12) // folded back into the cemetery
       box(out.m, [-2.4, -0.53, 1.46], 0.46, 0.02, 0.98, 0, BOARD, true)
-      out.signs.push({ text: 'ZENTRAL', at: [-2.4, -0.545, 2.1], bearing: 180, w: 0.38, h: 0.1, kind: 'plate', fg: '#3c4a44', bg: '#9fada6' })
-      out.signs.push({ text: 'FRIEDHOF', at: [-2.4, -0.545, 1.99], bearing: 180, w: 0.38, h: 0.1, kind: 'plate', fg: '#3c4a44', bg: '#9fada6' })
+      out.signs.push({
+        text: 'ZENTRAL',
+        at: [-2.4, -0.545, 2.1],
+        bearing: 180,
+        w: 0.38,
+        h: 0.1,
+        kind: 'plate',
+        fg: '#3c4a44',
+        bg: '#9fada6',
+      })
+      out.signs.push({
+        text: 'FRIEDHOF',
+        at: [-2.4, -0.545, 1.99],
+        bearing: 180,
+        w: 0.38,
+        h: 0.1,
+        kind: 'plate',
+        fg: '#3c4a44',
+        bg: '#9fada6',
+      })
       // two brass-coloured posts for the notice boards behind the right-hand passage
       for (const x of [3.1, 3.42]) box(out.m, [x, 1.9, 0], 0.13, 0.05, 1.9, 0.3, { mat: 'paint', tint: '#6b6230' })
       box(out.hit, [3.26, 1.9, 0], 0.5, 0.2, 1.9, 0.3)
