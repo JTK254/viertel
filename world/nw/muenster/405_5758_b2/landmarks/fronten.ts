@@ -151,7 +151,7 @@ export default landmark({
         to: 210,
         bands: [4.5, 7.9, 11.5],
         cap: [[2.35, 0], [2.36, 1], [2.2, 1.9], [1.7, 2.8], [0.9, 3.4], [0.2, 3.7], [0.06, 4.4]],
-        roof: paint('metal', '#8c3a30'),
+        roof: paint('roof-tile', '#8a4438'),
       },
       fine,
     )

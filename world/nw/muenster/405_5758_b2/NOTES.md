@@ -27,8 +27,23 @@ The bend of Am Kreuztor with its shops, the park on the old Kreuzschanze and the
 
 ## Missing
 
-- The narrow white front between Am Kreuztor 9 and 10 is part of no. 10 in the survey and is pink here.
+- The narrow white front between Am Kreuztor 9 and 10 is part of no. 10 in the survey: it is white here, but has the windows and roof of no. 10.
 - The set-back top storey, the awnings and the orange corner of the shops.
 - Barred ground-floor windows and the porch of Am Kreuztor 8, stucco on most of the old fronts, the wall tablet of Kleimannstraße 5.
 - Backs of the houses and the yards are seen from the air only.
 - The work of art ALTUM on the Kreuzschanze is left out (spec/RULES.md).
+- The paths of the park are pale slabs here, brownish grey in reality: they are one surveyed area with the pavements and cannot be changed alone.
+- The bus stops have shelters in the game. The photo of the villa from 2016 shows only a pole.
+
+## Detail check
+
+- Level: High
+- Buildings: every house with an address has its own colours, roof, storeys and windows; about ten are guesses (see Doubts). Villa Terfloth compared with a photo from the same spot. Wrong heights of the survey corrected for Kleimannstraße 2 and 5 and six garages and sheds.
+- Ground: forecourt of the shops with its red strip, pavements, sett in Kleimannstraße, yard behind the shops, playground; compared with the aerial picture.
+- Green: hedges, garden walls and iron fences along the streets; trees from the survey, five small ones added.
+- Street: posts, bicycles, bus stops, parked cars clear of trees; no real shop names.
+- Materials: colours taken from photos and set darker, looked at in the game in sun and shade.
+- Movement: 16 routes walked by a script with the walk keys, on the pavements, over the crossing and along two roads. 15 passed; the one on the road of Nordstraße ended after 23 m at a parked car. Entrances cannot be entered.
+- Views: 150.5,131,322 | 160,68,108 | 45,117,275 | 90,181,310
+- Cost: tools/realism.ts against main: postcard view 5.47 to 5.28 million triangles, villa view 5.05 to 4.88, draw calls 335 to 344 and 340. Frame time at Schlossplatz 9.5 ms (medium) and 12.9 ms (high), no difference to main within 0.1 ms; the tool does not time this block itself. Another browser used about 15 % of the graphics card just before. Not measured again after three small changes: the cap of one oriel, the colour of one wall and about a dozen more windows at the shops. The far versions of the landmarks were looked at from the air from about 100 to 300 m; from the street trees and houses hide them at that distance.
+- Remaining: see Doubts and Missing; walls and gables are plainer than the real stucco.
