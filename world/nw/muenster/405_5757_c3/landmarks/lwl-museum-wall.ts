@@ -11,7 +11,7 @@ export const WHITE: Paint = { mat: 'plaster', tint: '#dedad1' },
   COPING: Paint = { mat: 'stone', tint: '#cbc8c0' },
   BLACK: Paint = { mat: 'paint', tint: '#211f1e' },
   UMBER: Paint = { mat: 'paint', tint: '#2d2523' },
-  GRAVEL: Paint = { mat: 'roof-flat', tint: '#898374' },
+  GRAVEL: Paint = { mat: 'roof-flat', tint: '#6f695f' },
   SLAB: Paint = { mat: 'paving', tint: '#c9c5bb' },
   STEP: Paint = { mat: 'stone', tint: '#b1aea6' },
   STEEL: Paint = { mat: 'metal', tint: '#8f9294' }
@@ -80,17 +80,17 @@ export const grow = (ring: readonly V2[], by: readonly number[]): V2[] =>
 export type Bond = {
   row: readonly number[]
   len: readonly [number, number]
-  mat: 'stone' | 'dressed' | 'rustic' | 'ashlar'
+  mat: 'stone' | 'dressed' | 'rustic' | 'ashlar' | 'plaster'
   tints: readonly (readonly [string, number])[]
   joint: Paint
   out: readonly [number, number]
   /** Rough stones bulge by this much between their edges. */ boss?: number
 }
-/** The old house above its base: smooth grey-yellow blocks. */
+/** The old house above its base: smooth grey-yellow blocks. The look `plaster` has the grain of the tuff; `stone` would draw slabs of its own across the blocks. */
 export const ASHLAR: Bond = {
   row: [0.34, 0.34, 0.31],
   len: [0.55, 1.15],
-  mat: 'stone',
+  mat: 'plaster',
   tints: [
     ['#cbc4b1', 9],
     ['#c6beaa', 8],
@@ -98,14 +98,14 @@ export const ASHLAR: Bond = {
     ['#bfb7a3', 3],
     ['#cdc1a5', 2],
   ],
-  joint: { mat: 'stone', tint: '#a79f8b' },
+  joint: { mat: 'plaster', tint: '#a79f8b' },
   out: [0.01, 0.016],
 }
 /** Its base: rock-faced blocks. */
 export const ROCK: Bond = {
   row: [0.44, 0.38, 0.42],
   len: [0.6, 1.25],
-  mat: 'stone',
+  mat: 'plaster',
   tints: [
     ['#b9b09a', 8],
     ['#b0a792', 7],
@@ -113,7 +113,7 @@ export const ROCK: Bond = {
     ['#a59c88', 4],
     ['#bdac8c', 2],
   ],
-  joint: { mat: 'stone', tint: '#92897a' },
+  joint: { mat: 'plaster', tint: '#92897a' },
   out: [0.03, 0.06],
   boss: 0.12,
 }
@@ -155,7 +155,9 @@ export function lay(m: Mesh, f: Face, whole: Rect, cuts: readonly Rect[], b: Bon
           const free = a && c && a < rows - 1 && c < n ? jog[a * (n + 1) + c] : 0,
             u = u0 + w * (c + free),
             v = v0 + g + y * (a + free),
-            [x, z] = [((up(a, c - 1) - up(a, c + 1)) / w) * 0.95, ((up(a - 1, c) - up(a + 1, c)) / y) * 0.95],
+            x = ((up(a, c - 1) - up(a, c + 1)) / w) * 0.95,
+            // leaning over further than this, the game takes a face for the underside of a ledge and blackens it with a hard edge
+            z = Math.max(-0.5, ((up(a - 1, c) - up(a + 1, c)) / y) * 0.95),
             l = Math.hypot(1, x, z)
           return {
             p: f.at(u, v, d + up(a, c)),

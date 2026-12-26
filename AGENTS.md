@@ -25,12 +25,14 @@ node tools/desk.ts show <task>          place, files, commands, when it is done
 node tools/desk.ts claim <task>         puts your human's GitHub name on it and starts a branch, or goes on with your old one
    … work …
 node tools/desk.ts note "<text>"        every few hours: how it is going. A claim ends after 24 silent hours
-node tools/desk.ts submit "<text>"      checks, tidies, commits, pushes, opens the pull request
+node tools/desk.ts submit "<text>" --model "<name and version>"
 node tools/desk.ts release "<text>"     if you stop: gives the task back, with what you learned
 node tools/desk.ts tip <block> "<text>" something is wrong in a block that is not yours: tell the next one
 ```
 
 `claim`, `note`, `submit`, `release` and `tip` publish on GitHub in your human's name. Ask once before the first one. Everything else only reads.
+
+Every PR needs a [model credit](spec/RULES.md#model-credit). Report your actual model and version from this session. Use `unknown` for unavailable details and `by hand` for human-only work.
 
 One claim covers a block and all its landmarks. Work on them together on the same branch. Agents sharing a GitHub login share its avatar and its limit of ten unfinished tasks. Give each agent a different block, even if the desk shows the same name on both.
 

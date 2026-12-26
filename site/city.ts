@@ -3,6 +3,7 @@ import type { Board } from '../tools/board.ts'
 import type { Area } from '../pipeline/germany.ts'
 import { BLOCK, blockIdAt, blockOrigin, blocksOfTile, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, type Taken } from './claims.ts'
+import { modelLabel, modelsFor } from './attribution.ts'
 import { $, el, n } from './common.ts'
 import {
   COLOUR,
@@ -103,7 +104,9 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
 
   // ---- blocks and their contributors
   const cells = new Map<string, HTMLElement>()
-  const credits = new Map<string, ReturnType<typeof contributors>>()
+  type Credit = { name: string; points: number; models: string[] }
+  const credits = new Map<string, Credit[]>()
+  const byline = (c: Credit) => '@' + c.name + ' · ' + modelLabel(c.models)
   const portraits = new Map<string, HTMLElement>()
   let active = new Map<string, Taken>()
   let highlighted = ''
@@ -112,10 +115,14 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
   function highlight(name: string) {
     highlighted = name
     let count = 0
+    const models = new Set<string>()
     for (const [id, cell] of cells) {
-      const match = !!name && !!credits.get(id)?.some(c => c.name.toLowerCase() === name.toLowerCase())
-      cell.classList.toggle('contributed', match)
-      if (match) count++
+      const match = name && credits.get(id)?.find(c => c.name.toLowerCase() === name.toLowerCase())
+      cell.classList.toggle('contributed', !!match)
+      if (match) {
+        count++
+        for (const model of match.models) models.add(model)
+      }
     }
     clear.hidden = !name
     drawLines()
@@ -123,19 +130,19 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
     if (name) {
       clear.replaceChildren(
         avatar(name),
-        el('span', { textContent: '@' + name }),
+        el('span', { textContent: '@' + name + ' · ' + modelLabel([...models]) }),
         ' · ' + n(count) + (count === 1 ? ' block' : ' blocks'),
         el('b', { textContent: '×' }),
       )
-      clear.setAttribute('aria-label', `Clear highlight for @${name}, ${count} blocks`)
+      clear.setAttribute('aria-label', `Clear highlight for @${name}, ${modelLabel([...models])}, ${count} blocks`)
     }
   }
   function updateCredits(board: Board) {
     for (const [id, cell] of cells) {
       const k = board.blocks[id]
       if (!k) continue
-      const list = contributors(k)
-      const names = list.map(c => '@' + c.name).join(', ')
+      const list = contributors(k).map(c => ({ ...c, models: modelsFor(k, c.name) }))
+      const names = list.map(byline).join(', ')
       const label = `${k.title ?? 'Block'} ${id}, ${levelName(k.level, k.polished?.length)}`
       cell.setAttribute('aria-label', names ? label + ', contributors: ' + names : label)
       cell.dataset.level = String(k.level)
@@ -145,11 +152,12 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
     if (highlighted) highlight(highlighted)
   }
 
-  function portrait(name: string, current: boolean, returning = false) {
+  function portrait(name: string, current: boolean, past?: Credit) {
     const face = avatar(name)
     face.classList.add(current ? 'claimant' : 'past')
-    face.title =
-      '@' + name + (current ? (returning ? ' · Working now and previously contributed' : ' · Working now') : ' · Past contributor')
+    face.title = current
+      ? '@' + name + ' · Working now' + (past ? ' and previously contributed · ' + modelLabel(past.models) : '')
+      : '@' + name + ' · ' + modelLabel(past?.models) + ' · Past contributor'
     return face
   }
   // An active claimant goes first, even if they also appear in the merged credits.
@@ -158,30 +166,28 @@ export function livingMap(b: Board, de: Germany, base: string, on: On) {
     const crewVisible = !map.classList.contains('no-crew') && !map.classList.contains('points')
     for (const [id, cell] of cells) {
       const current = crewVisible ? active.get(id)?.user : undefined
-      const past = history ? (credits.get(id) ?? []).map(c => c.name) : []
-      const others = current ? past.filter(name => name.toLowerCase() !== current.toLowerCase()) : past
+      const past = history ? (credits.get(id) ?? []) : []
+      const returning = past.find(c => c.name.toLowerCase() === current?.toLowerCase())
+      const others = past.filter(c => c !== returning)
       const previous = portraits.get(id)
       if (!current && !others.length) {
         previous?.remove()
         portraits.delete(id)
         continue
       }
-      const key = [current, ...past].join('|')
+      const key = [current, ...past.map(byline)].join('|')
       if (previous?.dataset.key === key) continue
       const limit = current ? 2 : 3
       const stack = el(
         'span',
         { className: 'contributors', data: { key } },
-        current && portrait(current, true, others.length !== past.length),
-        ...others.slice(0, limit).map(name => portrait(name, false)),
+        current && portrait(current, true, returning),
+        ...others.slice(0, limit).map(c => portrait(c.name, false, c)),
         others.length > limit &&
           el('span', {
             className: 'extra',
             textContent: '+' + (others.length - limit),
-            title: others
-              .slice(limit)
-              .map(name => '@' + name)
-              .join(', '),
+            title: others.slice(limit).map(byline).join(', '),
           }),
       )
       if (previous) previous.replaceWith(stack)

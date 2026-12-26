@@ -2,6 +2,7 @@
 import type { Board } from '../tools/board.ts'
 import type { Area } from '../pipeline/germany.ts'
 import { BLOCK, blockOrigin, tileOf } from '../pipeline/geo.ts'
+import { modelLabel } from './attribution.ts'
 import { isQuiet, placeOf, type Taken } from './claims.ts'
 import { inNrw, livingMap, pips, type Germany, type Spot } from './city.ts'
 import { $, el, n } from './common.ts'
@@ -74,7 +75,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       'div',
       { className: 'block-credits' },
       el('div', {}, el('b', { textContent: 'Contributors' }), el('span', { textContent: 'Block points' })),
-      ...list.map(({ name, points }) =>
+      ...list.map(({ name, points, models }) =>
         el(
           'div',
           {},
@@ -90,7 +91,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
               },
             },
             avatar(name),
-            el('span', { textContent: '@' + name }),
+            el('span', {}, '@' + name, el('small', { className: 'model-credit', textContent: modelLabel(models) })),
           ),
           el('strong', { textContent: n(Math.round(points)) }),
         ),
@@ -163,8 +164,8 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
             ' · ',
             code(id),
           ),
-          ...busy.map(construction),
           creditList(id),
+          ...busy.map(construction),
           el(
             'div',
             { className: 'acts' },
