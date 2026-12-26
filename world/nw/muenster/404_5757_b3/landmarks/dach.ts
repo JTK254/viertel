@@ -57,14 +57,31 @@ export function roof(m: Mesh, ring: V2[], sides: Side[], paint: Paint, wall: Pai
     planes.forEach((k, j) => {
       if (j !== i && r.length > 2) r = cut(r, p => k(p) - h(p) + (j > i ? 0 : -1e-7))
     })
-    if (r.length > 2) m.face(r.map((p): V3 => [p[0], p[1], h(p)]), paint)
+    if (r.length > 2)
+      m.face(
+        r.map((p): V3 => [p[0], p[1], h(p)]),
+        paint,
+      )
   })
   const top = (p: V2) => Math.min(...planes.map(h => h(p)))
   sides.forEach((q, i) => {
     const [a, b] = [ring[i], ring[(i + 1) % n]],
       at = (t: number): V2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
     if (q.s) {
-      if (trim) sweep(m, [a, b], [[0, -0.75], [0.12, -0.7], [0.16, -0.4], [OUT - 0.05, -0.22], [OUT, 0]], q.z, trim)
+      if (trim)
+        sweep(
+          m,
+          [a, b],
+          [
+            [0, -0.75],
+            [0.12, -0.7],
+            [0.16, -0.4],
+            [OUT - 0.05, -0.22],
+            [OUT, 0],
+          ],
+          q.z,
+          trim,
+        )
       return
     }
     // where the roof bends along a gable: fine enough steps, straight runs merged
