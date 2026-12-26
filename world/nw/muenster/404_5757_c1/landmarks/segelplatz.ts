@@ -3,12 +3,13 @@
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V3 } from '../../../../../kit/mesh.ts'
 import { box, tube } from '../../../../../kit/shapes.ts'
-import { RAILS, SEATS } from './stellen.ts'
+import { RAILS, SEATS, SLOPES, TREADS } from './stellen.ts'
 
 const QUAY = 54.9,
   STEEL: Paint = { mat: 'metal', tint: '#8f9391' },
   WOOD: Paint = { mat: 'wood', tint: '#5f544a' },
   BLOCK: Paint = { mat: 'concrete', tint: '#a19a8c' },
+  STEP: Paint = { mat: 'concrete', tint: '#8b867b' },
   WALL: Paint = { mat: 'dressed', tint: '#8f8674' }
 
 export default landmark({
@@ -22,6 +23,9 @@ export default landmark({
   ],
   build({ fine }) {
     const out = new Part()
+    for (const [x, y, l, d, z, turn] of TREADS) box(out.m, [x, y, z - QUAY - 0.34], l, d, 0.34, turn, STEP)
+    for (const [ax, ay, bx, by, za, cx, cy, dx, dy, zc] of SLOPES)
+      out.hit.face([[cx, cy, zc - QUAY], [dx, dy, zc - QUAY], [bx, by, za - QUAY], [ax, ay, za - QUAY]]) // prettier-ignore
     for (const [x0, y0, x1, y1, z] of SEATS) {
       const l = Math.hypot(x1 - x0, y1 - y0),
         turn = Math.atan2(y1 - y0, x1 - x0),

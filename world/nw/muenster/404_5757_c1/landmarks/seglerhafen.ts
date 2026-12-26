@@ -10,7 +10,7 @@ const QUAY = 54.9,
   WOOD: Paint = { mat: 'wood', tint: '#6d6259' },
   GRATE: Paint = { mat: 'metal', tint: '#7d8482' },
   EDGE: Paint = { mat: 'metal', tint: '#b4b8b5' },
-  DARK: Paint = { mat: 'metal', tint: '#3f4142' },
+  DARK: Paint = { mat: 'metal', tint: '#5d6062' },
   FLOAT: Paint = { mat: 'plain', tint: '#33383a' },
   BLUE: Paint = { mat: 'plain', tint: '#2f4a68' },
   WHITE: Paint = { mat: 'paint', tint: '#cfd0cb' },
@@ -40,7 +40,7 @@ function boards(out: Part, a: V2, b: V2, w: number, top: number, fine: boolean) 
   const n = Math.floor(l / 0.145),
     plank = [0, 1, 2].map(i => {
       const p = new Part()
-      box(p.m, [0, 0, -0.045], l / n - 0.012, w - 0.04, 0.045, 0, { mat: 'wood', tint: ['#6d6259', '#655b53', '#756a60'][i] })
+      box(p.m, [0, 0, -0.045], l / n - 0.012, w - 0.04, 0.045, 0, { mat: 'wood', tint: ['#5f554d', '#584e47', '#665b52'][i] })
       return p
     })
   for (let i = 0; i < n; i++) {
@@ -117,18 +117,28 @@ export default landmark({
     const out = new Part(),
       m = out.m
     // Deck along the quay, pale edge stones on its land side
-    boards(out, [210.6, 198.7], [234.8, 158.3], 2.3, 0.05, fine)
+    boards(out, [210.6, 198.7], [235.4, 157.3], 2.3, -0.08, fine)
+    for (const [a, b, s, w, t] of [
+      [[210.6, 198.7], [235.4, 157.3], -1.42, 0.55, 0.6],
+      [[188.6, 127.8], [236.1, 157.8], 0.3, 0.6, 1.3],
+    ] as [V2, V2, number, number, number][]) {
+      // edge stones, 2 m long
+      const l = long(a, b),
+        n = fine ? Math.round(l / 2) : 1
+      for (let i = 0; i < n; i++) beam(m, along(a, b, (i * l) / n, s), along(a, b, ((i + 1) * l) / n - 0.012, s), w, -0.09, t, { mat: 'concrete', tint: i % 3 ? '#8b8579' : '#827c70' })
+      beam(out.hit, along(a, b, 0, s), along(a, b, l, s), w, -0.09, t, STONE)
+    }
     // Wooden jetty in the south, 3 m wide, with a plate where it meets the deck
-    boards(out, [237.6, 160.8], [251.6, 169.8], 3, 0, fine)
-    beam(m, [235.6, 159.5], [237.6, 160.8], 2.9, 0.03, 0.06, GRATE)
-    beam(out.hit, [235.4, 159.4], [237.8, 160.9], 2.9, 0.03, 0.3, GRATE)
+    boards(out, [237.6, 160.8], [251.6, 169.8], 3, -0.09, fine)
+    beam(m, [235.6, 159.5], [237.6, 160.8], 2.9, -0.07, 0.06, { mat: 'metal', tint: '#5a5e5e' })
+    beam(out.hit, [235.4, 159.4], [237.8, 160.9], 2.9, -0.07, 0.3, GRATE)
     // The two floating ones
-    floating(out, [217.4, 189], [234.9, 199.8], 1.65, -0.12, fine)
-    floating(out, [228.5, 171], [243.2, 180], 1.65, -0.12, fine)
-    floating(out, [242, 183.1], [244.2, 179.4], 1.7, -0.12, fine)
+    floating(out, [217.4, 189], [234.9, 199.8], 1.65, -0.2, fine)
+    floating(out, [228.5, 171], [243.2, 180], 1.65, -0.2, fine)
+    floating(out, [242, 183.1], [244.2, 179.4], 1.7, -0.2, fine)
     // Short wooden ones at the square
-    boards(out, [232.9, 214.4], [237, 207.4], 1.3, 0, fine)
-    boards(out, [247.8, 223.4], [251.9, 216.4], 1.3, 0, fine)
+    boards(out, [232.9, 214.4], [237, 207.4], 1.3, -0.1, fine)
+    boards(out, [247.8, 223.4], [251.9, 216.4], 1.3, -0.1, fine)
     if (fine)
       for (const [a, b] of [
         [[221.4, 191.2], [223.5, 187.4]], [[225.5, 193.7], [227.5, 190]], [[232, 173.6], [230, 177.4]], [[236.1, 176.2], [234.1, 180.1]], [[232.6, 164.9], [235.4, 166.9]],

@@ -81,12 +81,17 @@ export default landmark({
       [0, F1 + 0.1, F2 - 0.3],
       [1, F2 + 0.1, TOP],
     ]) {
+      ne.panel(m, DEEP, v0, glazed, v1, -0.43, DARK)
       const n = 5,
         w = (glazed - DEEP) / n
       for (let k = 0; k < n; k++) {
         pane(ne, DEEP + k * w + 0.05, v0, DEEP + (k + 1) * w - 0.05, v1, -0.4, 0.13 * k + 0.4 * i, { ...GLASS, bars: [1, 1], sashes: 2 })
         if (fine) ne.block(m, DEEP + k * w - 0.05, v0, DEEP + k * w + 0.05, v1, -0.42, -0.32, DARK)
       }
+    }
+    for (const [v, up] of [[TOP, false], [F1 + 0.1, true]] as [number, boolean][]) {
+      const q = [ne.at(DEEP, v, 0), ne.at(glazed, v, 0), ne.at(glazed, v, -0.45), ne.at(DEEP, v, -0.45)]
+      m.face(up ? q : q.reverse(), up ? RIM : SOFFIT) // sill and head of the glass
     }
     ne.block(m, 0, F2 - 0.3, glazed, F2 + 0.1, -0.42, -0.02, DARK) // floor edge
 
@@ -107,6 +112,7 @@ export default landmark({
       m.face(p.map(q => [q[0], q[1], q[2] - 0.3] as V3).reverse(), SOFFIT)
       se.panel(m, pier, f - 0.3, wide, f, 0, DARK)
       ne.panel(m, 0, f - 0.3, DEEP, f, 0.01, DARK)
+      se.panel(m, pier, f, wide, f === F1 ? F2 - 0.3 : TOP, -DEEP - 0.03, DARK)
       // glass at the back of the loggia
       const n = 3,
         w = (wide - pier - 0.4) / n
