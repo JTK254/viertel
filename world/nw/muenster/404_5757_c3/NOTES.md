@@ -17,6 +17,7 @@
 - `landmarks/haeuser.ts`: Hüfferstraße 3 to 6, where the survey has boxes for steep roofs, and the gable and portal of 9 and 10.
 - `landmarks/graeber.ts`: about 130 plots, places read from the aerial picture, stones invented and without names.
 - `landmarks/mauerwerk.ts`: rough stone walls, arches and niches, shared by the others.
+- Edges: lawn and path of the cemetery corner in the tone of 404_5757_b2 and c2; bank and water of the moat closed at x 0, where a corner of bare ground stood out of the water. Looked at beside the aerial picture together with the neighbouring blocks in one local copy, before any of them was merged.
 
 ## Doubts
 
