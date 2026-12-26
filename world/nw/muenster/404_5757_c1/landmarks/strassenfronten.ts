@@ -8,7 +8,19 @@ import type { WindowLook } from '../../../../../kit/types.ts'
 const CONCRETE: Paint = { mat: 'concrete', tint: '#c6c3b8' },
   DARK: Paint = { mat: 'metal', tint: '#2f3133' },
   RAIL: Paint = { mat: 'metal', tint: '#8f9391' }
-const GLASS: WindowLook = { w: 2, h: 2, sill: 0, arch: 0, deep: 0.1, sashes: 2, transom: 0, bars: [1, 1], frame: '#4a4c4d', fw: 0.06, room: 'home' }
+const GLASS: WindowLook = {
+  w: 2,
+  h: 2,
+  sill: 0,
+  arch: 0,
+  deep: 0.1,
+  sashes: 2,
+  transom: 0,
+  bars: [1, 1],
+  frame: '#4a4c4d',
+  fw: 0.06,
+  room: 'home',
+}
 
 /** The wall from a to b, a on the left when you stand in front of it. */
 function wall(a: V2, b: V2, z: number): { f: Face; l: number } {

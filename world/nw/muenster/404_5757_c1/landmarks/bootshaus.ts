@@ -20,7 +20,18 @@ const H = 10.84,
   F2 = 7.05,
   TOP = 10.2, // underside of the roof
   DEEP = 3.2 // depth of the loggias
-const GLASS: WindowLook = { w: 3, h: 2.9, arch: 0, sill: 0, sashes: 1, transom: 0, bars: [1, 1], frame: '#3b3d3f', fw: 0.06, room: 'hall' } as WindowLook
+const GLASS: WindowLook = {
+  w: 3,
+  h: 2.9,
+  arch: 0,
+  sill: 0,
+  sashes: 1,
+  transom: 0,
+  bars: [1, 1],
+  frame: '#3b3d3f',
+  fw: 0.06,
+  room: 'hall',
+} as WindowLook
 
 const len = (a: V2, b: V2) => Math.hypot(b[0] - a[0], b[1] - a[1])
 /** The outside of the wall from a to b, u running from a. The outline runs clockwise from above, so b lies to the right. */
@@ -89,7 +100,10 @@ export default landmark({
         if (fine) ne.block(m, DEEP + k * w - 0.05, v0, DEEP + k * w + 0.05, v1, -0.42, -0.32, DARK)
       }
     }
-    for (const [v, up] of [[TOP, false], [F1 + 0.1, true]] as [number, boolean][]) {
+    for (const [v, up] of [
+      [TOP, false],
+      [F1 + 0.1, true],
+    ] as [number, boolean][]) {
       const q = [ne.at(DEEP, v, 0), ne.at(glazed, v, 0), ne.at(glazed, v, -0.45), ne.at(DEEP, v, -0.45)]
       m.face(up ? q : q.reverse(), up ? RIM : SOFFIT) // sill and head of the glass
     }
@@ -116,13 +130,23 @@ export default landmark({
       // glass at the back of the loggia
       const n = 3,
         w = (wide - pier - 0.4) / n
-      for (let k = 0; k < n; k++) pane(se, pier + k * w + 0.05, f, pier + (k + 1) * w - 0.05, f === F1 ? F2 - 0.3 : TOP, -DEEP, 0.2 + 0.3 * k, { ...GLASS, sashes: 2 })
+      for (let k = 0; k < n; k++)
+        pane(se, pier + k * w + 0.05, f, pier + (k + 1) * w - 0.05, f === F1 ? F2 - 0.3 : TOP, -DEEP, 0.2 + 0.3 * k, {
+          ...GLASS,
+          sashes: 2,
+        })
       // railing round the open corner
       const at = (h: number, r = 0.06): V3[] => [se.at(pier, f + h, -r), se.at(wide - r, f + h, -r), ne.at(DEEP, f + h, -r)]
       tube(m, at(1.05), 0.025, fine ? 6 : 3, DARK, true)
       if (fine) for (const h of [0.2, 0.37, 0.54, 0.71, 0.88]) tube(m, at(h), 0.01, 4, DARK)
       if (fine)
-        for (const q of [se.at(pier + 2, f, -0.06), se.at(pier + 4.2, f, -0.06), se.at(pier + 6.4, f, -0.06), se.at(wide - 0.06, f, -0.06), ne.at(1.6, f, -0.06)])
+        for (const q of [
+          se.at(pier + 2, f, -0.06),
+          se.at(pier + 4.2, f, -0.06),
+          se.at(pier + 6.4, f, -0.06),
+          se.at(wide - 0.06, f, -0.06),
+          ne.at(1.6, f, -0.06),
+        ])
           tube(m, [q, [q[0], q[1], q[2] + 1.05]], 0.02, 5, DARK)
     }
     m.face([se.at(0, TOP, 0), se.at(0, TOP, -DEEP), se.at(wide, TOP, -DEEP), se.at(wide, TOP, 0)], SOFFIT) // ceiling of the loggia
@@ -130,7 +154,10 @@ export default landmark({
     tube(m, [post, [post[0], post[1], TOP]], 0.08, fine ? 10 : 5, DARK)
 
     // Planted roof inside a pale rim, the hatch near the street
-    m.face([W, S, E, N].map(q => [q[0], q[1], H - 0.18] as V3), GREEN)
+    m.face(
+      [W, S, E, N].map(q => [q[0], q[1], H - 0.18] as V3),
+      GREEN,
+    )
     for (const [f, l] of [[ne, long], [sw, long], [se, wide], [nw, wide]] as [Face, number][]) f.block(m, 0, H - 0.18, l, H + 0.04, -0.4, 0.05, RIM) // prettier-ignore
     prism(m, [[190.8, 228.9], [191.6, 228.4], [192.1, 229.2], [191.3, 229.7]], H - 0.2, H + 0.3, RIM) // prettier-ignore
 

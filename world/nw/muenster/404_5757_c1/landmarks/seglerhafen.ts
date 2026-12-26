@@ -125,7 +125,11 @@ export default landmark({
       // edge stones, 2 m long
       const l = long(a, b),
         n = fine ? Math.round(l / 2) : 1
-      for (let i = 0; i < n; i++) beam(m, along(a, b, (i * l) / n, s), along(a, b, ((i + 1) * l) / n - 0.012, s), w, -0.09, t, { mat: 'concrete', tint: i % 3 ? '#8b8579' : '#827c70' })
+      for (let i = 0; i < n; i++)
+        beam(m, along(a, b, (i * l) / n, s), along(a, b, ((i + 1) * l) / n - 0.012, s), w, -0.09, t, {
+          mat: 'concrete',
+          tint: i % 3 ? '#8b8579' : '#827c70',
+        })
       beam(out.hit, along(a, b, 0, s), along(a, b, l, s), w, -0.09, t, STONE)
     }
     // Wooden jetty in the south, 3 m wide, with a plate where it meets the deck
@@ -141,8 +145,28 @@ export default landmark({
     boards(out, [246.3, 226], [251.9, 216.4], 1.3, -0.1, fine)
     if (fine)
       for (const [a, b] of [
-        [[221.4, 191.2], [223.5, 187.4]], [[225.5, 193.7], [227.5, 190]], [[232, 173.6], [230, 177.4]], [[236.1, 176.2], [234.1, 180.1]], [[232.6, 164.9], [235.4, 166.9]],
-      ] as [V2, V2][]) // prettier-ignore
+        [
+          [221.4, 191.2],
+          [223.5, 187.4],
+        ],
+        [
+          [225.5, 193.7],
+          [227.5, 190],
+        ],
+        [
+          [232, 173.6],
+          [230, 177.4],
+        ],
+        [
+          [236.1, 176.2],
+          [234.1, 180.1],
+        ],
+        [
+          [232.6, 164.9],
+          [235.4, 166.9],
+        ],
+      ] as [V2, V2][])
+        // prettier-ignore
         beam(m, a, b, 0.16, -0.3, 0.16, EDGE)
     // Landing stage in the south-west, the bank path runs above it
     beam(m, [27, 8.4], [16, -5.8], 2.1, -0.35, 0.5, { mat: 'concrete', tint: '#8b8a84' })
@@ -155,7 +179,25 @@ export default landmark({
       if (fine) for (let t = 0.3; t < 4; t += 0.75) beam(m, along(a, b, t, -0.24), along(a, b, t, 0.24), 0.1, -0.22, 0.1, FLOAT)
     }
     for (const [t, w] of [[0.6, 0.06], [3.4, 0.06]]) beam(m, along(racks[0][0], racks[0][1], t), along(racks[6][0], racks[6][1], t), w, -0.42, 0.08, EDGE) // prettier-ignore
-    for (const [a, b] of [[[228.3, 195], [231, 190.6]], [[230.6, 196.4], [233.4, 192]], [[232.8, 197.7], [235.7, 193.3]], [[235, 199], [238, 194.5]]] as [V2, V2][]) // prettier-ignore
+    for (const [a, b] of [
+      [
+        [228.3, 195],
+        [231, 190.6],
+      ],
+      [
+        [230.6, 196.4],
+        [233.4, 192],
+      ],
+      [
+        [232.8, 197.7],
+        [235.7, 193.3],
+      ],
+      [
+        [235, 199],
+        [238, 194.5],
+      ],
+    ] as [V2, V2][])
+      // prettier-ignore
       beam(m, a, b, 0.55, -0.42, 0.55, BLUE)
     // Raft with a box at the root of the northern jetty
     beam(m, [215.9, 194.9], [217.9, 191.4], 2.7, -0.3, 0.5, FLOAT)
@@ -164,7 +206,8 @@ export default landmark({
     boat(out, [231.7, 188.1], [235.9, 184.8], WATER - 0.16, WHITE, { mat: 'plain', tint: '#8f9490' }, 6.2)
     boat(out, [237.9, 184.6], [241.2, 180.9], WATER - 0.16, WHITE, { mat: 'plain', tint: '#8f9490' }, 6.2)
     boat(out, [205, 200.9], [207.4, 197.4], 0.12, { mat: 'plain', tint: '#9aa1a3' }, { mat: 'plain', tint: '#6a6f70' }, 0)
-    for (const t of [1, 2.8]) beam(m, along([204.5, 200.6], [206.9, 197.1], t), along([205.5, 201.2], [207.9, 197.7], t), 0.12, 0.2, 0.3, WOOD)
+    for (const t of [1, 2.8])
+      beam(m, along([204.5, 200.6], [206.9, 197.1], t), along([205.5, 201.2], [207.9, 197.7], t), 0.12, 0.2, 0.3, WOOD)
 
     // Seat walls: three courses of pale blocks along the lawn, with a thin joint every block
     const wall = (path: V2[], h: number) => {

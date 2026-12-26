@@ -16,7 +16,8 @@ export default landmark({
   build({ fine }) {
     const out = new Part(),
       post = new Part()
-    if (fine) lathe(post.m, [0, 0, -0.3], [[0.075, 0], [0.075, 1.06], [0.055, 1.1], [0, 1.1]], 9, WOOD) // prettier-ignore
+    if (fine)
+      lathe(post.m, [0, 0, -0.3], [[0.075, 0], [0.075, 1.06], [0.055, 1.1], [0, 1.1]], 9, WOOD) // prettier-ignore
     else box(post.m, [0, 0, 0], 0.13, 0.13, 0.8, 0, WOOD)
     box(post.hit, [0, 0, -0.3], 0.14, 0.14, 1.1)
     for (const [x, y, z] of POSTS) out.put(post, [x, y, z - 57])
