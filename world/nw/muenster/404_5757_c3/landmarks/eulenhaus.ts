@@ -175,11 +175,7 @@ export default landmark({
           k = r.range(0.015, 0.05),
           q = (t: number, h: number, d: number): V3 => [Math.cos(t) * (at(h) + d), Math.sin(t) * (at(h) + d), h]
         m.paint({ mat: 'bark', tint: r.pick(['#5f5548', '#70665a', '#524a3f', '#7b7062']) })
-        m.face([
-          q(a - w, Math.max(4.8, z), k),
-          q(a + w, Math.max(4.8, z), k),
-          q(a, Math.min(8.8, z + l * 1.2), 0.004),
-        ])
+        m.face([q(a - w, Math.max(4.8, z), k), q(a + w, Math.max(4.8, z), k), q(a, Math.min(8.8, z + l * 1.2), 0.004)])
       }
     }
     lathe(
