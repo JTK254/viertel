@@ -92,13 +92,14 @@ export default landmark({
         pane = win({ ...frame, w: 3, h: 2.55, sashes: 2, bars: [1, 1], room: 'shop', surround: 0, sill: 0, frame: '#c9c7bf' }, fine),
         entry = win({ ...frame, w: 1.3, h: 2.95, sashes: 1, transom: 0.78, room: 'shop', surround: 0, sill: 0, frame: '#c9c7bf' }, fine),
         dark = win({ ...frame, w: 2, h: 2.95, sashes: 1, room: 'dark', surround: 0, sill: 0, frame: '#3a352f' }, fine),
+        cafeDoor = win({ ...frame, w: 2.5, h: 3.3, transom: 0.7, room: 'shop', surround: 0.26, sill: 0, deep: 0.25 }, fine),
         side = win({ ...frame, w: 1.1, h: 1.5, surround: 0.14 }, fine)
       body(
         P,
         low,
         -1.2,
         4.35,
-        i => (i === 0 || i === 1 ? RED : STONE),
+        i => (i === 0 || i === 1 || i === 6 ? RED : STONE),
         fine,
         (i, L) =>
           i === 2
@@ -110,7 +111,10 @@ export default landmark({
             : i === 1
               ? [{ v: 1.2, win: side, at: [2.6, 4.4, 9.5, 11.5, 16] }]
               : i === 6
-                ? [{ v: 0.75, win: pane, at: even(3, 1, L - 3) }]
+                ? [
+                  { v: 0.25, win: cafeDoor, at: [3.4] },
+                  { v: 1.2, win: side, at: [8.4, 12.6] },
+                ]
                 : [],
       )
       m.face(
@@ -247,6 +251,9 @@ export default landmark({
       flat(P, rect(0, -6.7, 16, 0), -1.2, 7.5, RED, fine, (i, L) => grid(w, [0.9, 4.2], 2.6, L))
       flat(P, rect(3.9, -8.4, 21.1, -6), -1.2, 6.8, METAL, fine, () => [])
       flat(P, rect(3.9, -11.5, 21.1, -8.4), -1.2, 3.5, RED, fine, (i, L) => (i === 0 ? grid(w, [0.9], 2.6, L) : []))
+      // the way in: glazed doors in the link, under a small canopy. Where the real door is no picture shows.
+      P.on(new Face([0, -5.94, 0], [0, 1, 0]), win({ ...frame, w: 2.8, h: 2.5, transom: 0.8, frame: '#c9c7bf', surround: 0, sill: 0, deep: 0, room: 'hall' }, fine).part, -18.5, 0.12)
+      prism(m, rect(16.6, -6, 20.4, -4.2), 2.85, 3.02, METAL)
       // glass roofs over the bicycles in the yard, four small ridges side by side
       const glass = paint('metal', '#8b979b')
       for (let k = 0; k < 4; k++) {
@@ -273,6 +280,7 @@ export default landmark({
         wide = win({ ...frame, w: 1.7, h: 1.6, surround: 0, deep: 0.12 }, fine),
         tall = win({ ...frame, w: 1.1, h: 1.7, surround: 0, deep: 0.12 }, fine),
         cafe = win({ ...frame, w: 2.6, h: 2.7, surround: 0, sill: 0, frame: '#3b3e40', room: 'shop', deep: 0.1 }, fine),
+        stairwell = win({ ...frame, w: 3, h: 11.9, bars: [1, 9], surround: 0, sill: 0, frame: '#8f9496', deep: 0.1, room: 'hall' }, fine),
         storeys = (n: number, first: number, h: number) => Array.from({ length: n }, (_, i) => first + i * h)
       flat(
         P,
@@ -367,7 +375,13 @@ export default landmark({
         13.1,
         CREAM,
         fine,
-        (i, L) => (i === 0 ? [] : grid(wide, storeys(4, 0.9, 3.25), 3, L)),
+        (i, L) =>
+        i === 0
+          ? []
+          : i === 3
+            ? // the north front ends in a glazed stairwell with the entrance, next to the tower
+              [...grid(wide, storeys(4, 0.9, 3.25), 3, L).map(r => ({ ...r, at: r.at.filter(u => u < L - 5) })), { v: 0.25, win: stairwell, at: [L - 2.7] }]
+            : grid(wide, storeys(4, 0.9, 3.25), 3, L),
         court,
       )
       court.forEach((a, i) => {
