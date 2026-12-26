@@ -4,6 +4,7 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { Face, random } from '../../../../../kit/shapes.ts'
 import { solid } from './mauerwerk.ts'
+import { spielplatz } from './spielplatz.ts'
 
 const BRICK: Paint = { mat: 'brick', tint: '#6c5146' },
   DARK: Paint = { mat: 'brick', tint: '#5d4a3f' },
@@ -12,13 +13,14 @@ const BRICK: Paint = { mat: 'brick', tint: '#6c5146' },
   MOSS: Paint[] = ['#58592f', '#4d5230', '#63613a'].map(t => ({ mat: 'plain', tint: t }))
 
 export default landmark({
-  title: 'Wasserbär',
+  title: 'Wasserbär and playground',
   sources: [
     'outline and heights: official survey, Geobasis NRW',
     'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Wasserb%C3%A4r_--_2016_--_1546.jpg',
     'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Wasserb%C3%A4r_--_2016_--_1565.jpg',
     'https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Alter_Zoo,_Wasserb%C3%A4r_--_2020_--_9294.jpg',
     'photos by Dietmar Rabich, CC BY-SA 4.0',
+    'playground: aerial picture, Geobasis NRW, heights from the shadows',
   ],
   at: [123.12, 99.48],
   bearing: 189.1,
@@ -200,6 +202,11 @@ export default landmark({
     // the slope is far too steep to walk on: a plain box is what one meets
     solid(out, -W, -H, W, H, -1.4, 1.5)
     solid(out, cx - R, y0 - R * 0.9, cx + R, y0, -1.4, 3.5)
+    // the playground, 34 m to the north-east: turned back to the compass, 1.1 m higher
+    const t = (9.1 * Math.PI) / 180,
+      dx = 139 - 123.12,
+      dy = 130 - 99.48
+    out.put(spielplatz(fine), [dx * Math.cos(t) - dy * Math.sin(t), dx * Math.sin(t) + dy * Math.cos(t), 58.55 - 57.45], t)
     return out
   },
 })
