@@ -41,12 +41,19 @@ const bush = (m: Mesh, x: number, y: number, r: number, h: number, tint: string,
   lathe(
     m,
     [x, y, 0.04],
-    [
-      [r * 0.8, 0],
-      [r, h * 0.4],
-      [r * 0.72, h * 0.82],
-      [0, h],
-    ],
+    // thousands of low plants: two rings are enough below knee height
+    h < 0.5
+      ? [
+          [r, 0],
+          [r * 0.85, h * 0.6],
+          [0, h],
+        ]
+      : [
+          [r * 0.8, 0],
+          [r, h * 0.4],
+          [r * 0.72, h * 0.82],
+          [0, h],
+        ],
     sides,
     { mat: 'foliage', tint },
   )

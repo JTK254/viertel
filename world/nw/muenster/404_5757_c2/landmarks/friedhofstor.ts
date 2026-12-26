@@ -5,10 +5,11 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Mesh, Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, lathe, prism, sweep } from '../../../../../kit/shapes.ts'
 
-const BRICK: Paint = { mat: 'brick', tint: '#93815d' },
+const BRICK: Paint = { mat: 'brick', tint: '#857657' },
   STONE: Paint = { mat: 'stone', tint: '#6f6455' },
   MOSS: Paint = { mat: 'stone', tint: '#55523a' },
   IRON: Paint = { mat: 'paint', tint: '#1c1e20' },
+  HOLE: Paint = { mat: 'stone', tint: '#1f1c17' },
   BOARD: Paint = { mat: 'paint', tint: '#9fada6' }
 
 const square = (w: number): V2[] => [
@@ -51,13 +52,23 @@ const tent = (m: Mesh, w: number, z0: number, z1: number, top: number, p: Paint)
     p,
   )
 }
+/** A slab that sticks out over what is below it, so it needs an underside. */
+const lid = (m: Mesh, w: number, z0: number, z1: number, p: Paint) => {
+  prism(m, square(w), z0, z1, p)
+  m.face(
+    square(w)
+      .reverse()
+      .map(q => [q[0], q[1], z0] as V3),
+    p,
+  )
+}
 /** Plinth and shaft are the same on all four piers: stone corners, a brick panel set back between them. */
 function shaft(m: Mesh, w: number, foot: number, top: number, fine: boolean) {
-  prism(m, square(w + 0.22), -0.4, foot - 0.08, MOSS)
-  tent(m, w + 0.22, foot - 0.08, foot, w + 0.02, MOSS)
+  prism(m, square(w + 0.18), -0.4, foot - 0.08, MOSS)
+  tent(m, w + 0.18, foot - 0.08, foot, w + 0.02, MOSS)
   if (!fine) return void prism(m, square(w), foot, top, BRICK)
   prism(m, square(w - 0.07), foot, top, BRICK)
-  const c = 0.31
+  const c = 0.2
   for (const [x, y] of [
     [-1, -1],
     [1, -1],
@@ -67,7 +78,7 @@ function shaft(m: Mesh, w: number, foot: number, top: number, fine: boolean) {
     // corner stones of different lengths, course by course
     for (let k = 0, z = foot; z < top - 0.02; k++) {
       const h = Math.min(0.44, top - z),
-        l = c + (k % 2 ? 0.09 : 0)
+        l = c + (k % 2 ? 0.07 : 0)
       box(m, [x * (w / 2 - l / 2), y * (w / 2 - l / 2), z], l, l, h - 0.012, 0, k % 3 ? STONE : { mat: 'stone', tint: '#776a57' })
       z += h
     }
@@ -75,7 +86,7 @@ function shaft(m: Mesh, w: number, foot: number, top: number, fine: boolean) {
 function pier(tall: boolean, fine: boolean): Part {
   const out = new Part(),
     m = out.m,
-    w = tall ? 1.24 : 1.02,
+    w = tall ? 1.02 : 0.86,
     foot = 0.5,
     neck = 2.85
   shaft(m, w, foot, neck, fine)
@@ -102,24 +113,34 @@ function pier(tall: boolean, fine: boolean): Part {
       MOSS,
       true,
     )
-    const u = 1
+    const u = 0.86
     prism(m, square(u), 3.5, 4.16, BRICK, false)
-    prism(m, square(u + 0.3), 4.14, 4.24, MOSS)
-    tent(m, u + 0.26, 4.24, 5.02, 0.34, MOSS)
+    lid(m, u + 0.24, 4.14, 4.22, MOSS)
+    // steep cap, a flat collar, and a small saddle on top of it
+    tent(m, u + 0.22, 4.22, 4.93, 0.52, MOSS)
+    lid(m, 0.66, 4.93, 5, MOSS)
+    tent(m, 0.58, 5, 5.3, 0.12, MOSS)
     if (fine) {
-      // a little gable on each side of the cap, with a ball on its tip
+      // a gable with a dark trefoil on each side of the cap, with a ball on its tip
       for (let k = 0; k < 4; k++) {
         const a = (k * Math.PI) / 2,
           p = (x: number, y: number, z: number): V3 => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z]
-        const h = 0.5,
-          d = -0.66,
-          b = -0.22
-        m.face([p(-h, d, 4.24), p(h, d, 4.24), p(0, d, 4.78)], STONE)
-        m.face([p(h, d, 4.24), p(h, b, 4.24), p(0, b, 4.78), p(0, d, 4.78)], MOSS)
-        m.face([p(0, d, 4.78), p(0, b, 4.78), p(-h, b, 4.24), p(-h, d, 4.24)], MOSS)
+        const h = 0.4,
+          d = -0.53,
+          b = -0.2,
+          t = 4.8
+        m.face([p(-h, d, 4.22), p(h, d, 4.22), p(0, d, t)], STONE)
+        m.face([p(-0.15, d - 0.006, 4.3), p(0.15, d - 0.006, 4.3), p(0.11, d - 0.006, 4.44), p(0, d - 0.006, 4.57), p(-0.11, d - 0.006, 4.44)], HOLE)
+        // coping on both slopes
+        for (const s of [-1, 1]) {
+          const q: V3[] = [p(s * (h + 0.06), d - 0.04, 4.22), p(s * (h + 0.06), b, 4.22), p(0, b, t + 0.08), p(0, d - 0.04, t + 0.08)],
+            front: V3[] = [p(s * (h + 0.06), d - 0.04, 4.22), p(0, d - 0.04, t + 0.08), p(0, d - 0.04, t - 0.02), p(s * (h - 0.03), d - 0.04, 4.22)]
+          m.face(s > 0 ? q : q.reverse(), MOSS)
+          m.face(s > 0 ? front : front.reverse(), MOSS)
+        }
         lathe(
           m,
-          p(0, d + 0.06, 4.76),
+          p(0, d + 0.03, t + 0.02),
           [
             [0, 0],
             [0.07, 0.03],
@@ -131,33 +152,32 @@ function pier(tall: boolean, fine: boolean): Part {
           MOSS,
         )
       }
-      prism(m, square(0.44), 5.02, 5.08, MOSS)
       lathe(
         m,
-        [0, 0, 5.08],
+        [0, 0, 5.28],
         [
           [0.05, 0],
-          [0.12, 0.06],
-          [0.13, 0.13],
-          [0.08, 0.22],
-          [0, 0.25],
+          [0.11, 0.05],
+          [0.12, 0.11],
+          [0.08, 0.19],
+          [0, 0.22],
         ],
         10,
         MOSS,
       )
     }
   } else {
-    prism(m, square(w + 0.2), 3.4, 3.49, MOSS)
-    tent(m, w + 0.2, 3.49, 3.68, 0.2, MOSS)
+    lid(m, w + 0.18, 3.4, 3.47, MOSS)
+    tent(m, w + 0.18, 3.47, 3.68, 0.2, MOSS)
   }
   box(out.hit, [0, 0, -0.3], w + 0.16, w + 0.16, 4)
   return out
 }
-/** One leaf, 1.72 m wide, hinged at x = 0 and reaching to +x. */
+/** One leaf, 1.86 m wide, hinged at x = 0 and reaching to +x. */
 function leaf(): Part {
   const out = new Part(),
     m = out.m,
-    W = 1.72,
+    W = 1.86,
     bar = (x: number, z0: number, z1: number, t = 0.022) => box(m, [x, 0, z0], t, t, z1 - z0, 0, IRON),
     rail = (z: number, h = 0.045) => box(m, [W / 2, 0, z], W, 0.05, h, 0, IRON, true)
   box(m, [0.03, 0, 0.08], 0.06, 0.06, 2.8, 0, IRON)
@@ -272,10 +292,11 @@ export default landmark({
     }
     if (fine) {
       const l = leaf()
-      out.put(l, [-1.76, 0, 0]) // closed
-      out.put(l, [1.76, 0.05, 0], Math.PI / 2 - 0.12) // folded back into the cemetery
-      box(out.m, [-2.4, -0.64, 1.72], 0.56, 0.02, 1.02, 0, BOARD, true)
-      out.signs.push({ text: 'Zentralfriedhof', at: [-2.4, -0.655, 2.45], bearing: 180, w: 0.46, h: 0.09, kind: 'plate', fg: '#3c4a44', bg: '#9fada6' })
+      out.put(l, [-1.88, 0, 0]) // closed
+      out.put(l, [1.88, 0.05, 0], Math.PI / 2 - 0.12) // folded back into the cemetery
+      box(out.m, [-2.4, -0.53, 1.72], 0.46, 0.02, 1.02, 0, BOARD, true)
+      out.signs.push({ text: 'ZENTRAL', at: [-2.4, -0.545, 2.36], bearing: 180, w: 0.38, h: 0.1, kind: 'plate', fg: '#3c4a44', bg: '#9fada6' })
+      out.signs.push({ text: 'FRIEDHOF', at: [-2.4, -0.545, 2.26], bearing: 180, w: 0.38, h: 0.1, kind: 'plate', fg: '#3c4a44', bg: '#9fada6' })
       // two brass-coloured posts for the notice boards behind the right-hand passage
       for (const x of [3.1, 3.42]) box(out.m, [x, 1.9, 0], 0.13, 0.05, 1.9, 0.3, { mat: 'paint', tint: '#6b6230' })
       box(out.hit, [3.26, 1.9, 0], 0.5, 0.2, 1.9, 0.3)

@@ -4,7 +4,7 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Mesh, Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, sweep } from '../../../../../kit/shapes.ts'
 
-const RED: Paint = { mat: 'paint', tint: '#8a2f2d' },
+const RED: Paint = { mat: 'paint', tint: '#692322' },
   WINE: Paint = { mat: 'paint', tint: '#3d1a1f' },
   DARK: Paint = { mat: 'paint', tint: '#2b2d2f' },
   PANE: Paint = { mat: 'lacquer', tint: '#5f6a6b' },
