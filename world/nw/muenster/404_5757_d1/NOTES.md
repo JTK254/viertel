@@ -27,6 +27,10 @@ The north shore of the Aasee where the Münstersche Aa leaves it, a corner of th
 - The paving texture has slabs of 30 cm. The promenade has slabs of about 60 by 100 cm.
 - There is no lamp of the kind that stands around the lake: a slim mast with an opal cylinder. `stele` in `landmarks/bauteile.ts` is one.
 
+## Edges
+
+- Edges: the square at x 0 to 14, y 238 to 250 is paved, as the aerial picture shows; lawn lay there before. The ramp with its railings is still missing. Looked at beside the aerial picture together with the neighbouring blocks in one local copy, before any of them was merged.
+
 ## Detail check
 
 - Level: High
