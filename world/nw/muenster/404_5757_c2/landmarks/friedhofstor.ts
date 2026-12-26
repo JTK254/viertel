@@ -87,8 +87,8 @@ function pier(tall: boolean, fine: boolean): Part {
   const out = new Part(),
     m = out.m,
     w = tall ? 1.02 : 0.86,
-    foot = 0.5,
-    neck = 2.85
+    foot = 0.42,
+    neck = 2.5
   shaft(m, w, foot, neck, fine)
   const ring = square(w),
     band: V2[] = [
@@ -98,7 +98,7 @@ function pier(tall: boolean, fine: boolean): Part {
       [0, 0.12],
     ]
   if (fine) sweep(m, ring, band, neck, MOSS, true)
-  prism(m, square(w - 0.04), neck, 3.4, BRICK, false)
+  prism(m, square(w - 0.04), neck, 3.03, BRICK, false)
   if (tall) {
     sweep(
       m,
@@ -109,17 +109,17 @@ function pier(tall: boolean, fine: boolean): Part {
         [0.14, 0.13],
         [-0.12, 0.2],
       ],
-      3.4,
+      3.03,
       MOSS,
       true,
     )
     const u = 0.86
-    prism(m, square(u), 3.5, 4.16, BRICK, false)
-    lid(m, u + 0.24, 4.14, 4.22, MOSS)
+    prism(m, square(u), 3.2, 3.86, BRICK, false)
+    lid(m, u + 0.24, 3.84, 3.92, MOSS)
     // steep cap, a flat collar, and a small saddle on top of it
-    tent(m, u + 0.22, 4.22, 4.93, 0.52, MOSS)
-    lid(m, 0.66, 4.93, 5, MOSS)
-    tent(m, 0.58, 5, 5.3, 0.12, MOSS)
+    tent(m, u + 0.22, 3.92, 4.63, 0.52, MOSS)
+    lid(m, 0.66, 4.63, 4.7, MOSS)
+    tent(m, 0.58, 4.7, 5, 0.12, MOSS)
     if (fine) {
       // a gable with a dark trefoil on each side of the cap, with a ball on its tip
       for (let k = 0; k < 4; k++) {
@@ -128,13 +128,13 @@ function pier(tall: boolean, fine: boolean): Part {
         const h = 0.4,
           d = -0.53,
           b = -0.2,
-          t = 4.8
-        m.face([p(-h, d, 4.22), p(h, d, 4.22), p(0, d, t)], STONE)
-        m.face([p(-0.15, d - 0.006, 4.3), p(0.15, d - 0.006, 4.3), p(0.11, d - 0.006, 4.44), p(0, d - 0.006, 4.57), p(-0.11, d - 0.006, 4.44)], HOLE)
+          t = 4.5
+        m.face([p(-h, d, 3.92), p(h, d, 3.92), p(0, d, t)], STONE)
+        m.face([p(-0.15, d - 0.006, 4), p(0.15, d - 0.006, 4), p(0.11, d - 0.006, 4.14), p(0, d - 0.006, 4.27), p(-0.11, d - 0.006, 4.14)], HOLE)
         // coping on both slopes
         for (const s of [-1, 1]) {
-          const q: V3[] = [p(s * (h + 0.06), d - 0.04, 4.22), p(s * (h + 0.06), b, 4.22), p(0, b, t + 0.08), p(0, d - 0.04, t + 0.08)],
-            front: V3[] = [p(s * (h + 0.06), d - 0.04, 4.22), p(0, d - 0.04, t + 0.08), p(0, d - 0.04, t - 0.02), p(s * (h - 0.03), d - 0.04, 4.22)]
+          const q: V3[] = [p(s * (h + 0.06), d - 0.04, 3.92), p(s * (h + 0.06), b, 3.92), p(0, b, t + 0.08), p(0, d - 0.04, t + 0.08)],
+            front: V3[] = [p(s * (h + 0.06), d - 0.04, 3.92), p(0, d - 0.04, t + 0.08), p(0, d - 0.04, t - 0.02), p(s * (h - 0.03), d - 0.04, 3.92)]
           m.face(s > 0 ? q : q.reverse(), MOSS)
           m.face(s > 0 ? front : front.reverse(), MOSS)
         }
@@ -154,7 +154,7 @@ function pier(tall: boolean, fine: boolean): Part {
       }
       lathe(
         m,
-        [0, 0, 5.28],
+        [0, 0, 4.98],
         [
           [0.05, 0],
           [0.11, 0.05],
@@ -167,8 +167,8 @@ function pier(tall: boolean, fine: boolean): Part {
       )
     }
   } else {
-    lid(m, w + 0.18, 3.4, 3.47, MOSS)
-    tent(m, w + 0.18, 3.47, 3.68, 0.2, MOSS)
+    lid(m, w + 0.18, 3.03, 3.1, MOSS)
+    tent(m, w + 0.18, 3.1, 3.32, 0.2, MOSS)
   }
   box(out.hit, [0, 0, -0.3], w + 0.16, w + 0.16, 4)
   return out
@@ -294,9 +294,9 @@ export default landmark({
       const l = leaf()
       out.put(l, [-1.88, 0, 0]) // closed
       out.put(l, [1.88, 0.05, 0], Math.PI / 2 - 0.12) // folded back into the cemetery
-      box(out.m, [-2.4, -0.53, 1.72], 0.46, 0.02, 1.02, 0, BOARD, true)
-      out.signs.push({ text: 'ZENTRAL', at: [-2.4, -0.545, 2.36], bearing: 180, w: 0.38, h: 0.1, kind: 'plate', fg: '#3c4a44', bg: '#9fada6' })
-      out.signs.push({ text: 'FRIEDHOF', at: [-2.4, -0.545, 2.26], bearing: 180, w: 0.38, h: 0.1, kind: 'plate', fg: '#3c4a44', bg: '#9fada6' })
+      box(out.m, [-2.4, -0.53, 1.46], 0.46, 0.02, 0.98, 0, BOARD, true)
+      out.signs.push({ text: 'ZENTRAL', at: [-2.4, -0.545, 2.1], bearing: 180, w: 0.38, h: 0.1, kind: 'plate', fg: '#3c4a44', bg: '#9fada6' })
+      out.signs.push({ text: 'FRIEDHOF', at: [-2.4, -0.545, 1.99], bearing: 180, w: 0.38, h: 0.1, kind: 'plate', fg: '#3c4a44', bg: '#9fada6' })
       // two brass-coloured posts for the notice boards behind the right-hand passage
       for (const x of [3.1, 3.42]) box(out.m, [x, 1.9, 0], 0.13, 0.05, 1.9, 0.3, { mat: 'paint', tint: '#6b6230' })
       box(out.hit, [3.26, 1.9, 0], 0.5, 0.2, 1.9, 0.3)
