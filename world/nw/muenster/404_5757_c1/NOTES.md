@@ -13,7 +13,7 @@
 - `landmarks/bootshaus.ts`: boathouse of the sailing club with two glazed storeys, loggias at the lake end, planted roof.
 - `landmarks/segelplatz.ts`: the three broad flights and the narrow garden stairs with real treads, seats, handrails, the curved wall of the lookout.
 - `landmarks/himmelreich-terrasse.ts`: steel frame with canvas in front of the restaurant, folded parasols.
-- `landmarks/strassenfronten.ts`: concrete balconies and white band of the orange-red house (nos. from street pictures, sizes by eye), windows in the curved fronts of the white house, mouth of the garage. The ground of the game cannot dip, so the drive ends at a closed gate.
+- `landmarks/strassenfronten.ts`: concrete balconies and white band of the orange-red house (seen in street pictures, sizes by eye), windows in the curved fronts of the white house, mouth of the garage. The ground of the game cannot dip, so the drive ends at a closed gate.
 - `landmarks/pfosten.ts`: posts along the verges of the avenue. `stellen.ts` holds all places and heights. The heights come from `survey.json`; a new survey needs new ones.
 - Recipe: red bicycle street with gutters, verges, bays and beds, footways, drives, 58 buildings, garden under the planes, quay, bank path.
 
@@ -48,7 +48,7 @@
 - Green: limes of the avenue from the register, planes thinned to what photos show, oak and willow at the bank, yew at the quay, chestnuts at the terrace, beech and garden hedges, reeds along the water. Doors and the view from the lookout stay free.
 - Street: light columns, signal mast, seats, bins, handrails, seat walls, posts, benches, bicycle racks, 30 parked cars in their bays. No car stands in the carriageway or a drive.
 - Materials: pale brick of the boathouse, orange-red and dark red brick, white plaster, boards, grating, concrete steps, slabs, asphalt, gravel. Looked at in sun and shade; the photo used for comparison is a dusk picture, so colours were set by the daylight street pictures and by eye, not measured.
-- Movement: 37 routes with the game's own walker: avenue, footways, garden, all four stairs up and down, quay, bank path, four jetties, terrace, crossings into the blocks b1, c2, d1 and 404_5756_c4. A step at one jetty was too high and is repaired. Seat wall, boathouse, lookout, railing and hall stop the walker. Landmarks seen from near and across the water from more than 200 m.
+- Movement: 38 routes with the game's own walker: avenue, footways, garden, all four stairs up and down, quay, bank path, four jetties, terrace, crossings into the blocks b1, c2, d1 and 404_5756_c4. A step at one jetty was too high and is repaired. Seat wall, boathouse, lookout, railing and hall stop the walker. Landmarks seen from near and across the water from more than 200 m.
 - Views: 232,240,215 | 226.5,153.2,43 | 100,194.8,60 | 153,143,350 | 60,58,30 | 142,216,322
 - Cost: postcard view 322 to 332 draw calls, 3.58 to 4.48 M triangles; photo view 345 to 335 calls, 3.50 to 4.35 M. One frame, measured at the Schlossplatz: high, 2560 x 1440, +5.3 ms, plus or minus 18.9; medium -5.7 ms, plus or minus 15.9 (Radeon RX 5700 XT). The computer was busy, so this only says that no large change was found.
 - Remaining: see Doubts and Missing. A second photo comparison, measured colours and the guessed fronts are the way to Ultra.
