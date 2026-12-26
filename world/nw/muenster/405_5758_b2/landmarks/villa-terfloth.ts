@@ -46,7 +46,10 @@ export default landmark({
       win = (u: number, v: number, w: number, h: number, o: StoneWindow = {}): Opening => ({
         u,
         v,
-        part: stoneWindow({ w, h, transom: 0, bars: [1, 1], sashes: 1, frame: FRAME, surround: 0, sill: 0, trim: SMOOTH, room: 'office', ...o }, fine),
+        part: stoneWindow(
+          { w, h, transom: 0, bars: [1, 1], sashes: 1, frame: FRAME, surround: 0, sill: 0, trim: SMOOTH, room: 'office', ...o },
+          fine,
+        ),
         ring: holeOf(w, h, o.arch ?? 0),
       })
 
@@ -168,9 +171,34 @@ export default landmark({
       g.block(m, 12.56 - 0.75, 3.7, 12.6, 4.2, 0, 0.12, ROUGH)
       g.block(m, 12.56 - 0.35, 4.2, 12.6, 4.9, 0, 0.12, ROUGH)
     }
-    const plain = [win(3, 1.2, 1.1, 2), win(8, 1.2, 1.1, 2), win(12.6, 1.2, 1.1, 2), win(3, 5, 1.1, 1.9), win(8, 5, 1.1, 1.9), win(12.6, 5, 1.1, 1.9)]
-    wall(out, [L, 0], [L, D], 0, EAVE, SMOOTH, plain.slice(1).filter(o => o.u > 5), fine)
-    wall(out, [L, D], [3, 15.77], 0, EAVE, PLASTER, plain.slice(3).filter(o => o.u > 5), fine)
+    const plain = [
+      win(3, 1.2, 1.1, 2),
+      win(8, 1.2, 1.1, 2),
+      win(12.6, 1.2, 1.1, 2),
+      win(3, 5, 1.1, 1.9),
+      win(8, 5, 1.1, 1.9),
+      win(12.6, 5, 1.1, 1.9),
+    ]
+    wall(
+      out,
+      [L, 0],
+      [L, D],
+      0,
+      EAVE,
+      SMOOTH,
+      plain.slice(1).filter(o => o.u > 5),
+      fine,
+    )
+    wall(
+      out,
+      [L, D],
+      [3, 15.77],
+      0,
+      EAVE,
+      PLASTER,
+      plain.slice(3).filter(o => o.u > 5),
+      fine,
+    )
     wall(out, [3, 15.77], [3, 12.51], 0, EAVE, PLASTER, [], fine)
     wall(out, [3, 12.51], [0, 12.56], 0, EAVE, PLASTER, [], fine)
 
@@ -200,8 +228,27 @@ export default landmark({
         [0.15, 0.13],
         [0, 0.15],
       ]
-      sweep(m, [[4, -e], [12, -e]], gutter, zw - 0.05, DARK)
-      sweep(m, [[L + e, 3], [L + e, D + e], [3, D + e]], gutter, ze - 0.08, DARK)
+      sweep(
+        m,
+        [
+          [4, -e],
+          [12, -e],
+        ],
+        gutter,
+        zw - 0.05,
+        DARK,
+      )
+      sweep(
+        m,
+        [
+          [L + e, 3],
+          [L + e, D + e],
+          [3, D + e],
+        ],
+        gutter,
+        ze - 0.08,
+        DARK,
+      )
       for (const [a, b] of [
         [[-0.12, -e, zw], N],
         [N, [-0.12, 12.75, EAVE - 0.3]],
@@ -225,17 +272,58 @@ export default landmark({
         [x0, -1],
         [x1, 1],
       ])
-        skin(m, [[x, y0, z0 - 0.05], [x, y0, z1], [x, back, z1 + 0.7]], [s, 0, 0], TILE)
-      skin(m, [[x0 - 0.3, y0 - 0.35, z1 - 0.1], [x1 + 0.3, y0 - 0.35, z1 - 0.1], [x1 + 0.3, back + 0.1, z1 + 0.85], [x0 - 0.3, back + 0.1, z1 + 0.85]], [0, -1, 2], TILE)
-      skin(m, [[x0 - 0.3, y0 - 0.35, z1 - 0.12], [x1 + 0.3, y0 - 0.35, z1 - 0.12], [x1 + 0.3, y0, z1], [x0 - 0.3, y0, z1]], [0, 0, -1], DARK)
+        skin(
+          m,
+          [
+            [x, y0, z0 - 0.05],
+            [x, y0, z1],
+            [x, back, z1 + 0.7],
+          ],
+          [s, 0, 0],
+          TILE,
+        )
+      skin(
+        m,
+        [
+          [x0 - 0.3, y0 - 0.35, z1 - 0.1],
+          [x1 + 0.3, y0 - 0.35, z1 - 0.1],
+          [x1 + 0.3, back + 0.1, z1 + 0.85],
+          [x0 - 0.3, back + 0.1, z1 + 0.85],
+        ],
+        [0, -1, 2],
+        TILE,
+      )
+      skin(
+        m,
+        [
+          [x0 - 0.3, y0 - 0.35, z1 - 0.12],
+          [x1 + 0.3, y0 - 0.35, z1 - 0.12],
+          [x1 + 0.3, y0, z1],
+          [x0 - 0.3, y0, z1],
+        ],
+        [0, 0, -1],
+        DARK,
+      )
       if (fine) {
-        const w = stoneWindow({ w: 0.62, h: 1.05, transom: 0, bars: [1, 1], sashes: 1, frame: FRAME, surround: 0, sill: 0, deep: 0.02, room: 'office' }, fine)
+        const w = stoneWindow(
+          { w: 0.62, h: 1.05, transom: 0, bars: [1, 1], sashes: 1, frame: FRAME, surround: 0, sill: 0, deep: 0.02, room: 'office' },
+          fine,
+        )
         for (const u of [0.72, 1.58]) out.on(q, w, u, z0 + 0.25, 0.04)
         for (const x of [6.6, 8.3]) {
           const n: V3 = [0, -0.852, 0.523],
             r = new Face([x, 3.4, slope(3.4)], n, [1, 0, 0])
           r.block(m, 0, 0, 0.75, 1.15, 0, 0.07, DARK)
-          out.panes.add(r, 0.07, 0.07, 0.68, 1.08, 0.08, { w: 0.6, h: 1, sill: 0, sashes: 1, transom: 0, bars: [1, 1], frame: '#4a4a48', fw: 0.05, deep: 0, arch: 0, room: 'dark' }, 0.4)
+          out.panes.add(
+            r,
+            0.07,
+            0.07,
+            0.68,
+            1.08,
+            0.08,
+            { w: 0.6, h: 1, sill: 0, sashes: 1, transom: 0, bars: [1, 1], frame: '#4a4a48', fw: 0.05, deep: 0, arch: 0, room: 'dark' },
+            0.4,
+          )
         }
       }
     }
@@ -275,13 +363,35 @@ export default landmark({
           [8.75, 0.4, 0.09],
           [top - 0.32, 0.26, 0.08],
         ])
-          sweep(m, [[-0.06, z > 8 ? 1.9 : 0], ...path, [3.1, 0.6]], [[0, 0], [d, 0.08], [d, h - 0.06], [0, h]], z, SMOOTH)
-      const eave = [[-0.25, 1.98], [-0.25, -0.8], [0.78, -1.82], [2.28, -1.82], [3.3, -0.8], [3.3, 1.98]] as V2[]
+          sweep(
+            m,
+            [[-0.06, z > 8 ? 1.9 : 0], ...path, [3.1, 0.6]],
+            [
+              [0, 0],
+              [d, 0.08],
+              [d, h - 0.06],
+              [0, h],
+            ],
+            z,
+            SMOOTH,
+          )
+      const eave = [
+        [-0.25, 1.98],
+        [-0.25, -0.8],
+        [0.78, -1.82],
+        [2.28, -1.82],
+        [3.3, -0.8],
+        [3.3, 1.98],
+      ] as V2[]
       prism(m, eave, top, top + 0.16, DARK)
-      m.face([...eave].reverse().map(q => [q[0], q[1], top] as V3), DARK)
+      m.face(
+        [...eave].reverse().map(q => [q[0], q[1], top] as V3),
+        DARK,
+      )
       // corbel: the outline shrinks in steps down to the wall
       const c: V2 = [1.52, 0],
-        scale = (k: number, z: number) => [[-0.06, 0] as V2, ...path, [3.1, 0] as V2].map(q => [c[0] + (q[0] - c[0]) * k, c[1] + (q[1] - c[1]) * k, z] as V3),
+        scale = (k: number, z: number) =>
+          [[-0.06, 0] as V2, ...path, [3.1, 0] as V2].map(q => [c[0] + (q[0] - c[0]) * k, c[1] + (q[1] - c[1]) * k, z] as V3),
         steps: [number, number][] = [
           [1, z0],
           [0.8, z0 - 0.32],
@@ -311,12 +421,53 @@ export default landmark({
       wall(out, p, q, 0, 10.2, ROUGH, low, fine)
       wall(out, p, q, 10.2, TOWER, SMOOTH, high, fine)
     }
-    lathe(m, [TX, TY, 0], [[R + 0.1, 0], [R + 0.1, 0.6], [R - 0.05, 0.66]], fine ? 32 : 12, SMOOTH)
+    lathe(
+      m,
+      [TX, TY, 0],
+      [
+        [R + 0.1, 0],
+        [R + 0.1, 0.6],
+        [R - 0.05, 0.66],
+      ],
+      fine ? 32 : 12,
+      SMOOTH,
+    )
     if (fine) {
-      lathe(m, [TX, TY, 9.98], [[R - 0.05, 0], [R + 0.17, 0.1], [R + 0.17, 0.3], [R - 0.05, 0.4]], 32, SMOOTH)
-      lathe(m, [TX, TY, 4.12], [[R - 0.05, 0], [R + 0.1, 0.04], [R + 0.1, 0.24], [R - 0.05, 0.28]], 32, SMOOTH)
+      lathe(
+        m,
+        [TX, TY, 9.98],
+        [
+          [R - 0.05, 0],
+          [R + 0.17, 0.1],
+          [R + 0.17, 0.3],
+          [R - 0.05, 0.4],
+        ],
+        32,
+        SMOOTH,
+      )
+      lathe(
+        m,
+        [TX, TY, 4.12],
+        [
+          [R - 0.05, 0],
+          [R + 0.1, 0.04],
+          [R + 0.1, 0.24],
+          [R - 0.05, 0.28],
+        ],
+        32,
+        SMOOTH,
+      )
     }
-    lathe(m, [TX, TY, TOWER - 0.12], [[R - 0.1, 0], [R + 0.42, 0]], fine ? 32 : 12, DARK)
+    lathe(
+      m,
+      [TX, TY, TOWER - 0.12],
+      [
+        [R - 0.1, 0],
+        [R + 0.42, 0],
+      ],
+      fine ? 32 : 12,
+      DARK,
+    )
     lathe(
       m,
       [TX, TY, TOWER - 0.12],
@@ -330,11 +481,44 @@ export default landmark({
       fine ? 32 : 12,
       CONE,
     )
-    if (fine) lathe(m, [TX, TY, TOWER + 5.3], [[0.05, 0], [0.05, 0.4], [0.2, 0.55], [0.2, 0.68], [0.05, 0.85], [0, 0.86]], 12, DARK)
+    if (fine)
+      lathe(
+        m,
+        [TX, TY, TOWER + 5.3],
+        [
+          [0.05, 0],
+          [0.05, 0.4],
+          [0.2, 0.55],
+          [0.2, 0.68],
+          [0.05, 0.85],
+          [0, 0.86],
+        ],
+        12,
+        DARK,
+      )
 
     // what you bump into
-    prism(out.hit, [[0, 0], [L, 0], [L, D], [3, D], [3, 12.5], [0, 12.5]], 0, EAVE, undefined)
-    prism(out.hit, Array.from({ length: 8 }, (_, i) => rim((i / 8) * Math.PI * 2, R)), 0, EAVE, undefined)
+    prism(
+      out.hit,
+      [
+        [0, 0],
+        [L, 0],
+        [L, D],
+        [3, D],
+        [3, 12.5],
+        [0, 12.5],
+      ],
+      0,
+      EAVE,
+      undefined,
+    )
+    prism(
+      out.hit,
+      Array.from({ length: 8 }, (_, i) => rim((i / 8) * Math.PI * 2, R)),
+      0,
+      EAVE,
+      undefined,
+    )
     return out
   },
 })
