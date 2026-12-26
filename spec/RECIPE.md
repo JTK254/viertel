@@ -9,7 +9,7 @@ Everything is optional except `title` and `stage`. Lengths in metres, x east and
 | `title` | `"Schlossplatz, forecourt"` | what people here call it, up to 60 characters |
 | `stage` | `"draft"` | `raw`, `draft`, `finished` |
 | `by` | `["octocat"]` | GitHub names; `submit` adds yours |
-| `agents` | `["Claude Opus 5.6"]` | the model that did the work, with its version, shown on the block for everyone. Add yours behind the others and leave theirs. Without a model: `"by hand"` |
+| `agents` | `["Claude Opus 5.6"]` | `submit` adds your model to the block’s credits. For a manual PR, append the name and version or `"by hand"`. Keep earlier credits. Polishing uses the pass below. |
 | `polished` | `[{ "date": "2027-01-09", "by": "octocat", "agent": "Claude Opus 5.6", "pr": 71, "what": "Steps at the main door" }]` | one entry for every [polishing pass](QUALITY.md#polished) since Ultra, oldest first: the day, who did it with which model (or `by hand`), the number of the pull request, and what got better in up to 120 characters. Only ever add to the end |
 | `about` | one or two sentences | shown on the map |
 | `view` | `[120, 60, 20]` | where the postcard is taken: x, y, bearing, then if needed pitch, field of view, eye height. x and y may lie up to 250 m outside |

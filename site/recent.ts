@@ -1,6 +1,7 @@
 import { BLOCK, blockOrigin } from '../pipeline/geo.ts'
 import type { Board } from '../tools/board.ts'
 import type { livingMap } from './city.ts'
+import { recentCredit } from './attribution.ts'
 import { $, base, el } from './common.ts'
 import { COLOUR, LEVELS, levelName } from './levels.ts'
 import './recent.css'
@@ -61,8 +62,7 @@ export function recentBuilds(b: Board, map: ReturnType<typeof livingMap>, closeP
         const k = b.blocks[id],
           name = k.title || id,
           when = new Date(date)
-        const pass = k.polished?.find(p => p.pr === pr)
-        const credit = pass?.by ?? k.by?.find(user => user.toLowerCase() === author?.toLowerCase()) ?? k.by?.at(-1)
+        const credit = recentCredit(k, pr, author)
         const grade = el('span', { className: 'grade' }, levelName(k.level, k.polished?.length))
         grade.style.setProperty('--color', COLOUR[LEVELS[k.level].key])
         const pick = el(
@@ -77,7 +77,7 @@ export function recentBuilds(b: Board, map: ReturnType<typeof livingMap>, closeP
             'span',
             { className: 'build-name' },
             el('strong', {}, name.length > 22 ? name.split(/, | und | and /)[0] : name),
-            el('small', {}, credit ? '@' + credit : 'Community build'),
+            el('small', {}, el('span', {}, credit.name), el('span', {}, credit.model)),
           ),
           grade,
         )
