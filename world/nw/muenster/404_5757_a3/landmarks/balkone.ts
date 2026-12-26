@@ -1,4 +1,4 @@
-// Balconies and loggias on the street side of five houses, and two set-back top floors. The kit puts balconies only on sides away
+// Balconies and loggias on the street side of five houses, and one set-back top floor. The kit puts balconies only on sides away
 // from the street, and these long white bands are what one recognises Hüfferstraße by. The houses themselves stay the kit's.
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2 } from '../../../../../kit/mesh.ts'
@@ -12,7 +12,6 @@ const AT: [number, number] = [172, 88],
   POST: Paint = { mat: 'paint', tint: '#45484a' },
   GLASS: Paint = { mat: 'metal', tint: '#8b9794' },
   BRICK: Paint = { mat: 'brick-fine', tint: '#6b4338' },
-  GREEN: Paint = { mat: 'metal', tint: '#48625b' },
   ATTIC: Paint = { mat: 'metal', tint: '#7d8285' }
 
 /** Wall as a sheet between two corners, outside on the right of travel. */
@@ -118,28 +117,6 @@ export default landmark({
         e.block(m, 0, z0 + z - 0.18, 3.4, z0 + z, 0, 1.3, UNDER)
         e.block(m, -1.3, z0 + z - 0.2, 3.4, z0 + z + 0.98, 1.3, 1.38, WHITE)
         e.block(m, 3.32, z0 + z, 3.4, z0 + z + 0.98, 0, 1.3, WHITE)
-      }
-    }
-    // long new house at the western end: the top floor is a band of green glass
-    {
-      const a: V2 = [33.88, 19.19],
-        b: V2 = [77.37, 46.37],
-        f = sheet(a, b),
-        L = span(a, b)
-      f.block(m, 0.3, 75.55 - Z, L - 0.3, 78.5 - Z, -0.2, 0.05, GREEN)
-      const n = 18
-      for (let i = 0; i < n; i++) {
-        const u = 0.5 + ((L - 1) * i) / n
-        P.panes.add(
-          f,
-          u + 0.15,
-          75.85 - Z,
-          u + (L - 1) / n - 0.15,
-          78.2 - Z,
-          0.08,
-          { w: 2.4, h: 2.3, sill: 0, sashes: 2, transom: 0, bars: [1, 1], frame: '#3c524c', fw: 0.06, deep: 0, arch: 0, room: 'home' },
-          (i * 0.37) % 1,
-        )
       }
     }
     return new Part().put(P, [-AT[0], -AT[1], 0])
