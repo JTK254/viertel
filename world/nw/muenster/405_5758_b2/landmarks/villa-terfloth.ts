@@ -11,11 +11,11 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import { dot, normalOf, type Mesh, type Paint, type V2, type V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, lathe, prism, sweep, tube } from '../../../../../kit/shapes.ts'
 
-const ROUGH: Paint = { mat: 'rustic', tint: '#a39270' },
-  SMOOTH: Paint = { mat: 'stone', tint: '#a89879' },
+const ROUGH: Paint = { mat: 'rustic', tint: '#b3a17c' },
+  SMOOTH: Paint = { mat: 'stone', tint: '#baa986' },
   PLASTER: Paint = { mat: 'plaster', tint: '#cfcabd' },
-  TILE: Paint = { mat: 'roof-tile', tint: '#86452f' },
-  CONE: Paint = { mat: 'roof-shingle', tint: '#7d4a37' },
+  TILE: Paint = { mat: 'roof-tile', tint: '#94492f' },
+  CONE: Paint = { mat: 'roof-shingle', tint: '#8a4e38' },
   DARK: Paint = { mat: 'metal', tint: '#33322f' },
   OAK: Paint = { mat: 'wood', tint: '#43301f' },
   FRAME = '#e9e7df'

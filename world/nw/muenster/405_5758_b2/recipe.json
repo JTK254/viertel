@@ -5,6 +5,9 @@
   "agents": ["Claude Opus 5.6"],
   "about": "Where the Kreuzviertel begins: town houses with shaped gables around the park on the old Kreuzschanze, the shops at the bend of Am Kreuztor and Villa Terfloth of 1904.",
   "view": [150.5, 131, 322, 6, 62],
+  "compared": [
+    { "view": [160, 68, 108, 14, 50], "photo": "https://commons.wikimedia.org/wiki/File:Alexander_Cerzin,Villa_Terfloth_am_Kreuztor_in_M%C3%BCnster_-_Westf._(1904),_Foto-_August_2016.jpg", "by": "Manfred Sundermann, CC BY-SA 4.0", "differs": "The carved bands, the lattice of the balcony and the little iron grilles are plain here. The big arched window in the north wall is narrower, the chimney stands further forward and the rough stone is more even than the real courses. The bus stop has a shelter in the game and only a pole in the photo of 2016. The gate of the drive is an open fence instead of a closed one." }
+  ],
   "problems": [
     [118, 182, "outline", "The narrow white house between no. 9 and the pink corner house is one with no. 10 in the survey and has its colour here."],
     [152, 142, "outline", "The set-back top storey of the shops stands flush with the front."],
