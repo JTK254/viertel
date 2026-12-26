@@ -16,8 +16,8 @@
 
 ## Edges
 
-- The red cycle strips and pavements of Hüfferstraße meet those of 404_5757_b3 at x 250 (north y 140, south y 120). That block was not merged yet when this was built; its recipe was read, not seen together with this one in the game.
-- The west end of the old hospital reaches into this block around x 240 to 250, y 88 to 115. It is a landmark of 404_5757_b3. Nothing of this block stands there, only paving.
+- The red cycle strips and pavements of Hüfferstraße meet those of 404_5757_b3 at x 250 (north y 140, south y 120). That block was not merged yet when this was built. Both were then put together in a test copy and looked at from above: road, cycle strips and pavements meet.
+- The west end of the old hospital reaches into this block around x 240 to 250, y 88 to 115. It is a landmark of 404_5757_b3. Nothing of this block stands there, only paving. Two surveyed trees beside the ramp were removed: the aerial picture shows none there.
 
 ## Doubts
 
