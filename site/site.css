@@ -895,18 +895,6 @@ th:last-child {
   justify-content: space-between;
   padding: 4px;
   border: 0;
-  border-right: 1px solid rgb(29 31 32/0.21);
-  border-bottom: 1px solid rgb(29 31 32/0.21);
-}
-#map .cell:hover {
-  background: rgb(255 255 255 / 0.25);
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-#map .cell.sel {
-  z-index: 2;
-  box-shadow:
-    inset 0 0 0 3px var(--ink),
-    0 0 0 2px #fff;
 }
 #map .cell.dim {
   background: rgb(255 255 255 / 0.78);
@@ -925,61 +913,18 @@ th:last-child {
 .points .cell em {
   display: block;
 }
-.points .cell .pips {
-  display: none;
-}
-#map .pin {
-  position: absolute;
-  z-index: 3;
-  width: 26px;
-  height: 26px;
-  margin: -31px 0 0 -13px;
-  padding: 0;
-  border: 2px solid #fff;
-  border-radius: 50% 50% 50% 0;
-  background: var(--red-deep);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 22px;
-  text-align: center;
-  transform: rotate(-45deg);
-}
-.pin span {
-  display: block;
-  transform: rotate(45deg);
-}
-#map .pin:hover,
-#map .pin.sel {
-  z-index: 5;
-  background: var(--ink);
-}
-#map .mark {
-  position: absolute;
-  z-index: 3;
-  transform: translate(-50%, -50%);
-  padding: 1px 7px 2px;
-  border: 2px dashed var(--blue);
-  background: #fff;
-  color: var(--blue);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.no-pins .pin,
-.no-marks .mark,
 .no-crew #crew {
   display: none;
 }
-/* Credits are attached to the block. Only a current claim can pulse. */
+/* Portraits stay stationary above the travelling colour. */
 .contributors {
   position: absolute;
   display: flex;
   top: clamp(2px, 6%, 7px);
   left: clamp(2px, 6%, 7px);
   isolation: isolate;
+  align-items: center;
 }
-.no-contributors .contributors,
 .dim .contributors {
   display: none;
 }
@@ -994,6 +939,16 @@ th:last-child {
   font:
     800 calc(var(--portrait) * 0.64)/1 Archivo,
     sans-serif;
+}
+.contributors .claimant {
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 1px 3px #20181040;
+}
+.contributors .past {
+  width: calc(var(--portrait) * 0.88);
+  height: calc(var(--portrait) * 0.88);
+  box-shadow: 0 0 0 0.5px #20181070;
 }
 .contributors > * + * {
   margin-left: calc(-0.22 * var(--portrait));
@@ -1023,21 +978,7 @@ th:last-child {
 #map.points .small .contributors {
   display: none;
 }
-#world.small .cell[data-passes]:not(.dim)::after {
-  content: '';
-  width: 9px;
-  height: 9px;
-  padding: 0;
-}
-#world.tiny .cell:not(.dim, [data-level='1'])::after {
-  width: 7px;
-  height: 7px;
-  left: 3px;
-  bottom: 3px;
-}
 #map .cell.contributed {
-  outline: 2px solid var(--blue);
-  outline-offset: -2px;
   background-color: #1a6d9c26;
 }
 #board:has(#panel.on-left:not([hidden])) .showing {
@@ -1075,43 +1016,6 @@ th:last-child {
     top: calc(var(--pad) + 66px);
   }
 }
-.hammer {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #ffbe38;
-  color: #302412;
-}
-.hammer svg {
-  width: 75%;
-  height: 75%;
-  fill: currentColor;
-}
-.hammer.quiet {
-  background: #d4d7da;
-  color: #4e5255;
-}
-#crew > .construction {
-  position: absolute;
-  z-index: 5;
-  padding: 0;
-  border-radius: 50%;
-}
-#crew .construction .hammer {
-  width: 24px;
-  height: 24px;
-  border: 1.6px solid white;
-  box-shadow:
-    0 0 0 1px #492e13a8,
-    0 1px 4px #321e0c70;
-}
-#crew .construction:hover .hammer {
-  outline: 2px solid var(--ink);
-}
 .pill {
   position: absolute;
   z-index: 5;
@@ -1129,28 +1033,6 @@ th:last-child {
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
-}
-@media (prefers-reduced-motion: no-preference) {
-  #crew .hammer.live::before {
-    pointer-events: none;
-    content: '';
-    position: absolute;
-    inset: -2px;
-    border-radius: 50%;
-    border: 2px solid #e78d00;
-    animation: work 2.2s ease-out infinite;
-  }
-}
-@keyframes work {
-  0% {
-    transform: scale(1);
-    opacity: 0.65;
-  }
-  80%,
-  100% {
-    transform: scale(1.7);
-    opacity: 0;
-  }
 }
 #panel {
   position: relative;
@@ -1209,7 +1091,9 @@ a.item:hover {
   gap: 8px;
   margin-top: 12px;
   padding: 7px 10px;
-  background: #fff3d4;
+  background: #f0efea;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   border-radius: 6px;
   color: var(--ink);
   font-size: 14px;
@@ -1457,10 +1341,6 @@ a.item:hover {
     padding: 0 1px;
     border-width: 1px;
     font-size: 10px;
-  }
-  #map .mark {
-    padding: 0 4px;
-    font-size: 11px;
   }
 }
 
@@ -1861,54 +1741,48 @@ a.item:hover {
   opacity: 0.72;
   font-variant-numeric: tabular-nums;
 }
-.cell .id,
-.cell .pips {
+.cell .id {
   display: none;
 }
-#map .cell:not(.dim):hover {
-  background: #9c3f2b12;
-  box-shadow: inset 0 0 0 2px var(--red-deep);
+#block-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  overflow: visible;
+  pointer-events: none;
+}
+#block-lines path {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: square;
+}
+#block-lines .base {
+  stroke: rgb(29 31 32 / 0.21);
+}
+#block-lines .contributed {
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+#block-lines .hover {
+  stroke: #9c3f2ba6;
+}
+#block-lines .selected {
+  stroke: var(--red-deep);
+  stroke-width: 1.5;
+}
+#map .cell:not(.dim, .sel):hover {
+  background: #9c3f2b0a;
 }
 #map .cell.sel {
-  background: #b849281c;
-  box-shadow:
-    inset 0 0 0 3px var(--red-deep),
-    0 0 0 1.5px #fff;
+  z-index: 2;
 }
-.cell[data-level='2'] {
-  --shade: #e2a48f;
-}
-.cell[data-level='3'] {
-  --shade: #c4604a;
-}
-.cell[data-level='4'] {
-  --shade: #9c3f2b;
-}
-.cell[data-level='5'] {
-  --shade: #5a1f14;
-}
-.cell:not(.dim, [data-level='1'])::after {
+#map .cell.sel::after {
   content: '';
   position: absolute;
-  bottom: 6px;
-  left: 6px;
-  width: 9px;
-  height: 9px;
-  background: var(--shade);
-  border: 1.5px solid white;
-  box-shadow: 0 0 2px #0005;
-  border-radius: 2px;
-}
-/* One colour for every polished block. How often is a number, because ever darker squares could not be told apart. */
-.cell[data-passes]:not(.dim)::after {
-  content: '×' attr(data-passes);
-  width: auto;
-  height: auto;
-  padding: 0 4px;
-  color: white;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 15px;
+  inset: 0;
+  pointer-events: none;
+  background: #b849281c;
 }
 #board #panel {
   top: calc(var(--pad) + 82px);
@@ -2236,5 +2110,90 @@ a.item:hover {
   #panel details {
     margin-top: 10px;
     padding-top: 9px;
+  }
+}
+
+/* Only the next level's colours move. Outlines, avatars and hit targets stay put. */
+#map .work,
+#crew .boundary {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#map .boundary {
+  overflow: visible;
+  stroke: black;
+  stroke-width: 0.75;
+  opacity: 0.76;
+}
+#map .tiny .boundary {
+  opacity: 0.6;
+}
+#crew .survey-work {
+  --portrait: 14px;
+  position: absolute;
+  z-index: 3;
+}
+#map .work {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Three blocks east plus three north make one full cycle. */
+  #map:not(.no-crew, .points) .cell:not(.dim) .work {
+    display: block;
+    --period: 2.4s;
+    mask-size: 400% 400%;
+    mask-image: linear-gradient(45deg, transparent 25%, #0002 33%, #000 47% 53%, #0002 67%, transparent 75%);
+    animation: build-wave var(--period) linear calc(var(--period) * var(--diagonal)) infinite;
+  }
+}
+#map .work[data-goal='2'] {
+  filter: saturate(1.15);
+}
+#map .work[data-goal='3'] {
+  filter: saturate(1.2) brightness(0.97);
+}
+#map .work[data-goal='4'] {
+  filter: saturate(1.12) brightness(0.87);
+}
+#map .work[data-goal='5'] {
+  filter: saturate(1.06) brightness(0.81);
+}
+@keyframes build-wave {
+  from {
+    mask-position: 100% 0%;
+  }
+  to {
+    mask-position: 0% 100%;
+  }
+}
+#working {
+  top: calc(var(--pad) + 82px);
+  left: var(--pad);
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.board:has(.no-crew, .points, .showing:not([hidden]), #panel.on-left:not([hidden])) #working,
+#board.far #working {
+  display: none;
+}
+@media (min-width: 1040px) {
+  #working {
+    top: var(--pad);
+    left: calc(var(--pad) + clamp(335px, 24vw, 390px));
+  }
+}
+@media (max-width: 700px) {
+  #working {
+    top: calc(var(--pad) + var(--unit) + 7px);
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .board:has(#panel:not([hidden]), #tasks:not([hidden])) #working {
+    display: none;
   }
 }

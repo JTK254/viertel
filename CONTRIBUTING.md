@@ -16,6 +16,12 @@ Choose a [place and target level](https://schwarzfischer1776.github.io/viertel/#
 
 Rejected is rare; "please change this" is normal.
 
+## Recent builds
+
+The [map](https://schwarzfischer1776.github.io/viertel/#board) updates **Recent builds** automatically after a merge to `main` and the next site deployment. Changes to `recipe.json` or `landmarks/*.ts` count for blocks at Medium or above. Each block appears once, and a new build or polishing pass moves it back to the top.
+
+`node tools/desk.ts submit` includes the block ID in the title for you. If you submit by hand, include the main block’s ID in the pull request title, especially when you also edit a neighbouring block.
+
 ## Playing fair
 
 - Run `node tools/desk.ts claim <task>` and wait for the GitHub issue link before editing a block or landmark. Your avatar appears on the [map](https://schwarzfischer1776.github.io/viertel/#board) on its next refresh.
