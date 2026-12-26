@@ -17,7 +17,10 @@ export default landmark({
   at: [0, 0],
   bearing: 180,
   z: ZERO,
-  sources: ['Mapillary, "descilla", 31 May 2016 and 3 December 2021, driving north-west; "Morina", 25 February 2026: Lazarettstraße 9', 'Geobasis NRW: survey and aerial picture'],
+  sources: [
+    'Mapillary, "descilla", 31 May 2016 and 3 December 2021, driving north-west; "Morina", 25 February 2026: Lazarettstraße 9',
+    'Geobasis NRW: survey and aerial picture',
+  ],
   build({ fine }) {
     const out = new Part(),
       m = out.m
@@ -57,9 +60,18 @@ export default landmark({
     }
     // number 16: pale balconies between brick towers with blue bands
     const runs: [V2, V2][] = [
-      [[14.5, 201.8], [18.6, 196.8]],
-      [[20.5, 194.4], [28.4, 184.8]],
-      [[30.4, 182.4], [34.4, 177.6]],
+      [
+        [14.5, 201.8],
+        [18.6, 196.8],
+      ],
+      [
+        [20.5, 194.4],
+        [28.4, 184.8],
+      ],
+      [
+        [30.4, 182.4],
+        [34.4, 177.6],
+      ],
     ]
     for (const [a, b] of runs) {
       const { f, L } = front(a, b, 62.26)
@@ -73,8 +85,14 @@ export default landmark({
       for (const u of [0.2, L / 2, L - 0.27]) f.block(m, u, 10.7, u + 0.07, 12, 1.63, 1.7, GREY)
     }
     for (const [a, b] of [
-      [[17.3, 195.8], [19.2, 193.4]],
-      [[27.2, 183.8], [29.2, 181.4]],
+      [
+        [17.3, 195.8],
+        [19.2, 193.4],
+      ],
+      [
+        [27.2, 183.8],
+        [29.2, 181.4],
+      ],
     ] as [V2, V2][]) {
       const { f, L } = front(a, b, 62.26)
       for (const v of [3.1, 6, 8.9, 11.5]) f.block(m, 0, v, L, v + 0.3, 0, 0.03, BLUE)

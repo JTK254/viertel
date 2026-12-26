@@ -17,7 +17,18 @@ export const front = (a: V2, b: V2, z: number) => {
 }
 
 /** A window with a frame, set against a surface that stands `d` in front of the wall. */
-export function pane(out: Part, f: Face, u: number, v: number, w: number, h: number, d: number, fine: boolean, bars: [number, number] = [1, 1], trim: Paint = WHITE) {
+export function pane(
+  out: Part,
+  f: Face,
+  u: number,
+  v: number,
+  w: number,
+  h: number,
+  d: number,
+  fine: boolean,
+  bars: [number, number] = [1, 1],
+  trim: Paint = WHITE,
+) {
   const m = out.m
   if (!fine) return f.panel(m, u - w / 2, v, u + w / 2, v + h, d + 0.03, paint('paint', '#4c5559'))
   const e = 0.13
@@ -25,7 +36,16 @@ export function pane(out: Part, f: Face, u: number, v: number, w: number, h: num
   f.block(m, u - w / 2 - e, v + h, u + w / 2 + e, v + h + e, d, d + 0.08, trim)
   f.block(m, u - w / 2 - e, v, u - w / 2, v + h, d, d + 0.06, trim)
   f.block(m, u + w / 2, v, u + w / 2 + e, v + h, d, d + 0.06, trim)
-  out.panes.add(f, u - w / 2, v, u + w / 2, v + h, d + 0.02, { w, h, sill: 0, sashes: w > 0.8 ? 2 : 1, transom: 0.7, bars, frame: '#e6e4dc', fw: 0.07, deep: 0.05, arch: 0, room: 'home' }, (u * 7.3 + v) % 1)
+  out.panes.add(
+    f,
+    u - w / 2,
+    v,
+    u + w / 2,
+    v + h,
+    d + 0.02,
+    { w, h, sill: 0, sashes: w > 0.8 ? 2 : 1, transom: 0.7, bars, frame: '#e6e4dc', fw: 0.07, deep: 0.05, arch: 0, room: 'home' },
+    (u * 7.3 + v) % 1,
+  )
 }
 
 /** Steep front of a mansard roof before a wall that the survey draws up to the top: from v0 to v1, leaning back. Returns its depth at a height. */
@@ -83,7 +103,21 @@ export function gable(m: Mesh, f: Face, line: V2[], v0: number, d: number, back:
 }
 
 /** Oriel with slanting sides from v0 to v1, `out` metres deep, with a window row at each height in `rows`. */
-export function oriel(o: Part, f: Face, u0: number, u1: number, v0: number, v1: number, deep: number, rows: number[], h: number, wall: Paint, trim: Paint, fine: boolean, bars: [number, number]) {
+export function oriel(
+  o: Part,
+  f: Face,
+  u0: number,
+  u1: number,
+  v0: number,
+  v1: number,
+  deep: number,
+  rows: number[],
+  h: number,
+  wall: Paint,
+  trim: Paint,
+  fine: boolean,
+  bars: [number, number],
+) {
   const m = o.m,
     s = deep * 0.85,
     plan: V2[] = [

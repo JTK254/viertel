@@ -16,7 +16,11 @@ export default landmark({
   at: [0, 0],
   bearing: 180,
   z: ZERO,
-  sources: ['Wikimedia Commons "Neutor 1 Torhaus A IMG 2224" (RoxFuchs, CC BY-SA 4.0)', 'Mapillary, "Morina", 11 September 2025: number 2', 'Geobasis NRW: survey, aerial picture'],
+  sources: [
+    'Wikimedia Commons "Neutor 1 Torhaus A IMG 2224" (RoxFuchs, CC BY-SA 4.0)',
+    'Mapillary, "Morina", 11 September 2025: number 2',
+    'Geobasis NRW: survey, aerial picture',
+  ],
   build({ fine }) {
     const out = new Part(),
       m = out.m,

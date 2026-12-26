@@ -22,7 +22,13 @@ const curl = (mid: number, half: number, v: number, h: number): V2[] => {
     [-0.18, 0.98],
     [0, 1],
   ]
-  return [...l, ...l.slice(0, -1).reverse().map(q => [-q[0], q[1]] as V2)].map(q => [mid + q[0] * half, v + q[1] * h])
+  return [
+    ...l,
+    ...l
+      .slice(0, -1)
+      .reverse()
+      .map(q => [-q[0], q[1]] as V2),
+  ].map(q => [mid + q[0] * half, v + q[1] * h])
 }
 
 export default landmark({
@@ -77,7 +83,25 @@ export default landmark({
         for (let u = mid - 1.7; u < mid + 1.75; u += 0.17) f.block(m, u, 12.6, u + 0.07, 13.5, 0.75, 0.81, WHITE)
       }
       const v = 14.6
-      gable(m, f, [[mid - 3.1, v], [mid - 3, 15.3], [mid - 2.1, 17.1], [mid, 19.2], [mid + 2.1, 17.1], [mid + 3, 15.3], [mid + 3.1, v]], 12.6, 0.12, 4.5, GREY, WHITE, ORANGE)
+      gable(
+        m,
+        f,
+        [
+          [mid - 3.1, v],
+          [mid - 3, 15.3],
+          [mid - 2.1, 17.1],
+          [mid, 19.2],
+          [mid + 2.1, 17.1],
+          [mid + 3, 15.3],
+          [mid + 3.1, v],
+        ],
+        12.6,
+        0.12,
+        4.5,
+        GREY,
+        WHITE,
+        ORANGE,
+      )
       for (const k of [-0.65, 0.65]) pane(out, f, mid + k, 13.1, 0.95, 2.1, 0.12, fine, [2, 2])
       pane(out, f, mid, 17, 0.75, 0.9, 0.12, fine, [1, 2])
     }
@@ -85,15 +109,40 @@ export default landmark({
     {
       const { f } = front([64.6, 235.6], [53, 244], 61.84)
       oriel(out, f, 5.6, 9, 5, 13.6, 0.8, [6.3, 10.2], 2.1, CREAM, WHITE, fine, [1, 1])
-      gable(m, f, [[5.3, 17.2], [5.3, 17.3], [7.3, 19.6], [9.3, 17.3], [9.3, 17.2]], 13.6, 0.12, 3.5, paint('brick-fine', '#7c4136'), CREAM, paint('roof-tile', '#7a4636'))
+      gable(
+        m,
+        f,
+        [
+          [5.3, 17.2],
+          [5.3, 17.3],
+          [7.3, 19.6],
+          [9.3, 17.3],
+          [9.3, 17.2],
+        ],
+        13.6,
+        0.12,
+        3.5,
+        paint('brick-fine', '#7c4136'),
+        CREAM,
+        paint('roof-tile', '#7a4636'),
+      )
       for (const k of [-0.65, 0.65]) pane(out, f, 7.3 + k, 14.4, 0.8, 1.9, 0.12, fine)
     }
     // Lazarettstraße 7: slate, one curved gable over two axes in the west, one over the single axis in the east
     {
       const parts: [V2, V2][] = [
-        [[141.1, 101.6], [144.4, 105.3]],
-        [[144.2, 105.5], [146.9, 108.4]],
-        [[147, 108.3], [149.3, 110.8]],
+        [
+          [141.1, 101.6],
+          [144.4, 105.3],
+        ],
+        [
+          [144.2, 105.5],
+          [146.9, 108.4],
+        ],
+        [
+          [147, 108.3],
+          [149.3, 110.8],
+        ],
       ]
       parts.forEach(([a, b], i) => {
         const { f, L } = front(a, b, 61.32),
