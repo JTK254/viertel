@@ -77,7 +77,8 @@ function glazed(out: Part, a: V2, b: V2, zs: number[], fine: boolean, o: { bay?:
       f.block(out.m, u - 0.05, z0, u + 0.05, z1, 0, 0.11, STEEL)
       if (o.columns && i % 2 === 0 && k > 0) f.block(out.m, u + 0.09, z0 + 0.14, u + 0.33, z1 - 0.16, 0.02, 0.05, COLUMN)
     }
-    if (fine && !(cut && cut[0] < 0.1 && cut[1] > L - 0.1)) f.block(out.m, cut?.[0] ? 0 : (cut?.[1] ?? 0), z1 - 0.16, cut?.[0] ? cut[0] : L, z1 + 0.05, 0, 0.13, STEEL)
+    if (fine && !(cut && cut[0] < 0.1 && cut[1] > L - 0.1))
+      f.block(out.m, cut?.[0] ? 0 : (cut?.[1] ?? 0), z1 - 0.16, cut?.[0] ? cut[0] : L, z1 + 0.05, 0, 0.13, STEEL)
   }
 }
 
@@ -119,7 +120,12 @@ export default landmark({
           out.panes.add(f, u, GROUND + 0.7, u + 1.7, LEVELS[1] - 0.5, 0.02, look(1.7, 2.2), (k * 0.31) % 1)
         }
     }
-    m.face([at(-CUT, 0), at(0, 0), at(0, RUN), at(-deep, RUN), at(-deep, deep), at(-CUT, deep)].reverse().map((q): V3 => [q[0], q[1], LEVELS[1] - 0.02]), CREAM)
+    m.face(
+      [at(-CUT, 0), at(0, 0), at(0, RUN), at(-deep, RUN), at(-deep, deep), at(-CUT, deep)]
+        .reverse()
+        .map((q): V3 => [q[0], q[1], LEVELS[1] - 0.02]),
+      CREAM,
+    )
     sweep(
       m,
       [at(-CUT, 0), at(0, 0), at(0, RUN)],
@@ -187,14 +193,36 @@ export default landmark({
       for (let i = 0; i + 1 < edge.length; i++) {
         const [a, b] = [edge[i], edge[i + 1]],
           n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2))
-        for (let k = 0; k <= n; k++) box(m, [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, LEVELS[3]], 0.04, 0.04, 1.05, 0, STEEL)
+        for (let k = 0; k <= n; k++)
+          box(m, [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, LEVELS[3]], 0.04, 0.04, 1.05, 0, STEEL)
       }
     }
     // round glass roof, 6.5 m wide, with the bars that the aerial picture shows
     const S: V3 = [184.1, 44.4, TOP],
       sides = fine ? 32 : 14
-    lathe(m, S, [[3.4, 0], [3.4, 0.38], [3.02, 0.38]], sides, COPE)
-    lathe(m, S, [[3.02, 0.36], [2, 0.56], [1, 0.66], [0, 0.69]], sides, GLASS)
+    lathe(
+      m,
+      S,
+      [
+        [3.4, 0],
+        [3.4, 0.38],
+        [3.02, 0.38],
+      ],
+      sides,
+      COPE,
+    )
+    lathe(
+      m,
+      S,
+      [
+        [3.02, 0.36],
+        [2, 0.56],
+        [1, 0.66],
+        [0, 0.69],
+      ],
+      sides,
+      GLASS,
+    )
     if (fine) {
       const d: V2 = [g[1] * -1, g[0]],
         line = (p: V2, q: V2) => {

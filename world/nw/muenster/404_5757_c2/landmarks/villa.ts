@@ -32,7 +32,10 @@ function porch(fine: boolean): Opening['part'] {
     f = new Face([0, 0, 0], [0, -1, 0]),
     ring = hole(f, 0, 0, 1.05, 2.8, 0.525)
   if (!fine) {
-    p.m.face(ring.map((q): V3 => [q[0], q[1] - 0.03, q[2]]), WOOD)
+    p.m.face(
+      ring.map((q): V3 => [q[0], q[1] - 0.03, q[2]]),
+      WOOD,
+    )
     return p
   }
   // the hole may run either way round: the reveal is drawn from both sides
@@ -43,7 +46,12 @@ function porch(fine: boolean): Opening['part'] {
     p.m.face([...q].reverse(), BRICK)
   })
   f.panel(p.m, -0.55, 0, 0.55, 2.8, -0.49, WOOD)
-  for (const u of [-0.42, 0.06]) for (const [a, b] of [[0.2, 0.95], [1.1, 1.85]]) f.block(p.m, u, a, u + 0.36, b, -0.49, -0.45, { mat: 'wood', tint: '#3a281f' })
+  for (const u of [-0.42, 0.06])
+    for (const [a, b] of [
+      [0.2, 0.95],
+      [1.1, 1.85],
+    ])
+      f.block(p.m, u, a, u + 0.36, b, -0.49, -0.45, { mat: 'wood', tint: '#3a281f' })
   band(p.m, f, 1.05, 2.8, 0.525, 0.3, 0.06, EDGE)
   return p
 }
@@ -60,8 +68,28 @@ function steps(rise: number): Part {
   }
   const y1 = -0.6 - (k - 1) * t
   for (const x of [-0.8, 0.8]) {
-    tube(p.m, [[x, -0.1, rise + 0.9], [x, -0.55, rise + 0.9], [x, y1, 1], [x, y1, 0]], 0.035, 6, WHITE)
-    tube(p.m, [[x, -0.55, rise], [x, -0.55, rise + 0.9]], 0.03, 5, WHITE)
+    tube(
+      p.m,
+      [
+        [x, -0.1, rise + 0.9],
+        [x, -0.55, rise + 0.9],
+        [x, y1, 1],
+        [x, y1, 0],
+      ],
+      0.035,
+      6,
+      WHITE,
+    )
+    tube(
+      p.m,
+      [
+        [x, -0.55, rise],
+        [x, -0.55, rise + 0.9],
+      ],
+      0.03,
+      5,
+      WHITE,
+    )
   }
   return p
 }
@@ -69,7 +97,11 @@ function shutter(): Part {
   const p = new Part(),
     f = new Face([0, 0, 0], [0, -1, 0])
   f.block(p.m, -0.27, -0.03, 0.27, 1.79, 0.02, 0.07, WHITE)
-  for (const [a, b] of [[0.08, 0.86], [0.96, 1.36]]) f.block(p.m, -0.19, a, 0.19, b, 0.07, 0.085, WHITE)
+  for (const [a, b] of [
+    [0.08, 0.86],
+    [0.96, 1.36],
+  ])
+    f.block(p.m, -0.19, a, 0.19, b, 0.07, 0.085, WHITE)
   for (let i = 0; i < 4; i++) f.block(p.m, -0.19, 1.42 + i * 0.08, 0.19, 1.46 + i * 0.08, 0.07, 0.09, WHITE)
   return p
 }
@@ -87,7 +119,24 @@ export default landmark({
     const out = new Part(),
       m = out.m,
       w = (W: number, h: number, o = {}) =>
-        stoneWindow({ w: W, h, surround: 0, proud: 0.02, trim: WHITE, sashes: 2, transom: 0.7, bars: [1, 3], frame: '#e6e4dc', fw: 0.06, deep: 0.1, room: 'home', ...o }, fine),
+        stoneWindow(
+          {
+            w: W,
+            h,
+            surround: 0,
+            proud: 0.02,
+            trim: WHITE,
+            sashes: 2,
+            transom: 0.7,
+            bars: [1, 3],
+            frame: '#e6e4dc',
+            fw: 0.06,
+            deep: 0.1,
+            room: 'home',
+            ...o,
+          },
+          fine,
+        ),
       upper = w(1, 1.75),
       mid = w(0.88, 2.1),
       slim = w(0.42, 2.1, { sashes: 1, transom: 0 }),
@@ -102,7 +151,8 @@ export default landmark({
       set(door, 1.05, 2.8, 14.95, G + 1, 0.525),
       set(eye, 0.42, 0.62, 16.75, G + 2.55, 0.21),
     ]
-    for (const s of [6.05, 11.7]) list.push(set(mid, 0.88, 2.1, s, G + 1.55), set(slim, 0.42, 2.1, s - 0.95, G + 1.55), set(slim, 0.42, 2.1, s + 0.95, G + 1.55))
+    for (const s of [6.05, 11.7])
+      list.push(set(mid, 0.88, 2.1, s, G + 1.55), set(slim, 0.42, 2.1, s - 0.95, G + 1.55), set(slim, 0.42, 2.1, s + 0.95, G + 1.55))
     const ring = [at(0, 0), at(L, 0), at(L, W), at(0, W)]
     // the back is guessed: no free picture shows it
     const backs = [2.5, 6, 12, 15.5],
@@ -120,13 +170,51 @@ export default landmark({
       for (const s of AXES) for (const q of [-1, 1]) out.on(f, flap, s + q * 0.8, G + 5.06)
       for (const s of [2.67, 14.95]) out.on(f, steps(1), s, G)
       for (const s of [6.05, 11.7]) f.block(m, s - 1.35, G + 1.42, s + 1.35, G + 1.54, 0, 0.12, STEP)
-      sweep(m, ring, [[0, -0.1], [0.05, -0.1], [0.05, 0.04], [0, 0.04]], G + 4.95, EDGE, true)
-      sweep(m, ring, [[0.04, -1.6], [0.04, 0], [0, 0.03]], G + 0.88, EDGE, true)
+      sweep(
+        m,
+        ring,
+        [
+          [0, -0.1],
+          [0.05, -0.1],
+          [0.05, 0.04],
+          [0, 0.04],
+        ],
+        G + 4.95,
+        EDGE,
+        true,
+      )
+      sweep(
+        m,
+        ring,
+        [
+          [0.04, -1.6],
+          [0.04, 0],
+          [0, 0.03],
+        ],
+        G + 0.88,
+        EDGE,
+        true,
+      )
       // rain pipes at both ends of the front
       for (const s of [0.18, L - 0.18]) tube(m, [up(s, -0.09, G), up(s, -0.09, EAVE - 0.5)], 0.05, 6, { mat: 'metal', tint: '#4b4540' })
     }
     // white boxed eaves
-    sweep(m, ring, [[0, -0.5], [0.08, -0.5], [0.1, -0.12], [0.5, -0.06], [0.55, 0], [0.55, 0.05], [0, 0.05]], EAVE, WHITE, true)
+    sweep(
+      m,
+      ring,
+      [
+        [0, -0.5],
+        [0.08, -0.5],
+        [0.1, -0.12],
+        [0.5, -0.06],
+        [0.55, 0],
+        [0.55, 0.05],
+        [0, 0.05],
+      ],
+      EAVE,
+      WHITE,
+      true,
+    )
     // hipped roof with a flatter foot
     const o = 0.6,
       foot: V3[] = [up(-o, -o, EAVE + 0.03), up(L + o, -o, EAVE + 0.03), up(L + o, W + o, EAVE + 0.03), up(-o, W + o, EAVE + 0.03)],
@@ -186,7 +274,13 @@ export default landmark({
     m.face([up(-1.95, 6.2, G + 3.4), up(0, 6.2, G + 4.5), up(0, 10.6, G + 4.5), up(-1.95, 10.6, G + 3.4)], TILE)
     m.face([up(-1.65, 6.4, G + 3.4), up(0, 6.4, G + 3.4), up(0, 6.4, G + 4.4)], BRICK)
     m.face([up(0, 10.4, G + 3.4), up(-1.65, 10.4, G + 3.4), up(0, 10.4, G + 4.4)], BRICK)
-    const cope: V2[] = [[0, -0.1], [0.06, -0.1], [0.06, 0.12], [-0.3, 0.12], [-0.3, 0]]
+    const cope: V2[] = [
+      [0, -0.1],
+      [0.06, -0.1],
+      [0.06, 0.12],
+      [-0.3, 0.12],
+      [-0.3, 0],
+    ]
     sweep(m, part(8.9, W, 13.6, 15.9, 5), cope, G + 5, WHITE, true)
     sweep(m, part(13.6, W, L, 15.4, 3.6), cope, G + 3.6, WHITE, true)
     return out

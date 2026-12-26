@@ -99,7 +99,10 @@ function dormer(out: Part, s: Slope, o: Dormer, fine: boolean) {
     if (fine) f.block(m, a - 0.04, v0 - 0.06, b + 0.04, v0, -back, 0.09 - back, o.side)
   }
   // seams of the metal skin
-  if (fine && o.front === ZINC) for (let u = u0 + 0.05; u < u1; u += 0.43) if (!o.win.some(([c, w]) => Math.abs(u - u0 - c) < w / 2 + 0.05)) f.block(m, u - 0.012, foot, u + 0.012, top, -back, 0.03 - back, ZINC)
+  if (fine && o.front === ZINC)
+    for (let u = u0 + 0.05; u < u1; u += 0.43)
+      if (!o.win.some(([c, w]) => Math.abs(u - u0 - c) < w / 2 + 0.05))
+        f.block(m, u - 0.012, foot, u + 0.012, top, -back, 0.03 - back, ZINC)
 }
 
 // Lines of the fronts from the survey. Seen from the street the left end is the southern one.
@@ -111,10 +114,48 @@ const SHOP: Slope = { a: [150.13, 186.03], b: [137.85, 205.53], z: 66.7, tan: 0.
   BACK1: Slope = { a: [147.76, 168.43], b: [154.98, 156.51], z: 67.2, tan: 1.03 },
   BACK0: Slope = { a: [128.96, 199.88], b: [141.2, 180.46], z: 66.7, tan: 0.925 }
 const two = (w: number): Dormer['win'] => [[w / 2, w - 0.5, 2]]
-const slate = (from: number, to: number, win = two(to - from)): Dormer => ({ from, to, back: 0.35, h: 1.75, front: SLATE, side: SLATE, win })
+const slate = (from: number, to: number, win = two(to - from)): Dormer => ({
+  from,
+  to,
+  back: 0.35,
+  h: 1.75,
+  front: SLATE,
+  side: SLATE,
+  win,
+})
 const DORMERS: [Slope, Dormer][] = [
-  [SHOP, { from: 3.3, to: 10.9, back: 0.1, h: 1.38, front: SLATE, side: SLATE, win: [[1, 0.95, 1], [3.7, 2.3, 3], [6.6, 0.95, 1]] }],
-  [SHOP, { from: 13.3, to: 21.9, back: 0, h: 1.5, front: ZINC, side: ZINC, win: [[1.4, 1.7, 2], [4.2, 1.1, 1], [7.1, 1.8, 2]] }],
+  [
+    SHOP,
+    {
+      from: 3.3,
+      to: 10.9,
+      back: 0.1,
+      h: 1.38,
+      front: SLATE,
+      side: SLATE,
+      win: [
+        [1, 0.95, 1],
+        [3.7, 2.3, 3],
+        [6.6, 0.95, 1],
+      ],
+    },
+  ],
+  [
+    SHOP,
+    {
+      from: 13.3,
+      to: 21.9,
+      back: 0,
+      h: 1.5,
+      front: ZINC,
+      side: ZINC,
+      win: [
+        [1.4, 1.7, 2],
+        [4.2, 1.1, 1],
+        [7.1, 1.8, 2],
+      ],
+    },
+  ],
   [ROW1, slate(0.7, 2.7)],
   [ROW1, { ...slate(4.7, 8.1), front: PALE, win: [[1.7, 2.3, 2]] }],
   [ROW1, slate(9.9, 13, [[1.55, 2.2, 2]])],
@@ -129,8 +170,38 @@ const DORMERS: [Slope, Dormer][] = [
   [BACK1, slate(0.1, 2.6)],
   [BACK1, slate(4.3, 6.9)],
   [BACK1, slate(10.8, 13.1)],
-  [BACK0, { from: 0.9, to: 8.9, back: 0.1, h: 1.38, front: SLATE, side: SLATE, win: [[1.6, 1.7, 2], [4, 1.7, 2], [6.4, 1.7, 2]] }],
-  [BACK0, { from: 12.7, to: 21.1, back: 0.1, h: 1.38, front: SLATE, side: SLATE, win: [[1.6, 1.7, 2], [4.2, 1.7, 2], [6.8, 1.7, 2]] }],
+  [
+    BACK0,
+    {
+      from: 0.9,
+      to: 8.9,
+      back: 0.1,
+      h: 1.38,
+      front: SLATE,
+      side: SLATE,
+      win: [
+        [1.6, 1.7, 2],
+        [4, 1.7, 2],
+        [6.4, 1.7, 2],
+      ],
+    },
+  ],
+  [
+    BACK0,
+    {
+      from: 12.7,
+      to: 21.1,
+      back: 0.1,
+      h: 1.38,
+      front: SLATE,
+      side: SLATE,
+      win: [
+        [1.6, 1.7, 2],
+        [4.2, 1.7, 2],
+        [6.8, 1.7, 2],
+      ],
+    },
+  ],
 ]
 
 type Bay = {
@@ -171,7 +242,10 @@ function bay(out: Part, b: Bay, fine: boolean) {
   if (!fine) return
   // brick quoins beside the window and a sill
   f.block(m, c - 1.05, z + 1.58, c + 1.05, z + 1.7, D, D + 0.1, STONE)
-  if (b.rail !== 'iron') for (let i = 0; i < 6; i++) for (const q of [-1, 1]) f.block(m, c + q * 1.12 - 0.13, z + 1.75 + i * 0.32, c + q * 1.12 + 0.13, z + 1.93 + i * 0.32, D, D + 0.06, b.brick)
+  if (b.rail !== 'iron')
+    for (let i = 0; i < 6; i++)
+      for (const q of [-1, 1])
+        f.block(m, c + q * 1.12 - 0.13, z + 1.75 + i * 0.32, c + q * 1.12 + 0.13, z + 1.93 + i * 0.32, D, D + 0.06, b.brick)
   if (b.green) {
     // plants in boxes along the rail
     leaves(out, f, u0 + 0.05, c - 0.1, v + 0.35, v + 1.15, D + 0.04, 0.3)
