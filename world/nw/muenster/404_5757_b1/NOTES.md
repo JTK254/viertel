@@ -12,6 +12,7 @@
 - `landmarks/allee.ts`: two bent steel tubes at each of 22 limes, 19 timber posts, two brick piers at the way into the cemetery, and three walls: the brick wall on the street, the old plastered wall between the two parallel paths, the concrete garden wall of the apartment houses. The kit's walls are bright red brick or rough stone.
 - `landmarks/flachdach.ts`: the flat-roofed villa south of the street. The survey gives it a hipped roof.
 - Recipe: red carriageway (it was still grey in 2020), grit parking strips without kerbs, leafy verges with posts in the east, both footpaths, lake path, drives, house colours and storeys.
+- Edges: the cemetery lawn has the same tone as in 404_5757_b2, b3, c1, c2 and c3. Looked at beside the aerial picture together with the neighbouring blocks in one local copy, before any of them was merged.
 
 ## Colours for the neighbours
 
