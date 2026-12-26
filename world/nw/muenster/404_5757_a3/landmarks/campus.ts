@@ -87,7 +87,8 @@ export default landmark({
             L = Math.hypot(b[0] - a[0], b[1] - a[1]),
             n = Math.floor((L - 1) / 2.75),
             list: Opening[] = []
-          if (!plain.includes(i)) for (const v of rows) for (let k = 0; k < n; k++) list.push({ u: (L * (k + 0.5)) / n, v, part: win, ring })
+          if (!plain.includes(i))
+            for (const v of rows) for (let k = 0; k < n; k++) list.push({ u: (L * (k + 0.5)) / n, v, part: win, ring })
           wall(P, a, b, z0, z1, CLINKER, list, fine)
         })
     walls(

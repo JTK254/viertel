@@ -45,7 +45,16 @@ export default landmark({
   build({ fine }) {
     const P = new Part(),
       m = P.m,
-      look = { sashes: 2, transom: 0, bars: [1, 1] as [number, number], frame: '#35383a', fw: 0.06, surround: 0, sill: 0, room: 'home' as const },
+      look = {
+        sashes: 2,
+        transom: 0,
+        bars: [1, 1] as [number, number],
+        frame: '#35383a',
+        fw: 0.06,
+        surround: 0,
+        sill: 0,
+        room: 'home' as const,
+      },
       tall = stoneWindow({ ...look, w: 1.8, h: 2.15, deep: 0.2, trim: DARK }, fine),
       low = stoneWindow({ ...look, w: 1.8, h: 1.9, deep: 0.2, trim: DARK }, fine),
       attic = stoneWindow({ ...look, w: 1.9, h: 2.3, deep: 0.12, trim: GREEN }, fine),
@@ -120,7 +129,16 @@ export default landmark({
       const b = top[(i + 1) % 4],
         l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         n = Math.floor(l / 2.9),
-        w = wall(P, a, b, from, TOP, GREEN, i === 3 ? [] : even(n, l).map((u): Opening => ({ u, v: from + 0.6, part: attic, ring: atticHole })), fine)
+        w = wall(
+          P,
+          a,
+          b,
+          from,
+          TOP,
+          GREEN,
+          i === 3 ? [] : even(n, l).map((u): Opening => ({ u, v: from + 0.6, part: attic, ring: atticHole })),
+          fine,
+        )
       // upright seams of the sheet metal, above the windows
       const s = Math.round(l / 0.6)
       if (fine) for (let k = 0; k < s; k++) w.block(m, (l * k) / s, i === 3 ? from : from + 2.95, (l * k) / s + 0.05, TOP, 0, 0.05, GREEN)
