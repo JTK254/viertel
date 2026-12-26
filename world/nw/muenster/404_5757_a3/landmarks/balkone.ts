@@ -9,6 +9,7 @@ const AT: [number, number] = [172, 88],
   WHITE: Paint = { mat: 'plaster', tint: '#b5b3a9' },
   GREY: Paint = { mat: 'concrete', tint: '#8f8d86' },
   UNDER: Paint = { mat: 'concrete', tint: '#77746d' },
+  POST: Paint = { mat: 'paint', tint: '#45484a' },
   GLASS: Paint = { mat: 'metal', tint: '#8b9794' },
   BRICK: Paint = { mat: 'brick-fine', tint: '#6b4338' },
   GREEN: Paint = { mat: 'metal', tint: '#48625b' },
@@ -45,7 +46,12 @@ export default landmark({
         z0 = 60.27 - Z
       for (const z of [3.6, 6.65]) {
         band(f, 0, L, z0 + z, 1.45, WHITE)
-        if (fine) for (let i = 1; i < 4; i++) f.block(m, (L * i) / 4 - 0.06, z0 + z, (L * i) / 4 + 0.06, z0 + z + 2.4, 0, 1.4, WHITE)
+        if (fine) {
+          for (let i = 1; i < 4; i++) f.block(m, (L * i) / 4 - 0.06, z0 + z, (L * i) / 4 + 0.06, z0 + z + 1.9, 0, 1.4, WHITE)
+          // dark posts between the parapet panels, and the rail on top
+          for (let i = 0; i <= 15; i++) f.block(m, (L * i) / 15 - 0.03, z0 + z - 0.22, (L * i) / 15 + 0.03, z0 + z + 1.04, 1.5, 1.57, POST)
+          f.block(m, 0, z0 + z + 1.02, L, z0 + z + 1.07, 1.48, 1.55, POST)
+        }
       }
     }
     // Paul-Wulf-Weg: three floors of loggias between brick piers over garages
