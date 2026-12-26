@@ -27,4 +27,15 @@ The north shore of the Aasee where the Münstersche Aa leaves it, a corner of th
 - The paving texture has slabs of 30 cm. The promenade has slabs of about 60 by 100 cm.
 - There is no lamp of the kind that stands around the lake: a slim mast with an opal cylinder. `stele` in `landmarks/bauteile.ts` is one.
 
-DETAIL
+## Detail check
+
+- Level: High
+- Buildings: Both pavilions, the terrace between them and the shop fronts below are modelled from the surface model and two photos with solved cameras. Storeys, window bays, slots, awnings and columns sit where the photo of 2016 has them. Their north sides and the door from the terrace into the east pavilion are unknown
+- Ground: Promenade slabs, quay edge, asphalt in the east, red cycle tracks and pavements of Adenauerallee and the red Bismarckallee follow the aerial picture. The quay edge stands clear of the water, and the street meets the bridge without a gap
+- Green: Two surveyed trees stood in the lake and one was double, all three are gone. Reeds follow the shore, a round shrub bed lies on the lawn. Plane trees frame the terrace without growing into it
+- Street: Lamps, railings, benches, bicycle stands, planters, bus stops and parked cars are in place. The lamp on the bridge blocked the pavement and was moved
+- Materials: Dark brick, pale stone, planks, gratings and yellow sandstone were judged beside the photo in the same view. Glass is a little paler than in the photo
+- Movement: Walked with the game's own walker: both stairs up and down, terrace to the street, all three jetties, the wooden and the floating deck, footbridge and landing stage, both passages under the bridge, its pavement and carriageway both ways, shore path and south bank. Lower wall, terrace rail and footbridge rail stop the walker. From the lake one gets out on the banks, not over the quay
+- Views: 100,214.5,285 | 112,240,105 | 128,226,20 | 112,213,330
+- Cost: Landmarks have 18,500, 8,800 and 30,500 triangles close by and about 460, 890 and 3,200 from afar. COSTLINE
+- Remaining: Green patches on the lake, small slabs on the promenade, ground that climbs towards the shop fronts, unknown north sides
