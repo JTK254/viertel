@@ -12,7 +12,7 @@ import { balcony, gable, on, oriel, paint, turret } from './teile.ts'
 const Z = 56
 const SLATE = paint('roof-slate', '#3f4247'),
   TILE = paint('roof-tile', '#7d4132'),
-  SAND = paint('stone', '#a08a63'),
+  SAND = paint('stone', '#8f7648'),
   WHITE = paint('plaster', '#d2cfc7'),
   CREAM = paint('plaster', '#d0c3a0')
 const spot = (x: number, y: number, bearing: number) => on(x - 125, y - 125, bearing)
@@ -35,10 +35,95 @@ export default landmark({
 
     // ---- Kleimannstraße 5: two gables that meet at the corner, round oriel with a balcony on top
     const kl = { z1: 13.4, top: 19.9, kind: 'scallop' as const, wall: WHITE, trim: SAND, roof: TILE }
-    gable(out, spot(33.05, 117.15, 139), { ...kl, w: 5.7, depth: 4.4, win: [{ v: 14, w: 1.1, h: 1.5, arch: 0.5 }, { v: 17.2, w: 0.45, h: 0.5, arch: 0.22, sashes: 1 }] }, fine)
+    // The survey carries the bay and the conservatory up to the eaves. Here the house has its true outline, and both stay low.
+    {
+      const villa = new Part(),
+        z5 = 5870,
+        ring: [number, number, number][] = [
+          [2339, 12974, 6992],
+          [2455, 12861, 7120],
+          [2490, 12897, 7120],
+          [2560, 12829, 7196],
+          [2752, 12642, 7197],
+          [3406, 12003, 7201],
+          [3517, 11896, 7080],
+          [3192, 11564, 7081],
+          [3122, 11492, 7081],
+          [3085, 11528, 7121],
+          [2590, 11021, 7122],
+          [2094, 11504, 7662],
+          [1507, 12076, 7016],
+          [1487, 12098, 6992],
+        ],
+        top = [2518, 11940, 7662],
+        pick = (...l: number[]) => l.map(i => (i < 0 ? top : ring[i])).flat()
+      building(
+        {
+          id: 'kleimannstrasse-5',
+          cls: 31001,
+          use: 1000,
+          rt: 5000,
+          h: 1792,
+          z: z5,
+          t: { building: 'house', 'addr:street': 'Kleimannstraße', 'addr:housenumber': '5', 'building:levels': '3' },
+          foot: [ring.flatMap(q => [q[0], q[1]])],
+          walls: ring.map(([x, y, h], i) => {
+            const [u, v, k] = ring[(i + 1) % ring.length]
+            return [x, y, h, u, v, k, u, v, z5, x, y, z5]
+          }),
+          roofs: [[pick(3, 4, 5, -1)], [pick(2, 1, 0, 13, 12, 11, -1, 3)], [pick(6, 5, -1, 11, 10, 9, 8, 7)]],
+        },
+        {
+          style: 'altbau-plaster',
+          wall: WHITE,
+          trim: SAND,
+          base: paint('stone', '#7d6a4c'),
+          baseH: 1.5,
+          lift: 1.5,
+          roof: TILE,
+          floors: 3,
+          ground: 4,
+          storey: 3.8,
+          bay: 2.5,
+          win: { w: 1.25, h: 2.2, transom: 0.65, bars: [2, 1], arch: 0.25 },
+          surround: 'keystone',
+          course: 'none',
+          cornice: 'rich',
+          quoins: true,
+          dormers: 'flat',
+          sides: { NE: { rows: [] }, '33.55,117.3': { rows: [{ z: 5.8, at: [2.32], w: 1.3, h: 2.5, arch: 0.6 }] } },
+        },
+        {
+          dense: true,
+          ground: () => 58.75,
+          street: (x, y) => ({ d: Math.abs((x - 48.83) * -0.725 + (y - 118.84) * 0.688), name: 'Kleimannstraße' }),
+          // no. 6 leans on the south-west side
+          taken: (x, y) => (x - 25.9) * -0.7 + (y - 110.21) * -0.714 > 0,
+        },
+        outOf(villa, fine),
+      )
+      out.put(villa, [-125, -125, -Z])
+      // conservatory: dark blue frame, much glass, flat roof
+      const DARKBLUE = paint('paint', '#27303f'),
+        side = spot(31.21, 122.83, 44.3)
+      side.block(out.m, -1, 2.4, 5.1, 3.9, 0, 2.9, paint('stone', '#7d6a4c'))
+      side.block(out.m, -1, 3.9, 5.1, 7, 0, 2.9, DARKBLUE)
+      side.block(out.m, -1.15, 7, 5.25, 7.2, 0, 3.05, paint('metal', '#4b5055'))
+      side.block(out.hit, -1, 2.4, 5.1, 7, 0, 2.9)
+      if (fine) {
+        const glass = (f: typeof side, a: number, b: number) =>
+          out.panes.add(f, a, 4.05, b, 6.85, 0, { w: b - a, h: 2.8, sill: 0, sashes: Math.max(2, Math.round((b - a) / 0.9)), transom: 0.7, bars: [1, 1], frame: '#27303f', fw: 0.05, deep: 0, arch: 0, room: 'home' }, 0.5)
+        glass(spot(31.21 + 2.92 * 0.698, 122.83 + 2.92 * 0.716, 44.3), -0.9, 5)
+        for (const [u, turn] of [[-1.02, -90], [5.12, 90]] as const) {
+          const a = side.at(u, 0, 1.45)
+          glass(on(a[0], a[1], 44.3 - turn), -1.35, 1.35)
+        }
+      }
+    }
+    gable(out, spot(33.2, 116.94, 134.3), { ...kl, w: 5.65,depth: 4.4, win: [{ v: 14, w: 1.1, h: 1.5, arch: 0.5 }, { v: 17.2, w: 0.45, h: 0.5, arch: 0.22, sashes: 1 }] }, fine)
     gable(out, spot(33.55, 120.55, 43), { ...kl, w: 4.7, depth: 5, win: [{ v: 14, w: 1, h: 1.5, arch: 0.48 }, { v: 17.2, w: 0.45, h: 0.5, arch: 0.22, sashes: 1 }] }, fine)
-    turret(out, 33.1 - 125, 117.1 - 125, { r: 1.75, n: 12, z0: 2.4, z1: 8.4, wall: SAND, trim: SAND, rows: [{ v: 4.6, w: 0.62, h: 2.3, sashes: 1 }], from: 80, to: 200, bands: [4.1, 7.5] }, fine)
-    turret(out, 33.1 - 125, 117.1 - 125, { r: 1.78, n: 12, z0: 8.4, z1: 9.3, wall: SAND, trim: SAND, rows: [], from: 0, to: 0 }, fine)
+    turret(out, 33.2 - 125, 116.95 - 125, { r: 1.85, n: 12, z0: 2.4, z1: 8.4,wall: SAND, trim: SAND, rows: [{ v: 4.6, w: 0.62, h: 2.3, sashes: 1 }], from: 80, to: 200, bands: [4.1, 7.5] }, fine)
+    turret(out, 33.2 - 125, 116.95 - 125, { r: 1.88, n: 12, z0: 8.4, z1: 9.3,wall: SAND, trim: SAND, rows: [], from: 0, to: 0 }, fine)
     // curved gable over the shared entrance of 5 and 6
     gable(out, spot(26.4, 110.65, 134), { z0: 10.2, z1: 13.4, top: 17, kind: 'curved', w: 3.6, depth: 3.5, wall: WHITE, trim: SAND, roof: TILE, win: [{ v: 13.2, w: 1, h: 1.7, arch: 0.5 }] }, fine)
     oriel(out, spot(26.4, 110.65, 134), 0, 6.3, 11.4, { w: 2.2, d: 0.7, wall: SAND, trim: SAND, rows: [{ v: 8.2, w: 1.3, h: 2.1, sashes: 2 }] }, fine)
