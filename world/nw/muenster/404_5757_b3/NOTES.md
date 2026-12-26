@@ -15,6 +15,7 @@
 - `landmarks/eckhaus.ts`: Hüfferstraße 22 with slate mansard and two gables.
 - `landmarks/balkone.ts`: balcony bands at Robert-Koch-Straße and at the restaurant in Hüfferstraße. The kit puts balconies only on sides away from the street.
 - `landmarks/dach.ts`: roofs over convex outlines, used by the others.
+- Edges: `landmarks/graeber.ts`, 37 plots without names in the corner of the central cemetery, found in the aerial picture; lawn and path there in the tone of 404_5757_b2 and c2. The bank of the moat below the pavement is shrubs and litter, as in 404_5757_c3. Looked at beside the aerial picture together with the neighbouring blocks in one local copy, before any of them was merged.
 
 ## Doubts
 
