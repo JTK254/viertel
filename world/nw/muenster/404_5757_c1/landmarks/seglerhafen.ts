@@ -137,13 +137,16 @@ export default landmark({
     floating(out, [228.5, 171], [243.2, 180], 1.65, -0.2, fine)
     floating(out, [242, 183.1], [244.2, 179.4], 1.7, -0.2, fine)
     // Short wooden ones at the square
-    boards(out, [232.9, 214.4], [237, 207.4], 1.3, -0.1, fine)
-    boards(out, [247.8, 223.4], [251.9, 216.4], 1.3, -0.1, fine)
+    boards(out, [231.4, 217], [237, 207.4], 1.3, -0.1, fine)
+    boards(out, [246.3, 226], [251.9, 216.4], 1.3, -0.1, fine)
     if (fine)
       for (const [a, b] of [
         [[221.4, 191.2], [223.5, 187.4]], [[225.5, 193.7], [227.5, 190]], [[232, 173.6], [230, 177.4]], [[236.1, 176.2], [234.1, 180.1]], [[232.6, 164.9], [235.4, 166.9]],
       ] as [V2, V2][]) // prettier-ignore
         beam(m, a, b, 0.16, -0.3, 0.16, EDGE)
+    // Landing stage in the south-west, the bank path runs above it
+    beam(m, [27, 8.4], [16, -5.8], 2.1, -0.35, 0.5, { mat: 'concrete', tint: '#8b8a84' })
+    beam(out.hit, [27, 8.4], [16, -5.8], 2.1, -0.35, 0.5, STONE)
     // Racks for dinghies: white rollers in the north, blue floats in the south
     const racks: [V2, V2][] = [[[220.7, 193.1], [218.6, 196.7]], [[222.5, 194.2], [220.3, 197.8]], [[224.3, 195.3], [222.1, 198.9]], [[226, 196.5], [223.8, 200]], [[227.7, 197.5], [225.5, 201.1]], [[229.4, 198.6], [227.1, 202.1]], [[231, 199.6], [228.9, 203.1]]] // prettier-ignore
     for (const [a, b] of racks) {
