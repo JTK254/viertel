@@ -16,6 +16,7 @@
 - `landmarks/strassenfronten.ts`: concrete balconies and white band of the orange-red house (seen in street pictures, sizes by eye), windows in the curved fronts of the white house, mouth of the garage. The ground of the game cannot dip, so the drive ends at a closed gate.
 - `landmarks/pfosten.ts`: posts along the verges of the avenue. `stellen.ts` holds all places and heights. The heights come from `survey.json`; a new survey needs new ones.
 - Recipe: red bicycle street with gutters, verges, bays and beds, footways, drives, 58 buildings, garden under the planes, quay, bank path.
+- Edges: `landmarks/graeber.ts`, 42 plots without names in the corner of the central cemetery, found in the aerial picture; lawn and paths there in the tone of 404_5757_b2 and c2. The paving of the harbour square goes on to 404_5757_d1. Looked at beside the aerial picture together with the neighbouring blocks in one local copy, before any of them was merged.
 
 ## Doubts
 
