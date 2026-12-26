@@ -24,7 +24,10 @@ const span = (a: V2, b: V2) => Math.hypot(b[0] - a[0], b[1] - a[1])
 
 export default landmark({
   title: 'Balconies in Hüfferstraße and Paul-Wulf-Weg',
-  sources: ['Mapillary, Hüfferstraße, January 2022 (descilla) and August 2023 (VIA_KR)', 'Mapillary, Paul-Wulf-Weg, August 2016 (descilla) and November 2022 (miguel_andrade)'],
+  sources: [
+    'Mapillary, Hüfferstraße, January 2022 (descilla) and August 2023 (VIA_KR)',
+    'Mapillary, Paul-Wulf-Weg, August 2016 (descilla) and November 2022 (miguel_andrade)',
+  ],
   at: AT,
   bearing: 180,
   z: Z,
@@ -91,7 +94,16 @@ export default landmark({
         for (const z of [3.55, 6.6]) band(f, u0, u1, z0 + z, 1.15, GLASS)
       f.block(m, 10.2, z0 + 9.9, 14.25, z0 + 12.75, -0.3, 0.06, ATTIC)
       for (const u of [10.6, 12.4])
-        P.panes.add(f, u, z0 + 10.5, u + 1.5, z0 + 12.2, 0.1, { w: 1.5, h: 1.7, sill: 0, sashes: 2, transom: 0, bars: [1, 1], frame: '#d8d5cb', fw: 0.06, deep: 0, arch: 0, room: 'home' }, u % 1)
+        P.panes.add(
+          f,
+          u,
+          z0 + 10.5,
+          u + 1.5,
+          z0 + 12.2,
+          0.1,
+          { w: 1.5, h: 1.7, sill: 0, sashes: 2, transom: 0, bars: [1, 1], frame: '#d8d5cb', fw: 0.06, deep: 0, arch: 0, room: 'home' },
+          u % 1,
+        )
     }
     // corner of Hittorfstraße: three white balconies round the corner
     {
@@ -118,7 +130,16 @@ export default landmark({
       const n = 18
       for (let i = 0; i < n; i++) {
         const u = 0.5 + ((L - 1) * i) / n
-        P.panes.add(f, u + 0.15, 75.85 - Z, u + (L - 1) / n - 0.15, 78.2 - Z, 0.08, { w: 2.4, h: 2.3, sill: 0, sashes: 2, transom: 0, bars: [1, 1], frame: '#3c524c', fw: 0.06, deep: 0, arch: 0, room: 'home' }, (i * 0.37) % 1)
+        P.panes.add(
+          f,
+          u + 0.15,
+          75.85 - Z,
+          u + (L - 1) / n - 0.15,
+          78.2 - Z,
+          0.08,
+          { w: 2.4, h: 2.3, sill: 0, sashes: 2, transom: 0, bars: [1, 1], frame: '#3c524c', fw: 0.06, deep: 0, arch: 0, room: 'home' },
+          (i * 0.37) % 1,
+        )
       }
     }
     return new Part().put(P, [-AT[0], -AT[1], 0])

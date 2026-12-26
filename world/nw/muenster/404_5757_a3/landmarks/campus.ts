@@ -47,7 +47,20 @@ export default landmark({
       W = 1.45,
       H = 2.35,
       win = stoneWindow(
-        { w: W, h: H, sashes: 1, transom: 0, bars: [1, 1], frame: '#3a3d40', fw: 0.06, deep: 0.28, surround: 0, sill: 0, trim: CLINKER, room: 'office' },
+        {
+          w: W,
+          h: H,
+          sashes: 1,
+          transom: 0,
+          bars: [1, 1],
+          frame: '#3a3d40',
+          fw: 0.06,
+          deep: 0.28,
+          surround: 0,
+          sill: 0,
+          trim: CLINKER,
+          room: 'office',
+        },
         fine,
       ),
       ring = holeOf(W, H),
@@ -81,7 +94,16 @@ export default landmark({
     const t = Math.atan2(25, 37)
     box(m, [231, 12, TOP - 0.35], 5, 3.4, 2, t, RIM)
     box(m, [216, 2.5, TOP - 0.35], 6, 3, 2, t, RIM)
-    if (fine) for (const [x, y] of [[224, 6.5], [220, 3.6], [212, -4.5], [242, 4], [246, -2.5], [250, -9]] as V2[]) box(m, [x, y, TOP - 0.35], 5.4, 2.6, 0.4, t, PANEL)
+    if (fine)
+      for (const [x, y] of [
+        [224, 6.5],
+        [220, 3.6],
+        [212, -4.5],
+        [242, 4],
+        [246, -2.5],
+        [250, -9],
+      ] as V2[])
+        box(m, [x, y, TOP - 0.35], 5.4, 2.6, 0.4, t, PANEL)
     const d: V2 = [0.542, -0.84]
     for (const [a, b, L] of STANDS) {
       const r: V2[] = [b, a, [a[0] + d[0] * L, a[1] + d[1] * L], [b[0] + d[0] * L, b[1] + d[1] * L]]
