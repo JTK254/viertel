@@ -32,7 +32,23 @@ export default landmark({
   z: 60.4,
   build({ fine }) {
     const P = new Part(),
-      w = win({ w: 1.45, h: 2.35, sashes: 1, transom: 0, bars: [1, 1], frame: '#3a3d40', fw: 0.06, deep: 0.28, surround: 0, sill: 0, trim: CLINKER, room: 'office' }, fine)
+      w = win(
+        {
+          w: 1.45,
+          h: 2.35,
+          sashes: 1,
+          transom: 0,
+          bars: [1, 1],
+          frame: '#3a3d40',
+          fw: 0.06,
+          deep: 0.28,
+          surround: 0,
+          sill: 0,
+          trim: CLINKER,
+          room: 'office',
+        },
+        fine,
+      )
     for (const [ring, top, floors] of [
       [SOUTH, 14.7, 4],
       [WEST, 4.8, 1],
@@ -40,8 +56,24 @@ export default landmark({
       body(P, ring, -1, top, CLINKER, fine, (_, L) =>
         Array.from({ length: floors }, (_, f) => ({ v: 0.55 + f * 3.48, win: w, at: even(Math.floor((L - 1) / 2.75), 0.5, L - 0.5) })),
       )
-      P.m.face(ring.map((q): V3 => [q[0], q[1], top - 0.35]), ROOF)
-      sweep(P.m, ring, [[0, -0.35], [0.06, -0.35], [0.06, 0.05], [-0.4, 0.05], [-0.4, -0.35]], top, RIM, true)
+      P.m.face(
+        ring.map((q): V3 => [q[0], q[1], top - 0.35]),
+        ROOF,
+      )
+      sweep(
+        P.m,
+        ring,
+        [
+          [0, -0.35],
+          [0.06, -0.35],
+          [0.06, 0.05],
+          [-0.4, 0.05],
+          [-0.4, -0.35],
+        ],
+        top,
+        RIM,
+        true,
+      )
     }
     return new Part().put(P, [-210, -210, 0])
   },

@@ -22,10 +22,18 @@ export const openings = (rows: Row[]): Opening[] =>
   rows.flatMap(r => r.at.map(u => ({ u, v: r.v, part: r.win.part, ring: holeOf(r.win.w, r.win.h, r.win.arch) })))
 
 /** Walls round a counter-clockwise outline. `rows` gets the number of the wall and its length. */
-export function body(P: Part, ring: V2[], z0: number, z1: number, p: Paint | ((i: number) => Paint), fine: boolean, rows: (i: number, L: number) => Row[] = () => []) {
+export function body(
+  P: Part,
+  ring: V2[],
+  z0: number,
+  z1: number,
+  p: Paint | ((i: number) => Paint),
+  fine: boolean,
+  rows: (i: number, L: number) => Row[] = () => [],
+) {
   ring.forEach((a, i) => {
     const b = ring[(i + 1) % ring.length]
-    wall(P, a, b, z0, z1, typeof p === "function" ? p(i) : p, openings(rows(i, Math.hypot(b[0] - a[0], b[1] - a[1]))), fine)
+    wall(P, a, b, z0, z1, typeof p === 'function' ? p(i) : p, openings(rows(i, Math.hypot(b[0] - a[0], b[1] - a[1]))), fine)
   })
   prism(P.hit, ring, z0, z1)
 }
@@ -228,18 +236,27 @@ export function door(w: number, h: number, leaf: Paint, stone: Paint): Part {
   f.block(p.m, w, 0, w + 0.25, h + 0.25, 0, 0.12, stone)
   f.block(p.m, 0, h, w, h + 0.25, 0, 0.12, stone)
   f.block(p.m, 0, 0, w, h * 0.76, 0, 0.05, leaf)
-  p.panes.add(f, 0.08, h * 0.8, w - 0.08, h - 0.06, 0.05, {
-    w: w - 0.16,
-    h: h * 0.18,
-    sill: 0,
-    sashes: 3,
-    transom: 0,
-    bars: [1, 1],
-    frame: '#d6d3c9',
-    fw: 0.05,
-    deep: 0,
-    arch: 0,
-    room: 'dark',
-  }, 0.5)
+  p.panes.add(
+    f,
+    0.08,
+    h * 0.8,
+    w - 0.08,
+    h - 0.06,
+    0.05,
+    {
+      w: w - 0.16,
+      h: h * 0.18,
+      sill: 0,
+      sashes: 3,
+      transom: 0,
+      bars: [1, 1],
+      frame: '#d6d3c9',
+      fw: 0.05,
+      deep: 0,
+      arch: 0,
+      room: 'dark',
+    },
+    0.5,
+  )
   return p
 }

@@ -42,7 +42,11 @@ export default landmark({
       low = win({ ...look, w: 1.2, h: 0.95, sashes: 2, transom: 0, bars: [1, 2] }, fine),
       tall = win({ ...look, w: 1.2, h: 2.7, sashes: 2, transom: 0.72, bars: [1, 3] }, fine),
       upper = win({ ...look, w: 1.2, h: 2.4, sashes: 2, transom: 0, bars: [1, 4] }, fine),
-      slim = { low: win({ ...look, w: 0.8, h: 0.95, sashes: 1, transom: 0, bars: [2, 2] }, fine), tall: win({ ...look, w: 0.8, h: 2.7, sashes: 1, transom: 0, bars: [2, 4] }, fine), upper: win({ ...look, w: 0.8, h: 2.4, sashes: 1, transom: 0, bars: [2, 4] }, fine) },
+      slim = {
+        low: win({ ...look, w: 0.8, h: 0.95, sashes: 1, transom: 0, bars: [2, 2] }, fine),
+        tall: win({ ...look, w: 0.8, h: 2.7, sashes: 1, transom: 0, bars: [2, 4] }, fine),
+        upper: win({ ...look, w: 0.8, h: 2.4, sashes: 1, transom: 0, bars: [2, 4] }, fine),
+      },
       floors = (at: number[], doors: number[] = []): Row[] => {
         const free = at.filter(u => !doors.some(d => Math.abs(d - u) < 0.6))
         return [
@@ -62,7 +66,9 @@ export default landmark({
     )
     mansard(m, rect(5, -16.3, 80.4, -2.6), EAVE, 1.25, 14.3, [7.5, -9.45], [77.5, -9.45], 20, TILE, WHITE, fine)
     // ---- west pavilion with the main stairs
-    body(P, rect(0, -15.7, 13.4, 0.3), FOOT, EAVE, BRICK, fine, (i, L) => (i === 2 ? floors(even(5, 0.3, L - 0.3), [L / 2]) : i === 3 ? floors(even(4, 0.8, L - 0.8)) : []))
+    body(P, rect(0, -15.7, 13.4, 0.3), FOOT, EAVE, BRICK, fine, (i, L) =>
+      i === 2 ? floors(even(5, 0.3, L - 0.3), [L / 2]) : i === 3 ? floors(even(4, 0.8, L - 0.8)) : [],
+    )
     mansard(m, rect(-0.4, -16.1, 13.8, 0.7), EAVE, 1.3, 14.5, [6.7, -12.6], [6.7, -4.3], 21.3, TILE, WHITE, fine)
     // ---- small pavilion in the middle
     body(P, rect(36.3, -16.95, 44.5, -0.9), FOOT, EAVE, BRICK, fine, (i, L) => (i === 2 || i === 0 ? floors(even(3, 0.2, L - 0.2)) : []))
@@ -96,13 +102,26 @@ export default landmark({
     })
     mansard(m, rect(57.7, -16.3, 74.6, 0.2), EAVE, 1.25, 14.4, [64.3, -8], [69.7, -8], 21.4, TILE, WHITE, fine)
     prism(m, rect(57.8, -3, 74.5, 0.1), EAVE - 0.4, EAVE - 0.02, STONE)
-    for (const r of [rect(13.4, -15.9, 80, -3), rect(0, -15.7, 13.4, 0.3), rect(36.3, -16.95, 44.5, -0.9)]) eaves(m, r, EAVE + 0.02, 0.42, STONE)
+    for (const r of [rect(13.4, -15.9, 80, -3), rect(0, -15.7, 13.4, 0.3), rect(36.3, -16.95, 44.5, -0.9)])
+      eaves(m, r, EAVE + 0.02, 0.42, STONE)
     // stair tower at the east end
-    body(P, rect(80, -12.5, 81.8, -7.4), FOOT - 0.6, 15, BRICK, fine, i => (i === 1 ? [2.85, 7.1, 11.4].map(v => ({ v, win: upper, at: [2.55] })) : []))
+    body(P, rect(80, -12.5, 81.8, -7.4), FOOT - 0.6, 15, BRICK, fine, i =>
+      i === 1 ? [2.85, 7.1, 11.4].map(v => ({ v, win: upper, at: [2.55] })) : [],
+    )
     prism(m, rect(79.6, -12.75, 82.05, -7.15), 15, 15.25, ZINC)
 
     // ---- dormers: white, in the steep part of the roofs
-    const small = { w: 0.92, h: 1.4, frame: '#d8d5cc', fw: 0.06, deep: 0.05, sashes: 2, transom: 0, bars: [1, 3] as [number, number], room: 'office' as const },
+    const small = {
+        w: 0.92,
+        h: 1.4,
+        frame: '#d8d5cc',
+        fw: 0.06,
+        deep: 0.05,
+        sashes: 2,
+        transom: 0,
+        bars: [1, 3] as [number, number],
+        room: 'office' as const,
+      },
       one = dormer(1, { ...small, w: 1.15 }, WHITE, TILE, fine),
       three = dormer(3, small, WHITE, TILE, fine),
       front = (y: number) => new Face([0, y, 0], [0, 1, 0]),
@@ -118,7 +137,24 @@ export default landmark({
     P.on(west, one, 4.4, 11.7)
     P.on(west, three, 9.6, 11.7)
     // three round-headed ones over the main door
-    const round = win({ w: 1.7, h: 1.75, arch: 0.85, sashes: 3, transom: 0.5, bars: [1, 2], frame: '#d8d5cc', fw: 0.07, deep: 0.05, surround: 0.16, trim: ZINC, sill: 0, room: 'office' }, fine)
+    const round = win(
+      {
+        w: 1.7,
+        h: 1.75,
+        arch: 0.85,
+        sashes: 3,
+        transom: 0.5,
+        bars: [1, 2],
+        frame: '#d8d5cc',
+        fw: 0.07,
+        deep: 0.05,
+        surround: 0.16,
+        trim: ZINC,
+        sill: 0,
+        room: 'office',
+      },
+      fine,
+    )
     for (const x of [2.7, 6.7, 10.7]) {
       const a: V3[] = []
       for (let k = 0; k <= 8; k++) a.push([x + 1.02 * Math.cos((k * Math.PI) / 8), 0.12, 12.75 + 1.02 * Math.sin((k * Math.PI) / 8)])
@@ -132,7 +168,24 @@ export default landmark({
       P.on(front(0.22), round.part, -x, 11.85)
     }
     // the great round-headed window in the roof over the east door, one on each side of the ridge
-    const glass = win({ w: 3, h: 2.6, arch: 1.5, sashes: 4, transom: 0.5, bars: [1, 1], frame: '#d8d5cc', fw: 0.1, deep: 0.06, surround: 0.3, trim: ZINC, sill: 0, room: 'office' }, fine)
+    const glass = win(
+      {
+        w: 3,
+        h: 2.6,
+        arch: 1.5,
+        sashes: 4,
+        transom: 0.5,
+        bars: [1, 1],
+        frame: '#d8d5cc',
+        fw: 0.1,
+        deep: 0.06,
+        surround: 0.3,
+        trim: ZINC,
+        sill: 0,
+        room: 'office',
+      },
+      fine,
+    )
     for (const [y, s] of [
       [-1.75, 1],
       [-14.3, -1],
@@ -160,7 +213,14 @@ export default landmark({
 
     // ---- garden side: glazed veranda in the west, open terrace in the east
     body(P, rect(0, -22.4, 13.3, -15.7), FOOT, 6.5, BRICK, fine, (i, L) =>
-      i === 0 ? [{ v: 0.45, win: low, at: even(5, 0.4, L - 0.4) }, { v: 2.85, win: tall, at: even(5, 0.4, L - 0.4) }] : i === 3 ? [{ v: 2.85, win: tall, at: even(2, 0.4, L - 0.4) }] : [],
+      i === 0
+        ? [
+            { v: 0.45, win: low, at: even(5, 0.4, L - 0.4) },
+            { v: 2.85, win: tall, at: even(5, 0.4, L - 0.4) },
+          ]
+        : i === 3
+          ? [{ v: 2.85, win: tall, at: even(2, 0.4, L - 0.4) }]
+          : [],
     )
     prism(m, rect(0.05, -22.35, 13.25, -15.7), 6.5, 9.7, BLIND)
     prism(P.hit, rect(0, -22.4, 13.3, -15.7), 6.5, 10)
@@ -168,7 +228,24 @@ export default landmark({
     prism(m, rect(-0.12, -22.52, 13.42, -15.7), 9.8, 10.05, WHITE, FLAT)
     prism(m, rect(-0.05, -22.45, 13.35, -15.7), 6.42, 6.62, BLUE)
     if (fine) for (let k = 0; k <= 7; k++) box(m, [0.08 + (k * 13.14) / 7, -22.38, 6.6], 0.14, 0.12, 3.05, 0, BLUE)
-    const veranda = win({ w: 1.75, h: 2.7, arch: 0.8, sashes: 3, transom: 0.62, bars: [1, 2], frame: '#c9cbc9', fw: 0.07, deep: 0.02, surround: 0.06, trim: BLUE, sill: 0, room: 'office' }, fine)
+    const veranda = win(
+      {
+        w: 1.75,
+        h: 2.7,
+        arch: 0.8,
+        sashes: 3,
+        transom: 0.62,
+        bars: [1, 2],
+        frame: '#c9cbc9',
+        fw: 0.07,
+        deep: 0.02,
+        surround: 0.06,
+        trim: BLUE,
+        sill: 0,
+        room: 'office',
+      },
+      fine,
+    )
     for (const u of even(3, 0.2, 6.5)) P.on(new Face([0.03, -15.7, 0], [-1, 0, 0]), veranda.part, u, 6.75)
     body(P, rect(58.6, -18, 73.6, -15.9), FOOT, 10.4, BRICK, fine, (i, L) => (i === 0 ? floors(even(5, 0.3, L - 0.3)) : []))
     prism(m, rect(58.4, -18.2, 73.8, -15.9), 10.4, 10.65, STONE, FLAT)
@@ -181,7 +258,11 @@ export default landmark({
       cellar = win({ ...plain, w: 1, h: 0.6, transom: 0 }, fine)
     body(P, T, FOOT, 16, BRICK, fine, (i, L) => {
       const at = even(i % 2 ? 6 : 5, 0.5, L - 0.5)
-      if (i === 1) return [{ v: 10, win: w2, at }, { v: 13.3, win: w2, at }]
+      if (i === 1)
+        return [
+          { v: 10, win: w2, at },
+          { v: 13.3, win: w2, at },
+        ]
       return [
         { v: 0.7, win: cellar, at: i === 2 ? at.slice(1) : at },
         { v: 2.8, win: w1, at: i === 2 ? at.slice(0, 4) : at },
@@ -211,9 +292,37 @@ export default landmark({
           ]
         : [],
     )
-    sweep(m, rect(-15, -8.6, 0, 0), [[0, -0.25], [0.2, -0.05], [0.2, 0.08], [0, 0.08]], 9.3, STONE, true)
-    m.face([[-15, -9, 9.3], [0, -9, 9.3], [0, -4.3, 10.1], [-15, -4.3, 10.1]], ZINC)
-    m.face([[0, 0.3, 9.3], [-15, 0.3, 9.3], [-15, -4.3, 10.1], [0, -4.3, 10.1]], ZINC)
+    sweep(
+      m,
+      rect(-15, -8.6, 0, 0),
+      [
+        [0, -0.25],
+        [0.2, -0.05],
+        [0.2, 0.08],
+        [0, 0.08],
+      ],
+      9.3,
+      STONE,
+      true,
+    )
+    m.face(
+      [
+        [-15, -9, 9.3],
+        [0, -9, 9.3],
+        [0, -4.3, 10.1],
+        [-15, -4.3, 10.1],
+      ],
+      ZINC,
+    )
+    m.face(
+      [
+        [0, 0.3, 9.3],
+        [-15, 0.3, 9.3],
+        [-15, -4.3, 10.1],
+        [0, -4.3, 10.1],
+      ],
+      ZINC,
+    )
     return new Part().put(P, [0, 0, 0], Math.atan2(12.9, 18.9))
   },
 })
