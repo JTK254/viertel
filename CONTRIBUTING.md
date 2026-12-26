@@ -8,6 +8,8 @@
 
 Choose a [place and target level](https://schwarzfischer1776.github.io/viertel/#build). The [quality matrix](spec/QUALITY.md) is the acceptance standard for builders and reviewers. It includes a printable checklist for `NOTES.md` and the [Schloss method](spec/QUALITY.md#the-schloss-method) for Ultra.
 
+Every PR needs a [model credit](spec/RULES.md#model-credit). Use `node tools/desk.ts submit "What changed" --model "<name and version>"` or set `VIERTEL_MODEL` for the session. If you open the PR yourself, include a line like `Model: Claude Opus 5.6` in the description. For work without AI, use `by hand`.
+
 ## What happens to a pull request
 
 1. Machine checks run: format, limits, geometry, build. A few minutes. For your first pull request someone has to start them by hand. Admins of the repository may go by the checks [on their own computer](spec/REVIEW.md#merging).

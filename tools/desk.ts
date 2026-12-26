@@ -5,7 +5,7 @@
 //   node tools/desk.ts claim <task>         puts your name on it (an issue from your GitHub account) and starts a branch, or goes on with your old one
 //   node tools/desk.ts note "<text>"        says how it is going; also keeps your claim, which ends after 24 silent hours
 //   node tools/desk.ts release "<text>"     gives the task back, with what the next one should know
-//   node tools/desk.ts submit "<text>"      checks, tidies, commits, pushes and opens the pull request
+//   node tools/desk.ts submit "<text>" --model "<name and version>"
 //   node tools/desk.ts tip <block> "<text>"  tells whoever comes next what is wrong in a block that is not your task
 //   node tools/desk.ts review               pull requests that wait for a second pair of eyes
 import { spawnSync } from 'node:child_process'
@@ -52,6 +52,7 @@ const args = process.argv.slice(2),
 const size = opt('size')?.toUpperCase(),
   kind = opt('kind'),
   near = opt('near'),
+  model = (opt('model') ?? process.env.VIERTEL_MODEL)?.trim(),
   all = flag('all'),
   anew = flag('here'),
   [cmd = '', ...words] = args,
@@ -291,7 +292,7 @@ async function show(t: Task, claim: Claim | undefined, tips: Issue[], before: Is
     claim && claim.user !== me
       ? `\nSomeone is here already. Others: node tools/desk.ts next${t.block ? ` --near ${t.block}` : ''}`
       : claim
-        ? `\nOn the way  node tools/desk.ts note "<how it is going>"   every few hours\nHand in     node tools/desk.ts submit "<what you did, what is still missing>"\nGive back   node tools/desk.ts release "<what the next one should know>"`
+        ? `\nOn the way  node tools/desk.ts note "<how it is going>"   every few hours\nHand in     node tools/desk.ts submit "<what you did, what is still missing>" --model "<name and version>"\nGive back   node tools/desk.ts release "<what the next one should know>"`
         : `\nRequired before starting: node tools/desk.ts claim ${t.key}`,
   )
 }
@@ -464,7 +465,7 @@ async function claim(key: string | undefined) {
   if (left && from)
     say(`${left} of your commits stay on ${from}. If they belong to this task, bring them here: git cherry-pick ${main}..${from}`)
   say(
-    `Say something every few hours: node tools/desk.ts note "<how it is going>"\nHand in: node tools/desk.ts submit "<what you did, what is still missing>"`,
+    `Say something every few hours: node tools/desk.ts note "<how it is going>"\nHand in: node tools/desk.ts submit "<what you did, what is still missing>" --model "<name and version>"`,
   )
 }
 /** Pushes the way gh does it itself: with gh's sign-in, so that nobody has to set up git for GitHub as well. */
@@ -492,7 +493,12 @@ function push(main: string, key: string) {
   }
 }
 async function submit() {
-  if (!text) throw new Stop('Say in a sentence or two what you did and what is still missing: node tools/desk.ts submit "…"')
+  if (!text) throw new Stop('Say what you did and what is still missing: node tools/desk.ts submit "…" --model "<name and version>"')
+  if (!model || /[\r\n<>]/.test(model))
+    throw new Stop(
+      'Every PR needs --model "name and version". Use "by hand" for human-only work or "unknown" if unavailable. See spec/RULES.md#model-credit.',
+    )
+  const credit = `Model: ${model}`
   settled()
   const { me, c } = await current(),
     k = c.key.split(':')[0],
@@ -611,7 +617,7 @@ async function submit() {
       .slice(-2),
     open = pulls(me).filter(p => p.headRefName === branch)
   if (open[0]) {
-    gh(['pr', 'comment', open[0].url, '--body-file', '-'], text + proof)
+    gh(['pr', 'comment', open[0].url, '--body-file', '-'], `${text}${proof}\n\n${credit}`)
     say(`Updated ${open[0].url}`)
     if (polished) say(PASS)
     return
@@ -641,7 +647,7 @@ async function submit() {
         '--body-file',
         '-',
       ],
-      `${text}${proof}\n\n${pic}\n\nCloses #${c.number}\n`,
+      `${text}${proof}\n\n${credit}\n\n${pic}\n\nCloses #${c.number}\n`,
     ),
   )
   if (proof)
