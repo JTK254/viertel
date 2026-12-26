@@ -4,19 +4,23 @@
   "by": ["JTK254"],
   "agents": ["Claude Opus 5.6"],
   "about": "The lime avenue with its red bicycle street, the garden restaurant under old planes, and the quay of the sailing club with its jetties on the Aasee.",
-  "view": [226.4, 151.6, 38, 1, 62],
+  "view": [232, 240, 215, -2, 75],
+  "compared": [
+    { "view": [226.5, 153.2, 43.5, 5.3, 45.7], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Aasee,_Restaurants_--_2019_--_3461.jpg", "by": "Dietmar Rabich, CC BY-SA 4.0", "differs": "Light column, deck, edge stones, wooden jetty and the grating jetty sit in the same places. The photo is a winter dusk with bare trees and lit lamps, the game a summer day. The signal mast is not on the photo, and the restaurants across the water (neighbour 404_5757_d1) are still plain." }
+  ],
   "problems": [],
   "landmarks": [
     { "src": "bootshaus", "replaces": ["DENW49AL0000ata1"] },
     { "src": "seglerhafen" },
     { "src": "segelplatz" },
     { "src": "himmelreich-terrasse" },
-    { "src": "pfosten" }
+    { "src": "pfosten" },
+    { "src": "strassenfronten" }
   ],
   "buildings": {
     "DENW49AL00009OYE": { "style": "uni-modern", "wall": { "mat": "brick-fine", "tint": "#a4452f" }, "floors": 4, "ground": 3, "storey": 2.95, "bay": 2.9, "edge": 1.1, "win": { "w": 1.15, "h": 2.2, "sill": 0.3, "sashes": 1, "transom": 0, "bars": [1, 1], "frame": "#3a3c3e", "fw": 0.06, "deep": 0.2, "room": "home" }, "roof": { "mat": "roof-flat", "tint": "#8d8a82" }, "parapet": 0.5, "trim": { "mat": "concrete", "tint": "#cfccc2" }, "wear": 0.5 },
     "DENW49AL00009P4v": { "style": "hall", "wall": { "mat": "concrete", "tint": "#b9b5aa" }, "floors": 1, "roof": { "mat": "roof-flat", "tint": "#8d8a82" }, "chimneys": 0, "skylights": 0, "dormers": "none", "door": "none", "win": { "w": 0.5, "h": 0.4, "sill": 2 } },
-    "UUID_e0ec3633-ed91-4b26-bfce-0409c2ee9847": { "style": "house-brick", "wall": { "mat": "brick", "tint": "#7b4536" }, "base": { "mat": "brick", "tint": "#6d3e32" }, "trim": { "mat": "stone", "tint": "#c9bb9b" }, "roof": { "mat": "roof-tile", "tint": "#5a5b5d" }, "floors": 2, "bay": 2.9, "win": { "w": 1.1, "h": 1.35, "sill": 0.9, "sashes": 2, "transom": 0, "bars": [1, 3], "frame": "#e8e6de", "fw": 0.07 }, "surround": "frame", "chimneys": 3, "dormers": "flat", "skylights": 0, "door": "panel", "verge": 0.12 },
+    "UUID_e0ec3633-ed91-4b26-bfce-0409c2ee9847": { "style": "house-brick", "wall": { "mat": "brick", "tint": "#7b4536" }, "base": { "mat": "brick", "tint": "#6d3e32" }, "trim": { "mat": "stone", "tint": "#c9bb9b" }, "roof": { "mat": "roof-tile", "tint": "#5a5b5d" }, "floors": 2, "bay": 2.9, "win": { "w": 1.1, "h": 1.35, "sill": 0.9, "sashes": 2, "transom": 0, "bars": [1, 3], "frame": "#e8e6de", "fw": 0.07 }, "surround": "frame", "chimneys": 3, "dormers": "flat", "skylights": 0, "door": "panel", "verge": 0.12, "sides": { "E": { "rows": [{ "z": 1, "n": 3, "w": 1.1, "h": 1.3, "sashes": 2, "transom": 0, "bars": [1, 3], "frame": "#e8e6de", "fw": 0.07 }, { "z": 4.2, "n": 3, "w": 1.1, "h": 1.3, "sashes": 2, "transom": 0, "bars": [1, 3], "frame": "#e8e6de", "fw": 0.07 }, { "z": 7.6, "n": 1, "w": 0.5, "h": 0.8, "sashes": 2, "transom": 0, "bars": [1, 3], "frame": "#e8e6de", "fw": 0.07 }], "doors": [] }, "NE": { "rows": [{ "z": 1, "n": 3, "w": 1.1, "h": 1.3, "sashes": 2, "transom": 0, "bars": [1, 3], "frame": "#e8e6de", "fw": 0.07 }, { "z": 4.2, "n": 3, "w": 1.1, "h": 1.3, "sashes": 2, "transom": 0, "bars": [1, 3], "frame": "#e8e6de", "fw": 0.07 }, { "z": 7.6, "n": 1, "w": 0.5, "h": 0.8, "sashes": 2, "transom": 0, "bars": [1, 3], "frame": "#e8e6de", "fw": 0.07 }], "doors": [] } } },
     "UUID_cd30a2d8-4081-49c0-8dbd-c3352307cb74": { "style": "house-plaster", "wall": { "mat": "brick-fine", "tint": "#7b4536" }, "base": null, "baseH": 0, "roof": { "mat": "roof-flat", "tint": "#6c6a62" }, "chimneys": 0, "skylights": 0, "dormers": "none", "surround": "none", "bay": 4.2, "win": { "w": 2.2, "h": 1.9, "sill": 0.4, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#4a4e52", "fw": 0.06, "deep": 0.16 }, "door": "none", "wear": 0.5, "floors": 1 },
     "UUID_69bb68d0-f95a-49a6-ae6c-9fe0466f683d": { "style": "house-plaster", "wall": { "mat": "brick-fine", "tint": "#7b4536" }, "base": null, "baseH": 0, "roof": { "mat": "roof-flat", "tint": "#6c6a62" }, "chimneys": 0, "skylights": 0, "dormers": "none", "surround": "none", "bay": 4.2, "win": { "w": 2.2, "h": 1.9, "sill": 0.4, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#4a4e52", "fw": 0.06, "deep": 0.16 }, "door": "none", "wear": 0.5, "floors": 1 },
     "UUID_2d88655a-fc8c-4b4c-9bdc-5138fbbc1323": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#96604a" }, "base": { "mat": "brick-fine", "tint": "#7d4234" }, "trim": { "mat": "stone", "tint": "#cdbf9f" }, "roof": { "mat": "roof-tile", "tint": "#9c5640" }, "floors": 3, "ground": 3.2, "storey": 3.1, "bay": 2.4, "edge": 0.9, "win": { "w": 1.1, "h": 2.15, "sill": 0.25, "sashes": 2, "transom": 0, "bars": [1, 4], "frame": "#e8e6de", "fw": 0.07 }, "surround": "lintel", "chimneys": 1, "dormers": "shed", "skylights": 0.1, "door": "panel", "balconies": 0.35 },
@@ -168,6 +172,8 @@
     { "k": "hedge", "h": 1.7, "w": 1.1, "p": [[69.5, 183.4], [80.5, 190.9], [83.5, 192.8]] },
     { "k": "wall", "h": 0.7, "w": 0.3, "look": "stone", "p": [[88.1, 194.4], [108.1, 206.8]] },
     { "k": "hedge", "h": 1.5, "w": 1, "p": [[88.7, 195.7], [106.7, 207]] },
+    { "k": "wall", "h": 1.15, "w": 0.36, "look": "brick", "p": [[0.4, 134.9], [5.1, 138.1]] },
+    { "k": "hedge", "h": 1.9, "w": 1.4, "p": [[5.5, 139.6], [8.8, 141.8], [15.5, 146.4]] },
     { "k": "hedge", "h": 2.6, "w": 1.8, "p": [[55, 194.4], [51.4, 197.2], [43, 211.4]] },
     { "k": "wall", "h": 1, "w": 0.3, "look": "stone", "p": [[33.1, 157.3], [39.9, 161.9], [55.1, 172.3]] },
     { "k": "hedge", "h": 1.7, "w": 1, "p": [[33.5, 158.8], [39.3, 162.8], [53.5, 172.5]] },
