@@ -7,6 +7,10 @@
 - Himmelreichallee: Mapillary, sequence by "ramap", 11 April 2020 (from 512402133123843 to 740249213311940, 312705337085945, 1743642319150915), "Morina", 10 February 2026 (1573131603914392) and 11 September 2025, "peewee32", 22 April 2019 (192288512740716).
 - Annette-Allee: Mapillary, "kalla", 4 October 2020 (857110098348733), "ramap", 11 April 2020.
 - Paths and stones in the cemetery: Mapillary, "miguel_andrade", 25 November 2022 (825943011852147).
+- Villa at the car park: Mapillary, "ramap", 11 April 2020 (1743642319150915). Camera solved from eaves, ridge ends and string course: 152.6,241.84, bearing 248.5, pitch 2.8, field of view 51.2, about 11 pixels off at 2200 wide.
+- Clinic: same sequence (484538182751230, 492553688656644, 2565746597063400, 1141372526274700).
+- Row of houses: same sequence (512402133123843 to 1825444734294150, 341325214003455).
+- Heights of roofs and dormers: surface models nDOM50 and DOM1 of 2024, tile 404_5757, Geobasis NRW (opengeodata.nrw.de).
 - Widths, rows of graves, hedges, red seats, paths: aerial picture, terrain and LoD2, Geobasis NRW.
 
 ## Built
@@ -15,12 +19,17 @@
 - `landmarks/graeber.ts`: 24 invented kinds of graves without names, stored once each. `graeber-list.ts` says where the plots are; they were read from the aerial picture by a script, row by row.
 - `landmarks/strassenraum.ts`: two bus shelters, the red seats of the clinic's garden, concrete lattice in the shop's gable, the shop's glass roof, ring of stones in the red court.
 - `landmarks/mansarde.ts`: pale band and dark tiled upper storey of the last villa, which the survey has as plain walls.
+- `landmarks/klinik.ts`: the whole clinic. The surface heights show a terrace at 68.7 m over three storeys and a fourth storey (72.0 m) behind a front that curves inwards. The survey has that curve on the wrong side. Round glass roof 6.5 m wide, up to 72.7 m. Dark steel frame with pale columns, brick ground floor stepping back under a cream slab.
+- `landmarks/villa.ts`: the whole villa at the car park with one eaves height, hipped roof, wide tiled dormers front and back, shutters upstairs only, arched porches with steps, triple windows.
+- `landmarks/fronten.ts`: 12 dormers on the street and 5 at the back, 5 low bays with a balcony each (slate, brick, three with iron rails, one of them green), ivy on number 33. The survey has these bays two storeys high, so `fronten-list.ts` holds the plans of five houses without them and the kit's own `building()` raises the walls. The styles of these five houses now stand in that file, not in the recipe.
 - Himmelreichallee, seen across: sett 2.2 m, brick path 2 m, verge with the planes 2.1 m, carriageway 9 m, verge 3.2 m, brick path 1.4 m, sett 1.7 m. The survey draws a carriageway of 6.6 m.
 - Cemetery: main and cross avenue of blocks between pale gutters with rows of limes, all side paths, hedges and their niches, the red court.
 
 ## Doubts
 
-- The garden sides of all houses, the upper floors of the clinic and the back of the shop are guessed: no free photo found.
+- The garden sides of all houses, the back of the shop, and the back and the side of the clinic towards the flats are guessed: no free photo found. The five dormers at the back have their size from the aerial picture and invented windows.
+- Dormers on the hipped roofs of numbers 29 to 35 lie in deep shade on the aerial picture: their place is good to about half a metre, their width to 0.3 m.
+- How deep and how long the ground floor of the clinic steps back is hidden by the hedge in every picture.
 - Plots that lie under crowns or in deep shade on the aerial picture are missing in the list or shifted.
 - Which leaf of the gate stands open differs from day to day; it follows the photo.
 - The two shelters stand where the street pictures show them, to about half a metre.
@@ -30,13 +39,15 @@
 
 - The steel exhaust sculpture before the insurance building is left out on purpose (RULES.md). Its paved square is empty.
 - Shop name, advertisements in the shelters and all lettering except the name of the cemetery at its gate.
-- Long flat dormers, the wide dormer of the villa at the car park, the curved front and round glass roof of the clinic, a balcony and ivy on the street fronts.
+- The front garden of the villa: low brick walls, shrubs and forsythia. A tall hedge stands there now. Flag, lamps and gull on its wall.
+- Quoins and mouldings of the bays are simplified. The long dormer of number 27 towards the south-east is still the kit's.
 - Traffic signs, manhole covers, road markings at the mouth of Annette-Allee.
 
 ## What the kit could not do
 
 - A recipe cannot take away surveyed road markings: the centre dashes north of about y 75 do not exist in reality.
-- Shutters are on every floor of a wall or on none. The villa at the car park has them upstairs only.
+- Shutters are on every floor of a wall or on none, and dormers have one width and no list of places. That is why the villa and the dormers are landmarks.
+- The kit draws a cornice where the survey cuts a wall into a lower and an upper piece. `fronten-list.ts` joins them.
 - Trees always have leaves: the bare avenue of the photo is not possible.
 
 ## Detail check
