@@ -1,5 +1,28 @@
 # 405_5757_c3: Prinzipalmarkt west side, Rothenburg, Domplatz south
 
+## Detail check
+
+- Level: Ultra
+- Buildings: Every front on Prinzipalmarkt, Rothenburg, Königsstraße, Ludgeristraße, Michaelisplatz and Domplatz was looked at on foot, the backs and roofs from above. Axes, dormers and gables of the 46 models were counted on photos. One surveyed body of a neighbour still covers the north front of the store. Domplatz 6, Rothenburg 2 and 11 and most backs are partly guessed, see Doubts.
+- Ground: Kerbs, setts, slabs and the small stones around the toilets follow the aerial picture. The pale lines on Domplatz lie 7.2 m apart. The west kerb of Prinzipalmarkt agrees with photos to 0.3 to 0.5 m. There is no open water except the basin of the bank.
+- Green: The limes of Domplatz stand where the tree register has them, in a slimmer form. A tree that grew into the wall beside Rothenburg 44 was moved clear of it. The copper beech of the bank and one upright oak are stand-ins.
+- Street: Lamps, bollards, bus stop, bicycle racks, benches, terraces, flower stall and parked cars were placed after photos and the aerial picture. Doors, arcades and passages are clear. Two bicycles that stood in others were moved.
+- Materials: Sandstone, brick, plaster and slate were chosen house by house from photos and looked at in sun and shade. Rain marks and worn feet of walls are set for each house.
+- Movement: The game's own walker went along 19 routes in both directions: pavements, all arcades, Geisbergweg, the lane to Michaelisplatz, the yard of the Borromaeum and the bank's forecourt. Largest step 0.3 m, never in the air. It was stopped at nine closed fronts. Two routes at the Borromaeum end at parked cars and planters. A car drove six routes at 24 km/h without touching anything: Prinzipalmarkt, Rothenburg and the south side of Domplatz, each both ways.
+- Views: 215.5,152,24 | 160,214,31 | 98,200,180 | 30,145,159 | 4,50,75 | 104,20,10 | 211,30,10
+- Cost: Near 1.34 million triangles of 1.4 allowed, far 41,900 of 60,000. In the photo views draw calls went from 251 to 303 before to 236 to 320 after, triangles in the frame with shadows from 8.8 to 11.5 million to 10.1 to 12.8 million. Time for a frame at the Schlossplatz did not change (18.6 and 18.5 ms at high on an Apple M1 Pro). Frame time inside this block was not measured on its own.
+- Remaining: The spots in `problems`, the parts under Doubts, and what the kit could not do. The triangle budget is nearly used up: new detail here has to replace old detail.
+- Measurements: Cameras solved from corners of the survey: hall of the government building 4.6 px at 1920 wide, bank 4.2 px at 1920, Rothenburg from the west 3.6 px at 1920, museum 5.1 px at 5336. The view down Prinzipalmarkt is less exact, 11 px at 3840. Fronts of Prinzipalmarkt to about 5 cm, bank's forecourt 0.3 to 0.5 m, Domplatz 6 heights 8 cm. Brightness (linear) photo and game, both in similar light: brick at Rothenburg 0.25 and 0.24, its sandstone 0.62 and 0.64, pillar of the bank 0.14 and 0.12. The brick is redder here (red to blue 2.0 against 1.3). The hall's stone wall and the setts of Domplatz were lit differently and could not be compared.
+- Review: Two fresh agents looked at the west and the east half without knowing the plans and named 22 faults. Put right and looked at again: houses one could walk into, a hip roof floating above its wall, a view through the back of the government building, café names cut by awnings, milky glass on the museum, a fence before the Borromaeum's gate. What was left stands in `problems`.
+
+## How it is built
+
+- 46 houses stand as models of their own. A block may have eight landmark entries, so the houses are gathered: `prinzipalmarkt-nord`, `prinzipalmarkt-sued`, `domplatz`, `rothenburg`, `ludgeri-koenigsstrasse`, `strasse`, `stadthausturm`, `lwl-museum`. Each of them only imports the files of its houses and places them. To change a house, change its own file.
+- Shared parts are in `markt-parts.ts` (arches, columns, shop fronts, windows, cornices, gables) and the `*-stein.ts` and `*-moebel.ts` files.
+- `strasse.ts` holds what stands on the ground: lamps, bollards, bicycles, benches, terraces, the flower stall. It also holds a wall at the back of the government building's front, seen only from the yard.
+- `sperren.ts` holds invisible walls (`CLOSED`). They stop the player at houses whose rooms are only modelled to be seen through the glass. After moving a front, walk against it.
+- The recipe of `405_5757_c4` hides the surveyed body of Prinzipalmarkt 38, which stands here as a model. One task may touch only one neighbour, so the same is still to do in `405_5757_d3`, see below.
+
 ## Sources
 
 - Geobasis NRW: building survey, terrain, surface model and aerial picture (dl-de/zero-2-0). OpenStreetMap for streets, lamps, bicycle racks and house numbers.
@@ -12,52 +35,43 @@
 - Stadthausturm: "MuensterStadtturmWestside", "MuensterStadtturmSouthside", "Münster, Stadthausturm -- 2014 -- 0269, 0278, 0279, 7877, 7878, 7879, 4754-8", "-- 2017 -- 2096, 6864", "-- 2018 -- 3702", "-- 2019 -- 3556, 3560", "-- 2021 -- 9465, 9467, 9469", "-- 2022 -- 0232", "Stadthausturm - Münster - 003 - Part 2", "Stadthausturm - Münster - 005 - Part 4", "Stadthausturm - Münster - 007 - Tower detail", "Stadthausturm - Münster - 008 - Tower detail", "NRW, Munster, Altstadt - Stadthausturm 03", "Münster, Historisches Rathaus und Stadthausturm -- 2025 -- 8781", "Münster, Prinzipalmarkt -- 2018 -- 2414", "2008-07-13 17.46 Münster, Stadhausturm".
 - Rothenburg 14 to 16, Rothenburg 2 and Domplatz 6: outlines from the official cadastral map (ALKIS, Geobasis NRW), heights from the surface model of 2024, roofs from the aerial picture. Photos: "Rothenburg14-16 Geschaeftshaus A IMG 0494", "Prinzipalmarkt 19 Geschäftshaus A IMG 1260", "Rothenburg03 ScotchSoda B IMG 0474a", "Münster, Geisbergweg -- 2016 -- 4191".
 - The LWL-Museum has its own sources in the head of `landmarks/lwl-museum.ts`.
+- Added for the models of December 2026: "Münster - Prinzipalmarkt" (April 2023), "Münster, Prinzipalmarkt -- 2014 -- 0274", "20230520 xl 1910 Bezirksregierung, Bibliothek 2", "Domplatz 8 Borromäum" A to G, "Münster, Stadtmodell am Michaelisplatz -- 2022 -- 1386", "Rothenburg 3, Geschäftshaus A IMG 1268", "Münster, Rothenburg 43-44 -- 2022 -- 4247, 4252". Every house lists its photos under `sources` in its own file.
+
 
 ## Doubts
 
-- Windows, floors and gables of Prinzipalmarkt 20 to 38 and 11 to 13 were measured by eye from the photos, not surveyed. Gable heights are estimates of about ±1 m.
-- Nos 25 and 26 are one straight wall in the survey. In reality No 25 is dark sandstone and No 26 red brick, each with its own gable. Here they share the brick and one gable.
-- Domplatz 6 (landmark `domplatz-6`): it replaces the surveyed house, whose front stood in the carriageway. The new outline is that of the cadastral map. No photo shows the front on the square. The four cafés are placed after the awnings and terraces in the aerial picture.
-- Königsstraße corner Rothenburg (the house with the glockenspiel) is sandstone in one part and brick in the next. The survey has one wall, so it is all sandstone.
-- Druffelscher Hof: the pediment over the sandstone centre, the balcony and the flight of steps are missing. A gable on the centre makes the kit join the three parts of the front into one wall.
-- No photo was found for Rothenburg 37 to 40, 47 to 49 and 17 to 20, for the rear buildings and for the yards. Their colours follow the aerial picture and the street.
-- Rothenburg 14 to 16 (landmark `rothenburg-14`): the photo shows the left half and the middle. The right half is assumed to be the same. The heights inside the front, and the windows on the side and in the yard, are estimates.
-- Shop windows on the ground floors of Rothenburg, Ludgeristraße and the arcades building: the photos show glass there, but number and width of the panes are mostly a guess. The names over the shops are invented.
-- Rothenburg 2 (landmark `rothenburg-2`): the photo IMG 1260 agrees in the outline, the number of windows and the dormers. The shop fronts inside the arcade are assumed.
-- Stadthausturm (landmark `stadthausturm`): ridge of the roof about 31 m, crown about 45 m, vane about 50 m, measured by eye. The lower walls to the north and east, the room behind the gates with its steps and door, and the time on the clock are assumed. The ornament is free work in the manner of the photos.
-- The low flat house at Ludgeristraße (205 to 209, 52 to 57) comes from the survey. No photo was found to check it.
-- The surveyed letter box at (95.6, 199.8) stands partly in front of a window of Domplatz 6.
-- A wall in the survey, 1.6 m high, divides the narrow south end of Geisbergweg at (90.5, 70 to 84.5). The way beside it is free.
-- The five parked cars between the museum and Domplatz 6 (30, 177 to 188) follow the aerial picture. The width of the asphalt there is read from it too.
-- The flower stall in front of Nos 34 and 35 follows the photo of 2017 (6882). It is four planters and three umbrellas.
-- The yards of the government building at about (134 to 174, 127 to 168) and (96 to 107, 132 to 158) are setts, read from the aerial picture.
-- Two trees at (240, 89.5) and (234.6, 90.3) are Robinia in the survey and are drawn as Acer because of the bark (see below).
-- The colour of the grass and the planting behind the government building is a guess; the aerial picture shows them in shadow.
-- The slabs south of Klemensstraße (223 to 250, 71 to 83) run up to the shop fronts, as in d3. The aerial picture is in deep shadow there.
+- Measured from solved photos: the fronts of Prinzipalmarkt 20 to 38 and 11 to 13, Rothenburg 3, 12, 44, 45 and 51 to 53, the hall of the government building, the bank, the Borromaeum. Backs, yards and roofs that no photo shows follow the survey and the aerial picture; their windows are guessed.
+- Rothenburg 11 is mostly guessed except for its stone, eaves, dormers and the outline of the flat roof. Rothenburg 14 to 16: the right half is assumed to be like the left. Rothenburg 2: the front on Ludgeristraße is guessed after the one on Prinzipalmarkt.
+- Domplatz 6: heights within 8 cm. The yard side, the west end and the door bays are guessed. The surveyed house stood in the carriageway; the outline is that of the cadastral map.
+- The store at Ludgeristraße 1: shop windows and hall are guessed.
+- No photo was found for Rothenburg 37 to 40, 47 to 49 and 17 to 20, nor for the yard wall of the wing beside Rothenburg 44.
+- Domplatz: the bus shelter comes from a night photo of 2014 and may be gone. How far the small stones reach around the toilets is assumed. The parked cars follow photos of 2019 and 2022 and the aerial picture of 2024. The posts of the bus stop are a guess. Two low stones of unknown use were left out.
+- Bank: the forecourt was measured from the photo of 2020 to about 0.3 to 0.5 m. The garden, the basin and the walls to the north and east are guessed.
+- Crossing and Königsstraße: pavers from photos of 2017 and 2019. The west kerb between y 30 and 50 is assumed. The use of the five-sided ring at (112, 47) is unknown.
+- Geisbergweg follows a photo of 2016, taken in the rain; two pale sunshades come from the aerial picture of 2024.
+- All shop names are invented. Shop windows and what lies in them are free work.
+- Stadthausturm: ridge about 31 m, crown about 45 m, vane about 50 m by eye. The lower walls to the north and east and the room behind the gates are assumed.
+- The low flat house at Ludgeristraße (205 to 209, 52 to 57) comes from the survey; no photo shows it. A surveyed wall divides the narrow south end of Geisbergweg at (90.5, 70 to 84.5).
 
-## Missing
+## Left out on purpose
 
-- LWL-Museum, left out on purpose because their makers were not found: the two lions, the heads on the portal, the two knights beside the great window and the two warriors beside the arms of Westphalia. Balls, smooth bosses and plain shafts stand for them. The showcase in the tip has three empty plinths, because what it shows changes. Built, because they are free: Saint George by Hugo Lederer (1871 to 1940) and the figure of Art over the portal by Wilhelm Bolte (1859 to 1941). Still protected and not built: the two reliefs by Josef Albers (died 1976) at Pferdegasse.
-- Stadthausturm: heads, masks, eagles, heralds and the dragon spout, because the sculptor is not known (see spec/RULES.md). Also the fan of wedge stones under the clock and the flower basket.
-- North of Stadthaus 1 there is an annex (222 to 228, 111 to 113.5) and a flat canopy (219 to 220.6, 103 to 107). Both belong to `405_5757_d3`.
-- Rothenburg 2: light well, glass roof, solar panels, wall lanterns, flower baskets and the grilles of the windows. Its arcade ends at a blank wall, because the passage through Ludgeristraße 115 and 114 is not built.
-- Rothenburg 14 to 16: plain rings stand for the reliefs. The signs, the fire wall towards No 13 and the roof windows are missing, and the yard roof is simplified.
-- The arcades building: the glass canopy at the corner (108 to 118, 41 to 50), the glass roofs, and the opening two storeys high at the west end.
-- Dormers in green copper on the Collegium Borromaeum, the oriel of Königsstraße 59, the carving on the gables.
-- The fountain on Michaelisplatz, the city model, the market stalls. The works of art listed in the survey are left out on purpose.
-- The new wing of the museum stands mostly in `405_5757_b3`. Its own simpler model of the wing was taken out of that recipe, and so was the sign that belonged to it; the café tables there stand on this terrace. The last row of the setts in `terrace()` (`lwl-museum-new.ts`) follows the kerb of Rothenburg as `405_5757_b3` draws it.
-- `405_5757_c2` to the south has no recipe: the slabs of Königsstraße end in a colour edge at y 0, and a pink house stands behind it.
+- Works whose makers were not found, or who died less than 70 years ago (see spec/RULES.md): the mask on No 13, the lion's head and the wreath figure, the figure on the gable of No 34, the post horn on No 35, the carving on No 32, the eagle at the Arkaden, the relief in the pediment of the Borromaeum, the reliefs at Rothenburg 14 to 16 and 31 and Michaelisplatz 9, the painting and the city model in the foyer of the bank, the figure of its fountain, the pattern on Picassoplatz, the city model on Michaelisplatz. Plain shapes stand for them.
+- LWL-Museum: the two lions, the heads on the portal, the two knights, the two warriors, and the two reliefs by Josef Albers (died 1976) at Pferdegasse. Built, because they are free: Saint George by Hugo Lederer (1871 to 1940) and the figure of Art by Wilhelm Bolte (1859 to 1941).
+- Stadthausturm: heads, masks, eagles, heralds and the dragon spout.
+
+## For the neighbours
+
+- `405_5757_c4`, `405_5757_d3`, `405_5757_d4`: the west kerb of the Prinzipalmarkt is drawn about 3 m too far out. Here it was measured from the aerial picture and agrees with photos to 0.3 to 0.5 m.
+- `405_5757_b3`: strips of grass cross the pavements at x -6 to 0 (y about 56.5, 47 to 49, 211 to 213 and 220).
+- `405_5757_d3`: the piece `UUID_4f8f05db-86eb-41e2-8f3c-751b8ebbd8d5` covers the north front of the store at Ludgeristraße 1 with plainer windows and cuts its roof edge. The whole store stands here as a model: put the id into `hide` there.
+- `405_5757_d3`: the annex north of Stadthaus 1 (222 to 228, 111 to 113.5) is missing.
+- `405_5757_c2` has no recipe: the slabs of Königsstraße end in a colour edge at y 0.
 
 ## What the kit could not do
 
-- The three parasols come out red, red and green; the pale one is never drawn. Umbrellas here are cream in reality; the green ones were taken.
-- One wall can have only one material and one gable, and pieces of a front in one line are joined as soon as one of them gets a gable. This hits Nos 25/26, the corner of Königsstraße and the Druffelscher Hof.
-- A surveyed shop cannot be switched off on a house without an arcade, for example the shop front at the south end of the Druffelscher Hof (112, -3).
-- Robinia trees get a white bark like a birch, for example at (240, 89.5).
-- The prop `tub` is an empty wooden box, and beds narrower than about 1 m stay nearly bare. Planters stand there instead.
-- Windows in `rows` that do not fit the wall are left out without a word from `check.ts`.
-- The recipe cannot add or move a building where the survey is wrong or has a gap.
-- The end of a passage is a closed wall where the corner of the house is bevelled. At the arcades building (117, 45) the real opening is two storeys high; the kit cannot build that, it needs a landmark.
-- The recipe cannot move the posts with street names. They take the first free spot beside a junction. At the crossing the corners of the pavements in `paint` were cut so that two posts do not stand in each other. Look at (193, 116) and (197, 110) after any change there.
-- The wall above a door is not plastered down to the ground floor band. The automatic door at Königsstraße 59 (97.2, 18.8) is therefore switched off; the real one is missing.
-- The names over the shops are drawn by lot, so neighbours can get the same one. Three houses on Prinzipalmarkt got other invented names by hand (`shop`). In the arcades building at Rothenburg some names still come twice. `kit/names.ts` can also draw "Münsterländer Bank", which is close to the name of a real bank in Münster; it still stands at (94, 33) and (164, 77).
+- Small setts laid in arcs, openings in the ground (stairs of the toilets are painted), brick with dark joints, roof colour by side, paint that turns its pattern.
+- Tiles look pale at flat angles, for example on Domplatz 6 from afar.
+- Thin bright lines at the foot of walls and at steps of 4 to 5 cm: sunlight leaks past the shadow.
+- Blocks meet with a step of up to 1 cm, seen as a thin bright line at y 0, x 203 to 209.
+- Street-name posts cannot be moved. Shops of the kit cannot be switched off for one wall. The reveal of a kit window takes the material of the wall even in a plastered ground floor (63, 59).
+- An upright oak and a copper beech are missing: poplar form and a green beech stand for them.

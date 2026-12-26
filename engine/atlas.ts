@@ -1,6 +1,7 @@
 // The paper side of the game: minimap in the corner, full map on M, both drawn from the same sheets.
 import { blockIdAt, tileOf } from '../pipeline/geo.ts'
 import { blockLabels, gridLabel } from '../site/grid.ts'
+import { modelLabel } from '../site/attribution.ts'
 import { ALL, COLOUR, LEVELS, levelName, type Level } from '../site/levels.ts'
 import { distance, type Directions, type Point, type RequestRoute, type RouteResult } from './route.ts'
 import { locationOf, locationText } from './location.ts'
@@ -552,7 +553,8 @@ export class Atlas {
     if (b && !this.grid) info.textContent = locationOf(m).block
     if (b) {
       if (this.grid) info.replaceChildren(detailLabel(b.meta.level ?? 1), ' detail · ' + b.id)
-      if (this.grid && b.meta.by?.length) info.append(document.createElement('br'), 'By ' + b.meta.by.join(', '))
+      if (this.grid && b.meta.by?.length)
+        info.append(document.createElement('br'), 'By ' + b.meta.by.join(', ') + ' · ' + modelLabel(b.meta.agents))
     }
     button.hidden = !plan
     button.textContent = this.picked ? 'Set destination' : 'Clear route'

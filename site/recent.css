@@ -109,7 +109,7 @@
   display: grid;
   width: 100%;
   padding: clamp(7px, 1.22vh, 14px) var(--inset);
-  grid-template-columns: var(--thumb) minmax(0, 1fr) 44px;
+  grid-template-columns: var(--thumb) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   column-gap: var(--gap);
   line-height: 1.2;
@@ -131,6 +131,7 @@
   position: absolute;
 }
 .build-name strong {
+  margin-right: 50px;
   font-size: 16px;
   letter-spacing: -0.025em;
   font-weight: 800;
@@ -139,8 +140,15 @@
 .build-name small {
   font-size: 12px;
   color: var(--grey);
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  overflow-wrap: anywhere;
   margin: 3px 0 0;
+}
+.build-name small span + span::before {
+  content: '·';
+  margin-right: 6px;
 }
 .build-list time {
   font-size: 12px;
@@ -163,7 +171,8 @@
   border-radius: 2px;
 }
 .build-list .grade {
-  grid-column: 2/4;
+  grid-column: 2;
+  justify-self: start;
   margin-top: 10px;
 }
 .teleport {
@@ -340,8 +349,7 @@
   background: var(--field);
   border-radius: 6px;
 }
-.build-name strong,
-.build-name small {
+.build-name strong {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

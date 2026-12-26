@@ -1,5 +1,6 @@
 import type { Board } from '../tools/board.ts'
 import { assignment } from './assignment.ts'
+import { modelLabel, modelsFor } from './attribution.ts'
 import { taken } from './claims.ts'
 import { type Germany } from './city.ts'
 import { $, base, copyButtons, el, loadBoard, n } from './common.ts'
@@ -144,7 +145,17 @@ function start(b: Board, de: Germany) {
       return row(
         i + 1,
         false,
-        el('a', { className: 'person', href: `https://github.com/${encodeURIComponent(s.name)}` }, avatar(s.name), `@${s.name}`),
+        el(
+          'a',
+          { className: 'person', href: `https://github.com/${encodeURIComponent(s.name)}` },
+          avatar(s.name),
+          el(
+            'span',
+            {},
+            `@${s.name}`,
+            el('span', { className: 'model-credit', textContent: modelLabel(blocks.flatMap(k => modelsFor(k, s.name))) }),
+          ),
+        ),
         el('strong', { textContent: n(Math.round(s.points)) }),
         el(
           'div',
