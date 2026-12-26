@@ -17,7 +17,8 @@
   ],
   "landmarks": [
     { "src": "villa-terfloth", "replaces": ["UUID_e839548c-ba12-48d1-8fe2-3fbe955437dc", "UUID_ab3e3f60-d66a-42d8-ab55-5266ee32be69", "UUID_fdc42063-57c0-4ad5-af65-0becf35fe7e9"] },
-    { "src": "fronten", "replaces": ["DENW49AL0000a49i", "DENW49AL0000a48A", "UUID_f8467621-6a86-43df-9e79-4d16c9d13875", "UUID_8405dab0-ed31-4f06-b6ed-3e4bda5505e3", "DENW49AL0000a4Bm", "DENW49AL0000a4B5", "DENW49AL0000a4B6"] }
+    { "src": "fronten", "replaces": ["DENW49AL0000a49i", "DENW49AL0000a48A", "UUID_f8467621-6a86-43df-9e79-4d16c9d13875", "UUID_8405dab0-ed31-4f06-b6ed-3e4bda5505e3", "DENW49AL0000a4Bm", "DENW49AL0000a4B5", "DENW49AL0000a4B6"] },
+    { "src": "umrisse", "replaces": ["UUID_ce3a7bca-4d97-4fb5-95a4-2c8a9119c528", "DENW49AL0000a4yv"] }
   ],
   "buildings": {
     "DENW49AL0000a4AR": { "style": "block-60s", "bands": false, "balconies": 0, "floors": 3, "win": { "w": 1.4, "h": 1.45 }, "wall": { "mat": "brick", "tint": "#74392f" }, "roof": { "mat": "roof-tile", "tint": "#8d4a35" }, "bay": 3.4, "eave": 0.6, "wear": 0.9 },
@@ -116,7 +117,8 @@
     { "s": "paving", "r": "walk", "tint": "#746a62", "p": [[223.6, 131.8], [224.4, 143], [227.3, 143], [229, 139.5], [229, 134.3], [240, 134], [240, 131.6]] },
     { "s": "asphalt", "r": "lane", "tint": "#5a5958", "p": [[163, 190], [171, 187.5], [178, 166], [187, 158], [187, 146], [184, 131], [178, 132], [172, 148], [165, 166], [160, 176]] },
     { "s": "sett", "r": "lane", "tint": "#6a655d", "p": [[173.9, 67], [172.4, 72.2], [181, 74], [190, 74.5], [191, 70.6], [181.5, 69]] },
-    { "s": "paving", "r": "walk", "tint": "#746a62", "p": [[174.9, 63], [174.7, 64.5], [180, 65.4], [180.3, 63.8]] }
+    { "s": "paving", "r": "walk", "tint": "#746a62", "p": [[174.9, 63], [174.7, 64.5], [180, 65.4], [180.3, 63.8]] },
+    { "s": "paving", "r": "yard", "tint": "#7c7467", "p": [[24.4, 189.5], [24.1, 202.9], [31.4, 202.7], [31.3, 197.2], [46.4, 196.8], [46.2, 189.2], [31, 187.8]] }
   ],
   "repaint": [
     [85, 140, "dirt"]
