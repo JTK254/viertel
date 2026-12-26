@@ -5,7 +5,7 @@
   "about": "The harbour end of the Aasee: two dark brick pavilions on a terrace above the promenade, wooden decks, pedal boats and dinghies at three jetties, and the yellow stone bridge where the Aa leaves the lake.",
   "view": [31, 207, 62, 4, 62],
   "compared": [
-    { "view": [-35.45, 205.87, 78.48, 3.88, 45.68, 2.4], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Restaurant_-A2_am_See-_--_2016_--_2369.jpg", "by": "Dietmar Rabich, CC BY-SA 4.0", "differs": "The photo shows May trees with few leaves, people, bicycles and brand names that are left out. The game lake is greener and has green patches the real one lacks." }
+    { "view": [-35.45, 205.87, 78.48, 3.88, 45.68, 2.4], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Restaurant_-A2_am_See-_--_2016_--_2369.jpg", "by": "Dietmar Rabich, CC BY-SA 4.0", "differs": "Steps and wooden deck in front belong to the block next door and are not merged yet: the game shows lawn. Its trees are in full leaf, the lake is greener with patches, and the glass is paler. People, bicycles and brand names are left out." }
   ],
   "problems": [
     [60, 226, "ground", "The terrain model climbs by up to 50 cm towards the lower shop fronts, so the feet of doors and glass stand in the ground there."],
