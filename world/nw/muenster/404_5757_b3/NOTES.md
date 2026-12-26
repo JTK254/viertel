@@ -43,7 +43,7 @@
 - Green: survey trees of the old hospital garden removed where the campus stands (157), street trees kept, hedges along the hospital, the villas and the moat. The main door stays in sight.
 - Street: lamps, signals and signs from the survey, gate piers, bicycle stands, bus stop, cabinet, garden walls and rows of parked cars after the street pictures. Doors and crossings are clear.
 - Materials: dark red brick, sandstone and tile of the hospital, slate and rough stone of the corner house, concrete balconies. Looked at in sun and shade beside two photos.
-- Movement: MOVEMENT
+- Movement: walked by the game's own walker. 35 routes on pavements, crossings, paths, the car park, the court and up to the hospital doors and the shop ended where they should. Two parked rows stood too close to the walks and were moved, then the routes were walked again. Five walks against walls and doors of the hospital and the campus were stopped; at the corner house the walker slid along the wall and did not get in. One walk fell into the moat through a gap before the hedge at about 120, 144; a hedge closes it now, and the walk was repeated. Not driven by car. Hospital and corner house looked at from near and from 200 m and more
 - Views: 153.4,138.6,225 | 146,100,185 | 226.4,175.5,209 | 30,133,85 | 149,137,75
-- Cost: COST
+- Cost: hospital 44,165 triangles (4,058 from afar), campus 14,391 (2,307), corner house 3,402 (940), balconies 724; 141 kB together. Postcard view 275 to 309 draw calls, 3.45 to 3.42 M triangles. One frame at high, 2560 x 1440: 13.1 to 13.2 ms, medium: 9.7 to 9.7 ms, both within chance (Radeon RX 5700 XT, measured at the Schlossplatz, not in this block)
 - Remaining: see Doubts and Missing. For Ultra: fronts of the campus once they can be seen, the railing and cellar windows, a second measured side of the hospital.
