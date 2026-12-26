@@ -40,7 +40,18 @@ function lid(m: Mesh, w: number, d: number, z: number, p: Paint, y = 0) {
 }
 /** Clipped box ball. */
 const ball = (m: Mesh, x: number, y: number, r: number, tint: string) =>
-  lathe(m, [x, y, 0.02], [[r * 0.65, 0], [r, r * 0.6], [r * 0.8, r * 1.35], [0, r * 1.78]], 6, { mat: 'foliage', tint })
+  lathe(
+    m,
+    [x, y, 0.02],
+    [
+      [r * 0.65, 0],
+      [r, r * 0.6],
+      [r * 0.8, r * 1.35],
+      [0, r * 1.78],
+    ],
+    6,
+    { mat: 'foliage', tint },
+  )
 
 type Shape = 'slab' | 'round' | 'cross' | 'low' | 'wide' | 'pillar' | 'rough'
 /** The stone stands at the back of the plot and looks to −y. */
@@ -77,7 +88,19 @@ function monument(m: Mesh, kind: Shape, y: number, tint: string) {
         b = ring[(k + 1) % ring.length]
       m.face([a, [a[0], a[1] + 0.18, a[2]], [b[0], b[1] + 0.18, b[2]], b])
     }
-  } else lathe(m, [0, y, -0.2], [[0.42, 0], [0.4, 0.55], [0.27, 0.95], [0, 1.08]], 6, { mat: 'rustic', tint })
+  } else
+    lathe(
+      m,
+      [0, y, -0.2],
+      [
+        [0.42, 0],
+        [0.4, 0.55],
+        [0.27, 0.95],
+        [0, 1.08],
+      ],
+      6,
+      { mat: 'rustic', tint },
+    )
 }
 function lantern(m: Mesh, x: number, y: number) {
   box(m, [x, y, 0], 0.12, 0.12, 0.23, 0, { mat: 'metal', tint: '#5f5340' })
@@ -85,7 +108,17 @@ function lantern(m: Mesh, x: number, y: number) {
 function flowers(m: Mesh, r: ReturnType<typeof random>, x: number, y: number) {
   const tint = r.pick(BLOOM)
   box(m, [x, y, 0], 0.2, 0.2, 0.16, 0.4, { mat: 'plain', tint: '#4a3a32' })
-  lathe(m, [x, y, 0.13], [[0.13, 0], [0.17, 0.09], [0, r.range(0.17, 0.26)]], 6, { mat: 'foliage', tint })
+  lathe(
+    m,
+    [x, y, 0.13],
+    [
+      [0.13, 0],
+      [0.17, 0.09],
+      [0, r.range(0.17, 0.26)],
+    ],
+    6,
+    { mat: 'foliage', tint },
+  )
 }
 
 function grave(kind: number, fine: boolean): Part {
@@ -120,13 +153,34 @@ function grave(kind: number, fine: boolean): Part {
   kerb(m, w, d, h, t, stone(KERBS[(k * 5 + (double ? 2 : 0)) % 8]))
   // what lies inside: soil, small leaves or fine gravel; now and then a stone plate
   const fill = (['soil', 'leaf', 'soil', 'leaf', 'gravel', 'soil', 'leaf', 'soil'] as const)[k]
-  lid(m, w - t * 2, d - t * 2, h - 0.012, fill === 'soil' ? { mat: 'soil', tint: '#46362a' } : fill === 'leaf' ? { mat: 'foliage', tint: LEAF[k % 4] } : { mat: 'gravel', tint: '#7a7266' })
+  lid(
+    m,
+    w - t * 2,
+    d - t * 2,
+    h - 0.012,
+    fill === 'soil'
+      ? { mat: 'soil', tint: '#46362a' }
+      : fill === 'leaf'
+        ? { mat: 'foliage', tint: LEAF[k % 4] }
+        : { mat: 'gravel', tint: '#7a7266' },
+  )
   monument(m, shape, back, tint)
   if (k === 2 || k === 7) box(m, [0, -d * 0.12, 0], w * 0.45, d * 0.32, 0.13, 0, stone(tint))
   if (double) {
     ball(m, -0.75, back - 0.05, r.range(0.24, 0.36), LEAF[k % 4])
     if (k % 3 === 1) ball(m, 0.78, back - 0.12, r.range(0.2, 0.42), LEAF[(k + 1) % 4])
-    if (k % 2) lathe(m, [r.range(-0.3, 0.3), -0.35, 0], [[0.5, 0], [0.42, 0.13], [0, 0.17]], 6, { mat: 'foliage', tint: LEAF[(k + 2) % 4] })
+    if (k % 2)
+      lathe(
+        m,
+        [r.range(-0.3, 0.3), -0.35, 0],
+        [
+          [0.5, 0],
+          [0.42, 0.13],
+          [0, 0.17],
+        ],
+        6,
+        { mat: 'foliage', tint: LEAF[(k + 2) % 4] },
+      )
     if (k % 2) lantern(m, 0.35, back - 0.42)
     flowers(m, r, -0.3, back - 0.5)
   } else if (urn) flowers(m, r, 0.22, 0.05)

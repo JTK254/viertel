@@ -29,12 +29,27 @@ export default landmark({
       post = new Part(),
       pier = new Part()
     // 0.85 m wide, 0.95 m high, legs a little apart at the foot
-    const arc: V3[] = [[-0.45, 0, -0.2], [-0.4, 0, 0.55]]
+    const arc: V3[] = [
+      [-0.45, 0, -0.2],
+      [-0.4, 0, 0.55],
+    ]
     for (let k = 1; k < 6; k++) arc.push([-0.4 * Math.cos((k / 6) * Math.PI), 0, 0.55 + 0.4 * Math.sin((k / 6) * Math.PI)])
     arc.push([0.4, 0, 0.55], [0.45, 0, -0.2])
     if (fine) tube(hoop.m, arc, 0.03, 7, STEEL)
     box(hoop.hit, [0, 0, -0.2], 0.9, 0.08, 1.15, 0)
-    if (fine) lathe(post.m, [0, 0, -0.3], [[0.075, 0], [0.072, 1.2], [0.055, 1.24], [0, 1.25]], 8, TIMBER)
+    if (fine)
+      lathe(
+        post.m,
+        [0, 0, -0.3],
+        [
+          [0.075, 0],
+          [0.072, 1.2],
+          [0.055, 1.24],
+          [0, 1.25],
+        ],
+        8,
+        TIMBER,
+      )
     box(post.hit, [0, 0, -0.3], 0.15, 0.15, 1.25, 0)
     box(pier.m, [0, 0, -0.3], 0.62, 0.62, 2.5, 0, BRICK)
     box(pier.m, [0, 0, 2.2], 0.76, 0.76, 0.14, 0, STONE, true)
@@ -42,7 +57,11 @@ export default landmark({
     for (const [x, y, z, turn] of LIMES)
       for (const side of [-0.62, 0.62]) out.put(hoop, [x + Math.cos(turn) * side, y + Math.sin(turn) * side, z], turn + Math.PI / 2)
     for (const [x, y, z] of POSTS) out.put(post, [x, y, z])
-    for (const [x, y, z] of [[177.6, 84.4, 3.64], [170.9, 80, 3.76]] as const) out.put(pier, [x, y, z], 0.6)
+    for (const [x, y, z] of [
+      [177.6, 84.4, 3.64],
+      [170.9, 80, 3.76],
+    ] as const)
+      out.put(pier, [x, y, z], 0.6)
     // garden wall of the villas, old wall through the cemetery, and its brick wall on the street, all under a stone coping
     for (const [x, y, z, l, w, h, turn, kind] of WALLS) {
       box(out.m, [x, y, z - 0.6], l, w, h + 0.6, turn, [SMOOTH, OLD, BRICK][kind])
