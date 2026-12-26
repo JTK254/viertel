@@ -40,7 +40,7 @@ function lid(m: Mesh, w: number, d: number, z: number, p: Paint, y = 0) {
 }
 /** Clipped box ball. */
 const ball = (m: Mesh, x: number, y: number, r: number, tint: string) =>
-  lathe(m, [x, y, 0.02], [[r * 0.55, 0], [r, r * 0.75], [r * 0.6, r * 1.55], [0, r * 1.75]], 6, { mat: 'foliage', tint })
+  lathe(m, [x, y, 0.02], [[r * 0.65, 0], [r, r * 0.6], [r * 0.8, r * 1.35], [0, r * 1.78]], 6, { mat: 'foliage', tint })
 
 type Shape = 'slab' | 'round' | 'cross' | 'low' | 'wide' | 'pillar' | 'rough'
 /** The stone stands at the back of the plot and looks to −y. */
@@ -80,12 +80,12 @@ function monument(m: Mesh, kind: Shape, y: number, tint: string) {
   } else lathe(m, [0, y, -0.2], [[0.42, 0], [0.4, 0.55], [0.27, 0.95], [0, 1.08]], 6, { mat: 'rustic', tint })
 }
 function lantern(m: Mesh, x: number, y: number) {
-  box(m, [x, y, 0], 0.12, 0.12, 0.23, 0, { mat: "metal", tint: "#5f5340" })
+  box(m, [x, y, 0], 0.12, 0.12, 0.23, 0, { mat: 'metal', tint: '#5f5340' })
 }
 function flowers(m: Mesh, r: ReturnType<typeof random>, x: number, y: number) {
   const tint = r.pick(BLOOM)
-  box(m, [x, y, 0], 0.2, 0.2, 0.16, 0.4, { mat: "plain", tint: "#4a3a32" })
-  for (let k = 0; k < 3; k++) box(m, [x + r.range(-0.1, 0.1), y + r.range(-0.1, 0.1), 0.15], 0.11, 0.11, r.range(0.08, 0.2), k, { mat: "foliage", tint })
+  box(m, [x, y, 0], 0.2, 0.2, 0.16, 0.4, { mat: 'plain', tint: '#4a3a32' })
+  lathe(m, [x, y, 0.13], [[0.13, 0], [0.17, 0.09], [0, r.range(0.17, 0.26)]], 6, { mat: 'foliage', tint })
 }
 
 function grave(kind: number, fine: boolean): Part {
@@ -126,14 +126,14 @@ function grave(kind: number, fine: boolean): Part {
   if (double) {
     ball(m, -0.75, back - 0.05, r.range(0.24, 0.36), LEAF[k % 4])
     if (k % 3 === 1) ball(m, 0.78, back - 0.12, r.range(0.2, 0.42), LEAF[(k + 1) % 4])
-    if (k % 2) lathe(m, [r.range(-0.3, 0.3), -0.35, 0], [[0.5, 0], [0.42, 0.13], [0, 0.17]], 7, { mat: 'foliage', tint: LEAF[(k + 2) % 4] })
-    lantern(m, 0.35, back - 0.42)
+    if (k % 2) lathe(m, [r.range(-0.3, 0.3), -0.35, 0], [[0.5, 0], [0.42, 0.13], [0, 0.17]], 6, { mat: 'foliage', tint: LEAF[(k + 2) % 4] })
+    if (k % 2) lantern(m, 0.35, back - 0.42)
     flowers(m, r, -0.3, back - 0.5)
   } else if (urn) flowers(m, r, 0.22, 0.05)
   else {
     if (k % 2) ball(m, 0.24, -0.35, 0.2, LEAF[k % 4])
-    if (k % 3) lantern(m, -0.28, back - 0.35)
-    if (k % 3 !== 1) flowers(m, r, 0.2, back - 0.4)
+    if (k % 3 === 2) lantern(m, -0.28, back - 0.35)
+    if (k % 2 === 0) flowers(m, r, 0.2, back - 0.4)
   }
   // Only the stones stop a walker; kerbs are low enough to step over.
   if (shape === 'wide' || shape === 'pillar') box(out.hit, [0, back, -0.2], shape === 'wide' ? 1.3 : 0.62, 0.4, 1.2, 0)
