@@ -26,7 +26,17 @@ const ARCHES = [
   { u0: 26.3, u1: 29.2, spring: 55.4, top: 56.95 },
 ]
 /** Height of the carriageway, x and z. It meets the ground at both ends. */
-const ROAD: V2[] = [[118, 58.08], [122, 58.11], [126, 58.17], [133, 58.22], [142, 58.25], [150, 58.22], [156, 58.19], [160, 58.17], [166, 58.17]]
+const ROAD: V2[] = [
+  [118, 58.08],
+  [122, 58.11],
+  [126, 58.17],
+  [133, 58.22],
+  [142, 58.25],
+  [150, 58.22],
+  [156, 58.19],
+  [160, 58.17],
+  [166, 58.17],
+]
 const road = (x: number) => {
   let i = 1
   while (i < ROAD.length - 1 && ROAD[i][0] < x) i++
@@ -73,10 +83,11 @@ export default landmark({
         ]
       })
     // ---- both faces, in one piece each
-    for (const [f, turned] of [[S, false], [N, true]] as const) {
-      const foot = turned
-          ? [...holes].reverse().map(h => [...h].reverse().map(([u, z]): V2 => [L - u, z]))
-          : holes,
+    for (const [f, turned] of [
+      [S, false],
+      [N, true],
+    ] as const) {
+      const foot = turned ? [...holes].reverse().map(h => [...h].reverse().map(([u, z]): V2 => [L - u, z])) : holes,
         ring = [[0, FOOT] as V2, ...foot.flat(), [L, FOOT] as V2, [L, 58.2] as V2, [0, 58.2] as V2].map(([u, z]) => f.at(u, z))
       m.face(ring, YELLOW)
       hit.face(ring)
@@ -88,27 +99,55 @@ export default landmark({
             size = arc[arc.length - 1][0] - arc[0][0] > 5 ? 0.68 : 0.42,
             cut = size > 0.5 ? 3 : 1,
             all: V2[] = arc.flatMap((q, i) =>
-              i + 1 < arc.length ? Array.from({ length: cut }, (_, k): V2 => [q[0] + ((arc[i + 1][0] - q[0]) * k) / cut, q[1] + ((arc[i + 1][1] - q[1]) * k) / cut]) : [q],
+              i + 1 < arc.length
+                ? Array.from({ length: cut }, (_, k): V2 => [
+                    q[0] + ((arc[i + 1][0] - q[0]) * k) / cut,
+                    q[1] + ((arc[i + 1][1] - q[1]) * k) / cut,
+                  ])
+                : [q],
             ),
             outer = all.map(([u, z]): V2 => {
-              const dx = (u - c) / ((arc[arc.length - 1][0] - c) ** 2),
-                dz = (z - arc[0][1]) / ((Math.max(...arc.map(q => q[1])) - arc[0][1]) ** 2),
+              const dx = (u - c) / (arc[arc.length - 1][0] - c) ** 2,
+                dz = (z - arc[0][1]) / (Math.max(...arc.map(q => q[1])) - arc[0][1]) ** 2,
                 l = Math.hypot(dx, dz) || 1
               return [u + (dx / l) * size, z + (dz / l) * size]
             })
           for (let i = 0; i + 1 < all.length; i++)
-            m.face([f.at(...all[i], 0.03), f.at(...all[i + 1], 0.03), f.at(...outer[i + 1], 0.03), f.at(...outer[i], 0.03)], RING[(i * 7 + (i >> 2)) % 4])
+            m.face(
+              [f.at(...all[i], 0.03), f.at(...all[i + 1], 0.03), f.at(...outer[i + 1], 0.03), f.at(...outer[i], 0.03)],
+              RING[(i * 7 + (i >> 2)) % 4],
+            )
         }
       // concrete band under the railing
       const [a, b] = turned ? [north(L), north(0)] : [A, B]
-      sweep(m, [a, b], [[0, 58.0], [0.2, 58.05], [0.2, 58.42], [-0.3, 58.42], [-0.3, 58.1]], 0, CONCRETE)
-      rail(out, [[...(turned ? N : S).at(0, 0, -0.05).slice(0, 2), 58.42] as unknown as V3, [...f.at(L, 0, -0.05).slice(0, 2), 58.42] as unknown as V3], fine, {
-        h: 1.08,
-        bars: 1,
-        upright: 0.13,
-        post: 2.4,
-        paint: GREEN,
-      })
+      sweep(
+        m,
+        [a, b],
+        [
+          [0, 58.0],
+          [0.2, 58.05],
+          [0.2, 58.42],
+          [-0.3, 58.42],
+          [-0.3, 58.1],
+        ],
+        0,
+        CONCRETE,
+      )
+      rail(
+        out,
+        [
+          [...(turned ? N : S).at(0, 0, -0.05).slice(0, 2), 58.42] as unknown as V3,
+          [...f.at(L, 0, -0.05).slice(0, 2), 58.42] as unknown as V3,
+        ],
+        fine,
+        {
+          h: 1.08,
+          bars: 1,
+          upright: 0.13,
+          post: 2.4,
+          paint: GREEN,
+        },
+      )
     }
     // ---- the vaults through the bridge
     for (const h of holes)
@@ -157,8 +196,20 @@ export default landmark({
       half = 1.12
     deck(out, plank(W, E, 2.24), floor - 0.22, floor, { mat: 'wood', tint: '#6b4a3d', turn: true }, WHITE)
     m.face([at(0, half, floor - 0.22), at(span, half, floor - 0.22), at(span, -half, floor - 0.22), at(0, -half, floor - 0.22)], CONCRETE)
-    for (const [u, end, z] of [[0, -2.1, 54.64], [span, span + 2.1, 54.56]]) {
-      const [l, r] = u < end ? [[u, floor], [end, z]] : [[end, z], [u, floor]]
+    for (const [u, end, z] of [
+      [0, -2.1, 54.64],
+      [span, span + 2.1, 54.56],
+    ]) {
+      const [l, r] =
+        u < end
+          ? [
+              [u, floor],
+              [end, z],
+            ]
+          : [
+              [end, z],
+              [u, floor],
+            ]
       const q = [at(l[0], -half - 0.1, l[1]), at(r[0], -half - 0.1, r[1]), at(r[0], half + 0.1, r[1]), at(l[0], half + 0.1, l[1])]
       m.face(q, { mat: 'concrete', tint: '#a3a19a' })
       hit.face(q)
@@ -181,25 +232,86 @@ export default landmark({
       hit.face([at(span, v, floor), at(0, v, floor), at(0, v, floor + 1.15), at(span, v, floor + 1.15)])
     }
     // two piers, pointed like boats
-    for (const [x, y] of [[134.45, 220.95], [141.7, 219.4]]) {
+    for (const [x, y] of [
+      [134.45, 220.95],
+      [141.7, 219.4],
+    ]) {
       const c = Math.cos(-0.226),
         s = Math.sin(-0.226),
         q = (a: number, b: number): V2 => [x + a * c - b * s, y + a * s + b * c]
       prism(m, [q(-0.45, -2.6), q(0, -3.4), q(0.45, -2.6), q(0.45, 2.6), q(0, 3.4), q(-0.45, 2.6)], 52.9, 54.6, CONCRETE)
     }
     // ---- the landing stage: a concrete deck between sheets of rusty steel
-    deck(out, [[154.7, 209], [160, 206.6], [162.2, 212.1], [161.7, 213.6], [156.6, 213.8]], 53.2, 54.86, { mat: 'concrete', tint: '#8f897e' }, RUST)
-    rail(out, [[156.45, 213.4, 54.86], [154.95, 209.15, 54.86]], fine, { h: 1.05 })
-    rail(out, [[159.9, 206.95, 54.86], [161.95, 212.1, 54.86]], fine, { h: 1.05 })
-    rail(out, [[147.9, 217.1, 54.6], [149, 215.6, 54.62], [151, 214.7, 54.68], [156.3, 213.5, 54.82]], fine, { h: 1.05 })
+    deck(
+      out,
+      [
+        [154.7, 209],
+        [160, 206.6],
+        [162.2, 212.1],
+        [161.7, 213.6],
+        [156.6, 213.8],
+      ],
+      53.2,
+      54.86,
+      { mat: 'concrete', tint: '#8f897e' },
+      RUST,
+    )
+    rail(
+      out,
+      [
+        [156.45, 213.4, 54.86],
+        [154.95, 209.15, 54.86],
+      ],
+      fine,
+      { h: 1.05 },
+    )
+    rail(
+      out,
+      [
+        [159.9, 206.95, 54.86],
+        [161.95, 212.1, 54.86],
+      ],
+      fine,
+      { h: 1.05 },
+    )
+    rail(
+      out,
+      [
+        [147.9, 217.1, 54.6],
+        [149, 215.6, 54.62],
+        [151, 214.7, 54.68],
+        [156.3, 213.5, 54.82],
+      ],
+      fine,
+      { h: 1.05 },
+    )
     if (fine) {
       box(m, [161.5, 211.3, 54.86], 0.34, 0.3, 1.45, -0.4, { mat: 'metal', tint: '#6a6e70' })
       box(hit, [161.5, 211.3, 54.86], 0.34, 0.3, 1.45, -0.4)
-      for (const [x, y] of [[154.85, 208.75], [160.1, 206.35]]) box(m, [x, y, 53.2], 0.16, 0.16, 2.4, 0, STEEL)
+      for (const [x, y] of [
+        [154.85, 208.75],
+        [160.1, 206.35],
+      ])
+        box(m, [x, y, 53.2], 0.16, 0.16, 2.4, 0, STEEL)
     }
-    rail(out, [[124.3, 218.7, 54.75], [126.3, 222.2, 54.72]], fine, { h: 1.05, bars: 1, paint: GREEN })
+    rail(
+      out,
+      [
+        [124.3, 218.7, 54.75],
+        [126.3, 222.2, 54.72],
+      ],
+      fine,
+      { h: 1.05, bars: 1, paint: GREEN },
+    )
     const lamp = stele(fine)
-    for (const [x, y, z] of [[132.75, 219.75, floor], [133.4, 222.55, floor], [142.85, 217.45, floor], [143.5, 220.2, floor], [155.9, 214.3, 54.75]]) out.put(lamp, [x, y, z])
+    for (const [x, y, z] of [
+      [132.75, 219.75, floor],
+      [133.4, 222.55, floor],
+      [142.85, 217.45, floor],
+      [143.5, 220.2, floor],
+      [155.9, 214.3, 54.75],
+    ])
+      out.put(lamp, [x, y, z])
     return out
   },
 })

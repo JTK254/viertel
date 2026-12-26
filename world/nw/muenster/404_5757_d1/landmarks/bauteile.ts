@@ -29,7 +29,12 @@ export function bar(m: Mesh, a: V3, b: V3, w: number, h: number, p?: Paint) {
 }
 
 /** A steel railing along the way. `bars` lie level, `upright` stand close together. */
-export function rail(out: Part, path: V3[], fine: boolean, o: { h?: number; bars?: number; upright?: number; post?: number; paint?: Paint } = {}) {
+export function rail(
+  out: Part,
+  path: V3[],
+  fine: boolean,
+  o: { h?: number; bars?: number; upright?: number; post?: number; paint?: Paint } = {},
+) {
   const { h = 1, bars = 5, upright = 0, post = 1.6, paint = STEEL } = o
   for (let i = 1; i < path.length; i++) {
     const [a, b] = [path[i - 1], path[i]],
@@ -77,7 +82,17 @@ export type Opening = {
   reveal?: Paint
 }
 export const glass = (w: number, h: number, room: WindowLook['room'] = 'shop', transom = 0): WindowLook => ({
-  w, h, sill: 0, sashes: 1, transom, bars: [1, 1], frame: '#2c2f33', fw: 0.06, deep: 0.1, arch: 0, room,
+  w,
+  h,
+  sill: 0,
+  sashes: 1,
+  transom,
+  bars: [1, 1],
+  frame: '#2c2f33',
+  fw: 0.06,
+  deep: 0.1,
+  arch: 0,
+  room,
 })
 
 /** A wall from u0, v0 to u1, v1 with its openings cut out, their sides and what closes them. */
@@ -119,9 +134,37 @@ export function wall(out: Part, f: Face, [u0, v0, u1, v1]: [number, number, numb
 export function stele(fine: boolean) {
   const p = new Part(),
     n = fine ? 12 : 5
-  lathe(p.m, [0, 0, 0], [[0.085, 0], [0.085, 2.95]], n, { mat: 'metal', tint: '#4c5053' })
-  lathe(p.m, [0, 0, 0], [[0.078, 2.95], [0.078, 4.55]], n, { mat: 'glow', tint: '#d9d8cd' })
-  lathe(p.m, [0, 0, 0], [[0.085, 4.55], [0.085, 4.95], [0, 4.95]], n, { mat: 'metal', tint: '#4c5053' })
+  lathe(
+    p.m,
+    [0, 0, 0],
+    [
+      [0.085, 0],
+      [0.085, 2.95],
+    ],
+    n,
+    { mat: 'metal', tint: '#4c5053' },
+  )
+  lathe(
+    p.m,
+    [0, 0, 0],
+    [
+      [0.078, 2.95],
+      [0.078, 4.55],
+    ],
+    n,
+    { mat: 'glow', tint: '#d9d8cd' },
+  )
+  lathe(
+    p.m,
+    [0, 0, 0],
+    [
+      [0.085, 4.55],
+      [0.085, 4.95],
+      [0, 4.95],
+    ],
+    n,
+    { mat: 'metal', tint: '#4c5053' },
+  )
   box(p.hit, [0, 0, 0], 0.2, 0.2, 3)
   return p
 }
@@ -133,11 +176,23 @@ export function table(top: string, chair: string) {
     seat: Paint = { mat: 'paint', tint: chair }
   box(p.m, [0, 0, 0.71], 0.8, 0.8, 0.04, 0, wood, true)
   box(p.m, [0, 0, 0], 0.07, 0.07, 0.71, 0, DARK)
-  for (const [x, y, t] of [[0.72, 0.05, 0], [-0.7, 0, Math.PI], [0.04, 0.74, Math.PI / 2], [-0.03, -0.72, -Math.PI / 2]] as const) {
-    const c = Math.cos(t), s = Math.sin(t)
+  for (const [x, y, t] of [
+    [0.72, 0.05, 0],
+    [-0.7, 0, Math.PI],
+    [0.04, 0.74, Math.PI / 2],
+    [-0.03, -0.72, -Math.PI / 2],
+  ] as const) {
+    const c = Math.cos(t),
+      s = Math.sin(t)
     box(p.m, [x, y, 0.42], 0.42, 0.42, 0.04, t, seat, true)
     box(p.m, [x + c * 0.2, y + s * 0.2, 0.5], 0.03, 0.4, 0.34, t, seat, true)
-    for (const [a, b] of [[0.18, 0.18], [0.18, -0.18], [-0.18, 0.18], [-0.18, -0.18]]) box(p.m, [x + a * c - b * s, y + a * s + b * c, 0], 0.025, 0.025, 0.42, t, DARK)
+    for (const [a, b] of [
+      [0.18, 0.18],
+      [0.18, -0.18],
+      [-0.18, 0.18],
+      [-0.18, -0.18],
+    ])
+      box(p.m, [x + a * c - b * s, y + a * s + b * c, 0], 0.025, 0.025, 0.42, t, DARK)
   }
   box(p.hit, [0, 0, 0], 1.3, 1.3, 0.75)
   return p
@@ -147,10 +202,56 @@ export function table(top: string, chair: string) {
 export function shade(open: number, tint: string) {
   const p = new Part(),
     cloth: Paint = { mat: 'plaster', tint }
-  lathe(p.m, [0, 0, 0], [[0.3, 0], [0.3, 0.09], [0.03, 0.1], [0.03, 2.7]], 8, STEEL)
-  if (open) lathe(p.m, [0, 0, 0], [[open - 0.02, 2.13], [open, 2.15], [open, 2.3], [0.05, 2.85]], 8, cloth)
-  if (open) lathe(p.m, [0, 0, 0], [[0.05, 2.8], [open, 2.2]], 8, cloth)
-  else lathe(p.m, [0, 0, 0], [[0.05, 1], [0.15, 1.15], [0.1, 1.9], [0.07, 2.75], [0, 2.85]], 8, cloth)
+  lathe(
+    p.m,
+    [0, 0, 0],
+    [
+      [0.3, 0],
+      [0.3, 0.09],
+      [0.03, 0.1],
+      [0.03, 2.7],
+    ],
+    8,
+    STEEL,
+  )
+  if (open)
+    lathe(
+      p.m,
+      [0, 0, 0],
+      [
+        [open - 0.02, 2.13],
+        [open, 2.15],
+        [open, 2.3],
+        [0.05, 2.85],
+      ],
+      8,
+      cloth,
+    )
+  if (open)
+    lathe(
+      p.m,
+      [0, 0, 0],
+      [
+        [0.05, 2.8],
+        [open, 2.2],
+      ],
+      8,
+      cloth,
+    )
+  else
+    lathe(
+      p.m,
+      [0, 0, 0],
+      [
+        [0.05, 1],
+        [0.15, 1.15],
+        [0.1, 1.9],
+        [0.07, 2.75],
+        [0, 2.85],
+      ],
+      8,
+      cloth,
+    )
   box(p.hit, [0, 0, 0], 0.3, 0.3, 2)
   return p
 }
