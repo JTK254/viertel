@@ -29,7 +29,7 @@
 ## Missing
 
 - Schulstraße 2: carved doorway, small window above it, slate mansard at the corner. Doorways and stucco of the other town houses are simplified.
-- The headquarters south-east: ordinary fronts only. Guards, barriers, fences and cameras are left out on purpose, and so is a surveyed barrier at 193, 94.
+- The offices south-east: ordinary fronts only, everything else is left out on purpose (spec/RULES.md).
 - Shop names are invented by the kit. Traffic signs, the ramp and the plants before the pharmacy.
 - Lamps in Schulstraße have a plain funnel-shaped head, the game hangs an old-town lantern there.
 
