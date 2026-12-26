@@ -13,6 +13,7 @@
 - `landmarks/bootshaus.ts`: boathouse of the sailing club with two glazed storeys, loggias at the lake end, planted roof.
 - `landmarks/segelplatz.ts`: the three broad flights and the narrow garden stairs with real treads, seats, handrails, the curved wall of the lookout.
 - `landmarks/himmelreich-terrasse.ts`: steel frame with canvas in front of the restaurant, folded parasols.
+- `landmarks/strassenfronten.ts`: concrete balconies and white band of the orange-red house (nos. from street pictures, sizes by eye), windows in the curved fronts of the white house, mouth of the garage. The ground of the game cannot dip, so the drive ends at a closed gate.
 - `landmarks/pfosten.ts`: posts along the verges of the avenue. `stellen.ts` holds all places and heights. The heights come from `survey.json`; a new survey needs new ones.
 - Recipe: red bicycle street with gutters, verges, bays and beds, footways, drives, 58 buildings, garden under the planes, quay, bank path.
 
@@ -28,7 +29,8 @@
 ## Missing
 
 - Names, signs and menu boards of the club and the restaurant are left out on purpose, and so are all private name plates.
-- Concrete seat blocks and the low rails round the beds in the garden; the entrance of the underground garage at (140, 235), only its drive is there.
+- Three concrete seat blocks stand in the garden near where street pictures show them, there are more. The low rails round the beds are missing.
+- Traffic signs of the avenue, a parking sign and the building site of 2020 (gone on the newer aerial picture).
 - The light columns do not shine at night: a landmark cannot carry a lamp.
 - Small box dormers of the red houses are evenly spread by the kit, not placed one by one.
 - The jetty at (248, 223) reaches 2 m and the upper flight of steps 3 m over the edge of the block, because they are one piece in reality.
@@ -37,3 +39,16 @@
 
 - The surface `steps` is flat; the treads are geometry in a landmark.
 - No light column, no closed parasol, no wooden post.
+
+## Detail check
+
+- Level: High
+- Buildings: every front along the avenue, the square, the garden and the bank looked at in the game. Boathouse against four street pictures: glass, loggias, brick foot. Orange-red house: two balconies, white band, roof terrace. Restaurant: hall with two rows of windows, tiled house and wing. Red houses with sandstone frames, mansards, dormers. Guessed sides are listed under Doubts.
+- Ground: whole block compared with the aerial picture from above: red carriageway, gutters, bays, footways, drives, gravel garden, sett way, quay, bank path of 3.9 m, dry grass, three flights of steps, water edge. The surveyed grass strips across the quay are gone.
+- Green: limes of the avenue from the register, planes thinned to what photos show, oak and willow at the bank, yew at the quay, chestnuts at the terrace, beech and garden hedges, reeds along the water. Doors and the view from the lookout stay free.
+- Street: light columns, signal mast, seats, bins, handrails, seat walls, posts, benches, bicycle racks, 30 parked cars in their bays. No car stands in the carriageway or a drive.
+- Materials: pale brick of the boathouse, orange-red and dark red brick, white plaster, boards, grating, concrete steps, slabs, asphalt, gravel. Looked at in sun and shade; the photo used for comparison is a dusk picture, so colours were set by the daylight street pictures and by eye, not measured.
+- Movement: 37 routes with the game's own walker: avenue, footways, garden, all four stairs up and down, quay, bank path, four jetties, terrace, crossings into the blocks b1, c2, d1 and 404_5756_c4. A step at one jetty was too high and is repaired. Seat wall, boathouse, lookout, railing and hall stop the walker. Landmarks seen from near and across the water from more than 200 m.
+- Views: 232,240,215 | 226.5,153.2,43 | 100,194.8,60 | 153,143,350 | 60,58,30 | 142,216,322
+- Cost: postcard view 322 to 332 draw calls, 3.58 to 4.48 M triangles; photo view 345 to 335 calls, 3.50 to 4.35 M. One frame, measured at the Schlossplatz: high, 2560 x 1440, +5.3 ms, plus or minus 18.9; medium -5.7 ms, plus or minus 15.9 (Radeon RX 5700 XT). The computer was busy, so this only says that no large change was found.
+- Remaining: see Doubts and Missing. A second photo comparison, measured colours and the guessed fronts are the way to Ultra.

@@ -8,7 +8,14 @@
   "compared": [
     { "view": [226.5, 153.2, 43.5, 5.3, 45.7], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Aasee,_Restaurants_--_2019_--_3461.jpg", "by": "Dietmar Rabich, CC BY-SA 4.0", "differs": "Light column, deck, edge stones, wooden jetty and the grating jetty sit in the same places. The photo is a winter dusk with bare trees and lit lamps, the game a summer day. The signal mast is not on the photo, and the restaurants across the water (neighbour 404_5757_d1) are still plain." }
   ],
-  "problems": [],
+  "problems": [
+    [22, 109, "near", "Walls and windows of this villa are guessed: no free photo found, only its roof is on the aerial picture."],
+    [95, 150, "near", "Windows of the modern houses and all garden sides are guessed."],
+    [196, 229, "near", "Street end and garden side of the boathouse are estimated."],
+    [136, 241, "ground", "The drive should go down into the garage, here it ends level at a gate."],
+    [182, 190, "green", "The planes stand as densely as on photos, but their exact places are not measured."],
+    [220, 215, "light", "The light columns do not shine at night."]
+  ],
   "landmarks": [
     { "src": "bootshaus", "replaces": ["DENW49AL0000ata1"] },
     { "src": "seglerhafen" },
