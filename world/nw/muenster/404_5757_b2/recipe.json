@@ -4,18 +4,30 @@
   "by": ["JTK254"],
   "agents": ["Claude Opus 5.6"],
   "about": "The lime avenues and graves of the central cemetery around the glass memorial pavilion for Sister Euthymia, and the university houses on Robert-Koch-Straße with St. Aegidii at the cemetery gate.",
-  "view": [191.66, 92.27, 12],
-  "compared": [],
-  "problems": [],
+  "view": [191.12, 95.31, 3.55, -3, 59.5, 1.6],
+  "compared": [
+    { "view": [191.12, 95.31, 3.55, -7.44, 59.5, 1.42], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Zentralfriedhof,_Gedenkst%C3%A4tte_Schwester_Euthymia_--_2021_--_7263.jpg", "by": "Dietmar Rabich, CC BY-SA 4.0", "differs": "The photo has bare trees, the game full crowns that hide the sky and shade the lawn. The glazed blocks are plainer, the pansies fewer, the path has another slab pattern, and the back wall is narrower and paler. The brick house at the end of the path has a gable of glass in reality." }
+  ],
+  "problems": [
+    [120, 90, "near", "Graves: rows and sizes follow the aerial picture, the stones are invented and carry no names. Statues and carved family monuments are left out."],
+    [45, 104, "green", "Plots, bushes and small trees under crowns or in deep shade on the aerial picture are missing or shifted."],
+    [20, 230, "ground", "Forecourt of the new campus was a building site in every source: plain paving and one planted bed."],
+    [36, 206, "outline", "Brown wall field, small balconies and set-back top floor of the cream house are missing."],
+    [75, 192, "outline", "Garden sides and courts of the university houses are guessed: only seen from above."],
+    [163, 228, "outline", "Glass pyramid on the copper roof of the parish house is missing. Its walls are guessed."],
+    [139, 197, "outline", "The glazed gable is simplified to two wide windows."]
+  ],
   "landmarks": [
     { "src": "kapelle", "replaces": ["DENW49AL0000y730"], "wear": 0.4 },
     { "src": "friedhof", "wear": 1.1 },
-    { "src": "tor", "wear": 1.2 }
+    { "src": "tor", "wear": 1.2 },
+    { "src": "vordach", "wear": 0.6 },
+    { "src": "vorhalle" }
   ],
   "buildings": {
-    "DENW49AL00009OXa": { "style": "altbau-plaster", "wall": { "mat": "plaster", "tint": "#a89d86" }, "base": { "mat": "plaster", "tint": "#6f6a60" }, "baseH": 1, "floors": 4, "ground": 3.7, "storey": 3.55, "lift": 0.9, "bay": 3.15, "win": { "w": 1.35, "h": 1.95, "sill": 0.95, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#c9c9c4", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "office" }, "winGround": { "w": 1.35, "h": 1.9, "sill": 0.95, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#c9c9c4", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "office" }, "surround": "sill", "quoins": false, "course": "none", "cornice": "simple", "pilasters": 0, "bands": false, "roof": { "mat": "roof-slate", "tint": "#3f4145" }, "dormers": "flat", "skylights": 0.4, "chimneys": 1, "door": "panel" },
-    "UUID_ef71e915-fc83-442a-a6fc-1060139745f1": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#a9acac" }, "base": { "mat": "plaster", "tint": "#74777a" }, "baseH": 0.9, "trim": { "mat": "plaster", "tint": "#a9acac" }, "floors": 6, "bay": 2.35, "win": { "w": 1.3, "h": 1.45, "sill": 0.95, "sashes": 1, "transom": 0, "bars": [1, 1], "frame": "#dcdcd8", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "office" }, "surround": "none", "balconies": 0, "shutters": null, "roof": { "mat": "roof-flat", "tint": "#5e5c57" }, "parapet": 0.5, "door": "glass", "doorPaint": { "mat": "paint", "tint": "#2d3f5e" } },
-    "UUID_56c7bcf5-7f6d-4618-9ab7-eb1d130ca7d3": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#a4a6a5" }, "base": { "mat": "plaster", "tint": "#74777a" }, "trim": { "mat": "plaster", "tint": "#a4a6a5" }, "floors": 3, "bay": 2.6, "win": { "w": 1.5, "h": 1.5, "sill": 0.95, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#c9c9c4", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "office" }, "surround": "none", "balconies": 0, "roof": { "mat": "roof-flat", "tint": "#56604a" }, "door": "none" },
+    "DENW49AL00009OXa": { "style": "altbau-plaster", "wall": { "mat": "plaster", "tint": "#b5a992" }, "base": { "mat": "plaster", "tint": "#6f6a60" }, "baseH": 1, "floors": 4, "ground": 3.7, "storey": 3.55, "lift": 0.9, "bay": 3.15, "win": { "w": 1.35, "h": 1.95, "sill": 0.95, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#c9c9c4", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "office" }, "winGround": { "w": 1.35, "h": 1.9, "sill": 0.95, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#c9c9c4", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "office" }, "surround": "sill", "quoins": false, "course": "none", "cornice": "simple", "pilasters": 0, "bands": false, "roof": { "mat": "roof-slate", "tint": "#3f4145" }, "dormers": "flat", "skylights": 0.4, "chimneys": 1, "door": "panel" },
+    "UUID_ef71e915-fc83-442a-a6fc-1060139745f1": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#bfc2c1" }, "base": { "mat": "plaster", "tint": "#74777a" }, "baseH": 0.9, "trim": { "mat": "plaster", "tint": "#bfc2c1" }, "floors": 6, "bay": 2.35, "win": { "w": 1.3, "h": 1.45, "sill": 0.95, "sashes": 1, "transom": 0, "bars": [1, 1], "frame": "#dcdcd8", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "office" }, "surround": "none", "balconies": 0, "shutters": null, "roof": { "mat": "roof-flat", "tint": "#5e5c57" }, "parapet": 0.5, "door": "glass", "doorPaint": { "mat": "paint", "tint": "#2d3f5e" }, "sides": { "73,227.8": { "rows": [{ "z": 1.1, "at": [1.5, 4.06, 6.62, 9.18, 11.74, 14.3, 16.86, 19.42, 21.98, 24.54, 27.1], "w": 1.3, "h": 1.45 }, { "z": 4.38, "at": [1.5, 4.06, 6.62, 9.18, 11.74, 14.3, 16.86, 19.42, 21.98, 24.54, 27.1, 29.66, 32.22], "w": 1.3, "h": 1.45 }, { "z": 7.66, "at": [1.5, 4.06, 6.62, 9.18, 11.74, 14.3, 16.86, 19.42, 21.98, 24.54, 27.1, 29.66, 32.22], "w": 1.3, "h": 1.45 }, { "z": 10.94, "at": [1.5, 4.06, 6.62, 9.18, 11.74, 14.3, 16.86, 19.42, 21.98, 24.54, 27.1, 29.66, 32.22], "w": 1.3, "h": 1.45 }, { "z": 14.22, "at": [1.5, 4.06, 6.62, 9.18, 11.74, 14.3, 16.86, 19.42, 21.98, 24.54, 27.1, 29.66, 32.22], "w": 1.3, "h": 1.45 }, { "z": 17.5, "at": [1.5, 4.06, 6.62, 9.18, 11.74, 14.3, 16.86, 19.42, 21.98, 24.54, 27.1, 29.66, 32.22], "w": 1.3, "h": 1.45 }], "doors": [{ "at": 30.05, "kind": "glass", "w": 2.4, "h": 2.5 }] } } },
+    "UUID_56c7bcf5-7f6d-4618-9ab7-eb1d130ca7d3": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#babdbb" }, "base": { "mat": "plaster", "tint": "#74777a" }, "trim": { "mat": "plaster", "tint": "#babdbb" }, "floors": 3, "bay": 2.6, "win": { "w": 1.5, "h": 1.5, "sill": 0.95, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#c9c9c4", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "office" }, "surround": "none", "balconies": 0, "roof": { "mat": "roof-flat", "tint": "#56604a" }, "door": "none" },
     "DENW49AL0000gr4z": { "style": "block-60s", "wall": { "mat": "brick-fine", "tint": "#37383b" }, "base": { "mat": "brick-fine", "tint": "#303134" }, "trim": { "mat": "metal", "tint": "#4a4c4e" }, "floors": 4, "bay": 3, "win": { "w": 1.5, "h": 2.1, "sill": 0.25, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#3a3c3e", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "home" }, "surround": "none", "balconies": 0.5, "roof": { "mat": "roof-tile", "tint": "#38373a" }, "eave": 0.7, "gutter": "#b9b9b5", "chimneys": 0, "skylights": 0, "door": "glass" },
     "DENW49AL0000gr4x": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#a9aaa8" }, "roof": { "mat": "roof-flat", "tint": "#5e5c57" } },
     "DENW49AL0000gr4y": { "style": "block-60s", "wall": { "mat": "plaster", "tint": "#a9aaa8" }, "roof": { "mat": "roof-flat", "tint": "#5e5c57" } },
@@ -34,7 +46,6 @@
     "UUID_3deb1e49-5993-4208-b5f3-b740ce690e16": { "style": "uni-modern", "wall": { "mat": "brick", "tint": "#6f4336" }, "base": null, "floors": 1, "win": { "w": 1.4, "h": 2.2, "sill": 0.3, "sashes": 1, "transom": 0, "bars": [1, 1], "frame": "#3f4a46", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "hall" }, "roof": { "mat": "copper", "tint": "#4f6a5f" }, "chimneys": 0, "skylights": 0, "door": "glass" },
     "UUID_2f5689b0-cd9a-49a8-9bb4-33b33599d8e7": { "style": "uni-modern", "wall": { "mat": "brick", "tint": "#6f4336" }, "base": null, "floors": 1, "win": { "w": 1.4, "h": 2.2, "sill": 0.3, "sashes": 1, "transom": 0, "bars": [1, 1], "frame": "#3f4a46", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "hall" }, "roof": { "mat": "copper", "tint": "#4f6a5f" }, "chimneys": 0, "skylights": 0, "door": "glass" },
     "UUID_51aef02d-f533-407e-a3e7-3d336fd025d8": { "style": "uni-modern", "wall": { "mat": "brick", "tint": "#6f4336" }, "base": null, "floors": 1, "win": { "w": 1.4, "h": 2.2, "sill": 0.3, "sashes": 1, "transom": 0, "bars": [1, 1], "frame": "#3f4a46", "fw": 0.07, "deep": 0.16, "arch": 0, "room": "hall" }, "roof": { "mat": "copper", "tint": "#4f6a5f" }, "chimneys": 0, "skylights": 0, "door": "glass" },
-    "DENW49AL00009P47": { "style": "house-brick", "wall": { "mat": "brick", "tint": "#6f4336" }, "trim": { "mat": "brick", "tint": "#6f4336" }, "roof": { "mat": "roof-tile", "tint": "#874a33" }, "gutter": null },
     "DENW49AL00009OXj": { "style": "house-brick", "wall": { "mat": "brick", "tint": "#6f4336" }, "trim": { "mat": "brick", "tint": "#6f4336" }, "roof": { "mat": "roof-tile", "tint": "#874a33" }, "gutter": null },
     "DENW49AL00009OXu": { "style": "house-brick", "wall": { "mat": "brick", "tint": "#6a453a" }, "floors": 1, "roof": { "mat": "metal", "tint": "#5d6468" }, "chimneys": 0 },
     "DENW49AL00009OXv": { "style": "house-brick", "wall": { "mat": "brick", "tint": "#6a453a" }, "floors": 1, "roof": { "mat": "metal", "tint": "#5d6468" }, "chimneys": 0 },
@@ -46,6 +57,7 @@
     "UUID_469e38bf-ef8a-4853-97c3-9d213d097a85": { "style": "shed", "roof": { "mat": "roof-tile", "tint": "#8a4a34" } },
     "UUID_3a306ebb-0079-43e1-8841-beca734ac14a": { "style": "shed", "roof": { "mat": "roof-tile", "tint": "#8a4a34" } }
   },
+  "hide": ["DENW49AL00009P47"],
   "paint": [
     { "s": "grass", "r": "green", "p": [[250, 250], [190.3, 250], [173.77, 222.66], [155.92, 211.8], [159.5, 201.7], [150.5, 195.4], [143.8, 196.9], [142.3, 199.2], [130.2, 189.7], [114, 199.6], [0, 123], [0, 0], [250, 0]], "tint": "#3f4327" },
     { "s": "grass", "r": "green", "p": [[0, 102.41], [33.16, 52.91], [0, 32.2]], "tint": "#57532f" },
@@ -84,6 +96,7 @@
     { "s": "paving", "r": "yard", "p": [[24.12, 155.53], [36.08, 163.54], [12.6, 198.6], [0.64, 190.59]], "tint": "#6c675f" },
     { "s": "paving", "r": "yard", "p": [[36.08, 163.54], [60.18, 179.68], [51.16, 193.14], [27.07, 177]], "tint": "#6c675f" },
     { "s": "grass", "r": "green", "p": [[17.88, 191.79], [48.13, 212.05], [46.12, 215.04], [15.88, 194.78]], "tint": "#38411f" },
+    { "s": "paving", "r": "yard", "p": [[19.6, 191.74], [22.26, 193.52], [19.48, 197.68], [16.82, 195.89]], "tint": "#6f6a62" },
     { "s": "paving", "r": "yard", "p": [[48.9, 211.61], [89.28, 238.65], [86.72, 242.47], [46.34, 215.43]], "tint": "#6f6a62" },
     { "s": "grass", "r": "green", "p": [[89, 240.87], [102.63, 250], [98.32, 250], [87.66, 242.86]], "tint": "#38411f" },
     { "s": "paving", "r": "walk", "p": [[0, 184.39], [97.96, 250], [91.49, 250], [0, 188.72]], "tint": "#75706a" },
@@ -148,8 +161,8 @@
     { "k": "hedge", "h": 1.5, "w": 0.8, "p": [[87.77, 242.7], [98.22, 249.7]] },
     { "k": "hedge", "h": 1.5, "w": 0.8, "p": [[106.68, 249.7], [110.07, 244.63]] },
     { "k": "hedge", "h": 1.4, "w": 1, "p": [[101.1, 223.7], [117.8, 234.89]] },
-    { "k": "fence", "h": 1.2, "w": 0.06, "p": [[14.83, 194.2], [46.07, 215.12]] },
-    { "k": "hedge", "h": 1.1, "w": 0.8, "p": [[16.33, 193.76], [26.79, 200.77]] },
+    { "k": "fence", "h": 1.2, "w": 0.06, "p": [[19.81, 197.54], [46.07, 215.12]] },
+    { "k": "hedge", "h": 1.1, "w": 0.8, "p": [[20.98, 196.87], [26.79, 200.77]] },
     { "k": "hedge", "h": 1.1, "w": 0.8, "p": [[31.78, 204.11], [46.4, 213.9]] },
     { "k": "hedge", "h": 1.3, "w": 0.8, "p": [[140.95, 200.33], [131.77, 214.03]] },
     { "k": "hedge", "h": 1.2, "w": 0.8, "p": [[129.76, 218.11], [120.86, 231.4]] },

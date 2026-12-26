@@ -42,7 +42,8 @@ function grave(size: number, look: number): Part {
     framed = look % 4 !== 3,
     back = D / 2 - 0.28
   if (framed) box(m, [0, 0, -0.2], W, D, top + 0.2, 0, stone(r.pick(KERBS)))
-  const lid: Paint = look === 6 ? paint : look === 5 ? { mat: 'gravel', tint: '#7d776c' } : { mat: 'soil', tint: look % 2 ? '#463a2c' : '#3f3a26' }
+  const lid: Paint =
+    look === 6 ? paint : look === 5 ? { mat: 'gravel', tint: '#7d776c' } : { mat: 'soil', tint: look % 2 ? '#463a2c' : '#3f3a26' }
   box(m, [0, framed ? 0 : -0.1, -0.1], W - 0.26, D - 0.26, top + 0.13, 0, lid)
   const w = size ? r.range(1.1, 1.7) : r.range(0.55, 0.8),
     h = r.range(0.75, 1.15)
@@ -73,16 +74,20 @@ function grave(size: number, look: number): Part {
       6,
       paint,
     )
-  else if (look === 5) for (let i = 0; i < size + 2; i++) box(m, [(i - (size + 1) / 2) * 0.36, back, 0], 0.27, 0.16, h * (1 + 0.2 * (i % 2)), 0, paint)
+  else if (look === 5)
+    for (let i = 0; i < size + 2; i++) box(m, [(i - (size + 1) / 2) * 0.36, back, 0], 0.27, 0.16, h * (1 + 0.2 * (i % 2)), 0, paint)
   else if (look === 1) {
     // rounded shoulders, made of two blocks
     box(m, [0, back, 0], w, 0.18, h * 0.82, 0, paint)
     box(m, [0, back, h * 0.82], w * 0.62, 0.18, h * 0.18, 0, paint)
   } else box(m, [0, back, 0], w, 0.18, h, 0, paint)
   box(out.hit, [0, back, -0.2], Math.max(0.4, w), 0.4, Math.min(high, 1.4) + 0.2)
-  if (look !== 6) for (let i = 0; i < 1 + size; i++) bush(m, r.range(-W / 2 + 0.35, W / 2 - 0.35), r.range(-0.7, 0.3), r.range(0.2, 0.34), r.range(0.24, 0.42), r.pick(GREENS))
+  if (look !== 6)
+    for (let i = 0; i < 1 + size; i++)
+      bush(m, r.range(-W / 2 + 0.35, W / 2 - 0.35), r.range(-0.7, 0.3), r.range(0.2, 0.34), r.range(0.24, 0.42), r.pick(GREENS))
   bush(m, r.range(-0.3, 0.3) * (size + 1), r.range(-0.8, -0.4), 0.16, 0.28, r.pick(BLOOMS))
-  if (look === 0 || look === 4) for (const s of size ? [-1, 1] : [1]) bush(m, s * (W / 2 - 0.26), back - 0.05, 0.25, r.range(1.1, 1.8), '#2c3a22')
+  if (look === 0 || look === 4)
+    for (const s of size ? [-1, 1] : [1]) bush(m, s * (W / 2 - 0.26), back - 0.05, 0.25, r.range(1.1, 1.8), '#2c3a22')
   return out
 }
 /** Low glazed block in the lawn of the sisters, with a plain cross in relief and two tufts of flowers. */

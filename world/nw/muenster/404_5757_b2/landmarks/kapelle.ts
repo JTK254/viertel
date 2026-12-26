@@ -2,14 +2,14 @@
 // stone wall at the back. The front is open. Outline and roof height from the survey, everything else from photos.
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint } from '../../../../../kit/mesh.ts'
-import { box } from '../../../../../kit/shapes.ts'
+import { box, lathe } from '../../../../../kit/shapes.ts'
 
 const STEEL: Paint = { mat: 'metal', tint: '#3b3e42' },
   RIM: Paint = { mat: 'metal', tint: '#6e7276' },
   UNDER: Paint = { mat: 'plain', tint: '#292421' },
   ROOF: Paint = { mat: 'gravel', tint: '#5b5a50' },
   SLAB: Paint = { mat: 'concrete', tint: '#9c9486' },
-  STONE: Paint = { mat: 'ashlar', tint: '#978a73' },
+  STONE: Paint = { mat: 'stone', tint: '#8f8370' },
   WOOD: Paint = { mat: 'wood', tint: '#7d4a28' },
   GLASS: Paint = { mat: 'plain', tint: '#d9e6e6' },
   X = 5.42, // half width and half length of the roof
@@ -40,7 +40,7 @@ export default landmark({
     // roof: thin edge in two steps, dark underside
     box(m, [0, 0, TOP - 0.3], 2 * X - 0.24, 2 * Y - 0.24, 0.14, 0, UNDER, true)
     box(m, [0, 0, TOP - 0.17], 2 * X, 2 * Y, 0.17, 0, RIM, true)
-    box(m, [0, 0, TOP - 0.02], 2 * X - 0.5, 2 * Y - 0.5, 0.04, 0, ROOF)
+    box(m, [0, 0, TOP - 0.02], 2 * X - 0.5, 2 * Y - 0.5, 0.04, 0, ROOF, true)
     // back wall in two halves with a slit of light between them
     for (const s of [-1, 1]) {
       box(m, [s * 2.02, G1 - 0.55, 0.05], 3.7, 0.4, 3.15, 0, STONE)
@@ -51,9 +51,15 @@ export default landmark({
       for (const s of [-1, 1]) box(m, [s * GX, (G0 + G1) / 2, 0.08], 0.08, G1 - G0, GH, 0, { mat: 'metal', tint: '#59626a' })
       return out
     }
+    // the wall is laid in long flat courses with thin joints
+    for (const s of [-1, 1])
+      for (let i = 1; i < 11; i++)
+        box(m, [s * 2.02, G1 - 0.752, 0.05 + i * 0.29], 3.7, 0.008, 0.012, 0, { mat: 'plain', tint: i % 3 ? '#6d6454' : '#5a5245' }, true)
     // seams in the ceiling panels
-    for (let i = 1; i < 6; i++) box(m, [0, -Y + (i * 2 * Y) / 6, TOP - 0.306], 2 * X - 0.4, 0.02, 0.01, 0, { mat: 'plain', tint: '#1d1c1b' }, true)
-    for (let i = 1; i < 4; i++) box(m, [-X + (i * 2 * X) / 4, 0, TOP - 0.306], 0.02, 2 * Y - 0.4, 0.01, 0, { mat: 'plain', tint: '#1d1c1b' }, true)
+    for (let i = 1; i < 6; i++)
+      box(m, [0, -Y + (i * 2 * Y) / 6, TOP - 0.306], 2 * X - 0.4, 0.02, 0.01, 0, { mat: 'plain', tint: '#1d1c1b' }, true)
+    for (let i = 1; i < 4; i++)
+      box(m, [-X + (i * 2 * X) / 4, 0, TOP - 0.306], 0.02, 2 * Y - 0.4, 0.01, 0, { mat: 'plain', tint: '#1d1c1b' }, true)
     // columns made of four angles, so a cross-shaped gap shows
     for (const x of [-2.95, 2.95])
       for (const y of [-4.6, 0, 4.2]) {
@@ -109,8 +115,21 @@ export default landmark({
       [1.75, 4.1, 0.36, '#38452a'],
       [2.35, 3.5, 0.26, '#8a5a68'],
       [-0.4, 4.15, 0.24, '#a07b35'],
-    ] as const)
-      box(m, [x, y, 0.08], r * 1.6, r * 1.6, r * 1.5, 0.6, { mat: 'foliage', tint: t })
+    ] as const) {
+      box(m, [x, y, 0.08], r * 1.1, r * 1.1, 0.16, 0.6, { mat: 'stone', tint: '#6f6759' })
+      lathe(
+        m,
+        [x, y, 0.24],
+        [
+          [r * 0.5, 0],
+          [r, r * 0.6],
+          [r * 0.8, r * 1.3],
+          [0, r * 1.7],
+        ],
+        8,
+        { mat: 'foliage', tint: t },
+      )
+    }
     return out
   },
 })
