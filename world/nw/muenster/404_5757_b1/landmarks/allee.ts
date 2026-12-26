@@ -75,7 +75,23 @@ export default landmark({
       [0.82, 0.92, WHITE],
       [0.92, 0.97, STEEL],
     ] as [number, number, Paint][])
-      if (fine) lathe(bollard.m, [0, 0, z0], z1 > 0.95 ? [[0.045, 0], [0.03, 0.04], [0, 0.05]] : [[0.045, 0], [0.045, z1 - z0]], 10, p)
+      if (fine)
+        lathe(
+          bollard.m,
+          [0, 0, z0],
+          z1 > 0.95
+            ? [
+                [0.045, 0],
+                [0.03, 0.04],
+                [0, 0.05],
+              ]
+            : [
+                [0.045, 0],
+                [0.045, z1 - z0],
+              ],
+          10,
+          p,
+        )
     box(bollard.hit, [0, 0, -0.2], 0.12, 0.12, 1.17, 0)
     // the board looks along the street both ways; its stripes fall towards the carriageway
     if (fine) {

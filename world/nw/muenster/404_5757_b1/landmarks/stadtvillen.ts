@@ -98,7 +98,8 @@ function tower(fine: boolean): Part {
     box(oriel.m, [0, -D / 2, -0.12], W + 0.04, D + 0.04, 0.12, 0, WHITE, true)
     box(oriel.m, [0, -D / 2, H], W + 0.04, D + 0.04, 0.12, 0, WHITE, true)
     oriel.panes.add(front, 0, 0, W, H, 0, look, 0.4)
-    for (const s of [-1, 1]) oriel.panes.add(new Face([(s * W) / 2, s > 0 ? -D : 0, 0], [s, 0, 0]), 0, 0, D, H, 0, { ...look, w: D, fw: 0.08 }, 0.7)
+    for (const s of [-1, 1])
+      oriel.panes.add(new Face([(s * W) / 2, s > 0 ? -D : 0, 0], [s, 0, 0]), 0, 0, D, H, 0, { ...look, w: D, fw: 0.08 }, 0.7)
   }
 
   // Corner pavilions: walls, dark fascia on brackets, glass pyramid leaning on the storey behind
@@ -119,13 +120,23 @@ function tower(fine: boolean): Part {
         const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
           corner = Math.abs(a[0]) === PX && Math.abs(a[1]) === PY,
           from = (d: number) => (corner ? d : L - d),
-          f = wall(out, a, b, FOOT, LOW, WALL, outerX ? [...row(slim, 0.75, 2.4, [from(4.4)], 0.7), ...row(slim, 0.75, 2.4, [from(4.4)], 3.8)] : [], fine)
+          f = wall(
+            out,
+            a,
+            b,
+            FOOT,
+            LOW,
+            WALL,
+            outerX ? [...row(slim, 0.75, 2.4, [from(4.4)], 0.7), ...row(slim, 0.75, 2.4, [from(4.4)], 3.8)] : [],
+            fine,
+          )
         for (const v of [0.6, 3.65]) out.on(f, oriel, from(outerX ? 2.2 : 2.1), v)
         if (fine) tube(m, [f.at(from(0.35), FOOT, 0.07), f.at(from(0.35), LOW - 0.7, 0.07)], 0.045, 6, STEEL)
         // fascia with small brackets under the gutter
         f.block(m, corner ? -0.12 : 1.2, LOW - 0.75, corner ? L - 1.2 : L + 0.12, LOW, 0, 0.12, SLATE)
         f.block(m, corner ? -0.35 : 1.2, LOW - 0.02, corner ? L - 1.2 : L + 0.35, LOW + 0.12, -0.1, 0.4, EDGE)
-        if (fine) for (let d = 0.4; d < L - 1.4; d += 0.75) f.block(m, from(d) - 0.03, LOW - 0.3, from(d) + 0.03, LOW - 0.02, 0.1, 0.36, SLATE)
+        if (fine)
+          for (let d = 0.4; d < L - 1.4; d += 0.75) f.block(m, from(d) - 0.03, LOW - 0.3, from(d) + 0.03, LOW - 0.02, 0.1, 0.36, SLATE)
       })
       const X = sx * (RX - CUT),
         Y = sy * (RY - CUT),
@@ -165,7 +176,16 @@ function tower(fine: boolean): Part {
       side = (p: V2, q: V2) => wall(out, p, q, FOOT, TERRACE, WALL, [], fine),
       L = BAY * 2,
       axes = [L / 2 - 1.75, L / 2 + 1.75],
-      f = wall(out, b, a, FOOT, TERRACE, WALL, [...row(pair, 2.3, 1.75, axes, 1.1), ...row(big, 2.1, 2.3, axes, 3.5), ...row(pair, 2.3, 1.75, axes, 6.95)], fine)
+      f = wall(
+        out,
+        b,
+        a,
+        FOOT,
+        TERRACE,
+        WALL,
+        [...row(pair, 2.3, 1.75, axes, 1.1), ...row(big, 2.1, 2.3, axes, 3.5), ...row(pair, 2.3, 1.75, axes, 6.95)],
+        fine,
+      )
     side([b[0], s * 7], b)
     side(a, [a[0], s * 7])
     for (const v of fine ? [3, 6.1, 6.4, 9.0] : []) f.block(m, 0, v, L, v + 0.09, 0, 0.05, WALL)
@@ -203,7 +223,17 @@ function tower(fine: boolean): Part {
     const F = new Face([b[0] * 0.98, b[1] * 0.985, 0], [0, s, 0]),
       W = L * 0.98,
       top = 11.1,
-      bandLook = { ...frame, w: W / 4, h: top - TERRACE - 0.35, sill: 0, sashes: 1, bars: [1, 2] as [number, number], fw: 0.12, deep: 0, arch: 0 }
+      bandLook = {
+        ...frame,
+        w: W / 4,
+        h: top - TERRACE - 0.35,
+        sill: 0,
+        sashes: 1,
+        bars: [1, 2] as [number, number],
+        fw: 0.12,
+        deep: 0,
+        arch: 0,
+      }
     F.block(m, 0, TERRACE - 0.05, W, TERRACE + 0.25, -0.1, 0.05, WHITE)
     for (let i = 0; i < 4; i++) out.panes.add(F, (W * i) / 4, TERRACE + 0.25, (W * (i + 1)) / 4, top - 0.1, 0, bandLook, i / 5)
     F.block(m, 0, top - 0.1, W, top + 0.05, -0.1, 0.08, WHITE)
@@ -335,7 +365,18 @@ function tower(fine: boolean): Part {
   ]) {
     box(m, [x, y, TERRACE], 0.95, 1.5, 4.5, 0, SLATE)
     box(m, [x, y, TERRACE + 4.5], 1.1, 1.65, 0.1, 0, EDGE, true)
-    if (fine) tube(m, [[x, y, TERRACE + 4.5], [x, y, TERRACE + 5.4]], 0.1, 8, EDGE, true)
+    if (fine)
+      tube(
+        m,
+        [
+          [x, y, TERRACE + 4.5],
+          [x, y, TERRACE + 5.4],
+        ],
+        0.1,
+        8,
+        EDGE,
+        true,
+      )
   }
   box(out.hit, [0, 0, TERRACE], RX * 2 - 0.8, MID * 2 - 0.8, 3)
   return out
@@ -359,7 +400,23 @@ export default landmark({
     // the flat link between the two, with a terrace on top
     const a = PX - 0.3,
       b = next - PX + 0.3,
-      win = stoneWindow({ w: 2.1, h: 1.75, sashes: 2, transom: 0, bars: [1, 1], frame: '#e4e5e1', fw: 0.1, surround: 0, sill: 0, deep: 0.12, trim: WHITE, room: 'home' }, fine),
+      win = stoneWindow(
+        {
+          w: 2.1,
+          h: 1.75,
+          sashes: 2,
+          transom: 0,
+          bars: [1, 1],
+          frame: '#e4e5e1',
+          fw: 0.1,
+          surround: 0,
+          sill: 0,
+          deep: 0.12,
+          trim: WHITE,
+          room: 'home',
+        },
+        fine,
+      ),
       list = [1.1, 4.05, 7].flatMap(v => [2, 4.8].map(u => ({ u, v, part: win, ring: holeOf(2.1, 1.75) })))
     wall(out, [a, -3.6], [b, -3.6], FOOT, TERRACE, WALL, list, fine)
     wall(out, [b, 3.6], [a, 3.6], FOOT, TERRACE, WALL, list, fine)

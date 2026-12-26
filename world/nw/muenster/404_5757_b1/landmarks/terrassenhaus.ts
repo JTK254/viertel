@@ -60,7 +60,16 @@ export default landmark({
   build({ fine }) {
     const out = new Part(),
       m = out.m,
-      look = { frame: '#5a4f45', fw: 0.08, transom: 0, bars: [1, 1] as [number, number], surround: 0, sill: 0, room: 'home' as const, trim: WALL },
+      look = {
+        frame: '#5a4f45',
+        fw: 0.08,
+        transom: 0,
+        bars: [1, 1] as [number, number],
+        surround: 0,
+        sill: 0,
+        room: 'home' as const,
+        trim: WALL,
+      },
       wide = stoneWindow({ ...look, w: 2.7, h: 2.1, sashes: 3, deep: 0.16 }, fine),
       small = stoneWindow({ ...look, w: 1.5, h: 1.4, sashes: 2, deep: 0.16 }, fine),
       W = (us: number[], v: number): Opening[] => us.map(u => ({ u, v, part: wide, ring: holeOf(2.7, 2.1) })),
@@ -70,8 +79,26 @@ export default landmark({
       BACK = 2.4,
       HOOD = z(BACK) + 0.04
 
-    wall(out, [0, 0], [L, 0], FOOT, EAVES, WALL, [0.35, 3, 5.7].flatMap(v => W(even(11), v)), fine)
-    wall(out, [L, DEEP], [0, DEEP], FOOT, EAVES, WALL, [1.1, 3.8, 6.4].flatMap(v => S(even(13), v)), fine)
+    wall(
+      out,
+      [0, 0],
+      [L, 0],
+      FOOT,
+      EAVES,
+      WALL,
+      [0.35, 3, 5.7].flatMap(v => W(even(11), v)),
+      fine,
+    )
+    wall(
+      out,
+      [L, DEEP],
+      [0, DEEP],
+      FOOT,
+      EAVES,
+      WALL,
+      [1.1, 3.8, 6.4].flatMap(v => S(even(13), v)),
+      fine,
+    )
     // ends with their gables
     for (const x of [0, L]) {
       const r: V3[] = [
@@ -148,7 +175,16 @@ export default landmark({
         DECK,
       )
       for (let k = 0; k < n; k++)
-        out.panes.add(f, (w * k) / n + 0.05, EAVES + 0.05, (w * (k + 1)) / n - 0.05, EAVES + 2.05, 0, { ...look, w: w / n, h: 2, sill: 0, sashes: 2, deep: 0, arch: 0 }, (i * 3 + k) / 13)
+        out.panes.add(
+          f,
+          (w * k) / n + 0.05,
+          EAVES + 0.05,
+          (w * (k + 1)) / n - 0.05,
+          EAVES + 2.05,
+          0,
+          { ...look, w: w / n, h: 2, sill: 0, sashes: 2, deep: 0, arch: 0 },
+          (i * 3 + k) / 13,
+        )
       f.block(m, 0, EAVES + 2.05, w, HOOD, -0.02, 0.05, WALL)
       // slate hood with a deep front
       box(m, [(a + b) / 2, (0.7 + BACK) / 2 + 0.1, HOOD - 0.82], w + 0.16, BACK - 0.7 + 0.2, 0.82, 0, SLATE, true)
@@ -197,7 +233,8 @@ export default landmark({
         box(m, [c, -D + 0.06, floor], w, 0.12, 0.95, 0, PARAPET)
         for (const x of [a, b]) box(m, [x, -D / 2, floor], 0.12, D, 0.95, 0, PARAPET)
         // walls between the flats
-        for (let k = 1, n = Math.round(w / 5.6); k < n; k++) box(m, [a + (w * k) / n, -D / 2 + 0.05, floor], 0.14, D - 0.1, 2.45, 0, PARAPET)
+        for (let k = 1, n = Math.round(w / 5.6); k < n; k++)
+          box(m, [a + (w * k) / n, -D / 2 + 0.05, floor], 0.14, D - 0.1, 2.45, 0, PARAPET)
         box(out.hit, [c, -D / 2, floor - 0.2], w, D, 1.15, 0)
       }
     for (const [a, b] of [
@@ -212,7 +249,16 @@ export default landmark({
         const n = Math.hypot(K, 1),
           f = new Face([x - 0.45, y, z(y)], [0, -K / n, 1 / n])
         f.block(m, -0.07, -0.67, 0.97, 0.67, -0.02, 0.07, VERGE)
-        out.panes.add(f, 0, -0.6, 0.9, 0.6, 0.08, { ...look, frame: '#4a4a48', room: 'dark', w: 0.9, h: 1.2, sill: 0, sashes: 1, deep: 0, arch: 0 }, x / 50)
+        out.panes.add(
+          f,
+          0,
+          -0.6,
+          0.9,
+          0.6,
+          0.08,
+          { ...look, frame: '#4a4a48', room: 'dark', w: 0.9, h: 1.2, sill: 0, sashes: 1, deep: 0, arch: 0 },
+          x / 50,
+        )
       }
     // yard side: two flat dormers; chimneys on the ridge
     for (const x of [11.7, 34.6]) {
