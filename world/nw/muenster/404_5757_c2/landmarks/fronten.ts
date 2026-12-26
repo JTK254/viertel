@@ -190,13 +190,20 @@ function leaves(out: Part, f: Face, u0: number, u1: number, z0: number, z1: numb
           t = j / cols,
           u = u0 + shift[i][0] * (1 - t) + shift[i][1] * t + (u1 - u0) * t,
           z = z0 + ((z1 - z0) * i) / rows + (i ? r.range(-0.07, 0.07) : 0)
-        return { u, z, d: edge ? 0 : thick * r.range(0.35, 1), a: r.range(-0.7, 0.7), b: r.range(-0.5, 0.8) }
+        return { u, z, d: edge ? 0 : thick * r.range(0.35, 1) }
       }),
     )
   out.m.paint(LEAF)
   out.m.sheet(rows + 1, cols + 1, (i, j) => {
     const g = grid[i][j],
-      n = [f.n[0] + f.t[0] * g.a, f.n[1] + f.t[1] * g.a, g.b],
+      // the slope to the neighbours, so that light and surface agree
+      w = grid[i][Math.max(0, j - 1)],
+      e = grid[i][Math.min(cols, j + 1)],
+      b = grid[Math.max(0, i - 1)][j],
+      a = grid[Math.min(rows, i + 1)][j],
+      su = (w.d - e.d) / (e.u - w.u),
+      sz = (b.d - a.d) / (a.z - b.z),
+      n = [f.n[0] + f.t[0] * su, f.n[1] + f.t[1] * su, sz],
       l = Math.hypot(n[0], n[1], n[2])
     return { p: f.at(g.u, g.z, d + g.d), n: [n[0] / l, n[1] / l, n[2] / l], u: g.u, v: g.z }
   })
