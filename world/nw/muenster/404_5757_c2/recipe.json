@@ -8,7 +8,8 @@
   "landmarks": [
     { "src": "friedhofstor", "wear": 1.3 },
     { "src": "graeber", "wear": 1.2 },
-    { "src": "strassenraum" }
+    { "src": "strassenraum" },
+    { "src": "mansarde", "wear": 0.8 }
   ],
   "buildings": {
     "UUID_4d7c4d2b-c9dd-4ae7-84a7-9f365edf8b23": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#5f2b25" }, "base": { "mat": "brick", "tint": "#4a4542" }, "baseH": 1.1, "trim": { "mat": "concrete", "tint": "#7d7a73" }, "roof": { "mat": "roof-tile", "tint": "#40352e" }, "floors": 2, "lift": 1.1, "ground": 2.9, "storey": 2.85, "bay": 2.55, "edge": 1, "win": { "w": 1.75, "h": 1.3, "sill": 0.95, "sashes": 2, "transom": 0, "bars": [1, 1], "frame": "#e6e4dc", "deep": 0.12 }, "surround": "sill", "cornice": "none", "eave": 0.6, "verge": 0.25, "dormers": "flat", "skylights": 0.15, "chimneys": 1, "wear": 0.7, "door": "glass" },
@@ -342,8 +343,8 @@
       [110, 216.6, 23, 4.2, "Picea"],
       [103.6, 211.4, 19, 3.8, "Picea"],
       [133.4, 208.6, 22, 6, "Platanus"],
-      [218.4, 79.8, 13.5, 3.4, "Pinus"],
-      [220.1, 75.5, 12, 3, "Pinus"],
+      [218.4, 79.8, 13, 3.6, "Taxus"],
+      [220.1, 75.5, 11, 3.2, "Taxus"],
       [144.1, 202.7, 4.4, 2.2, "Acer"],
       [159.2, 238.4, 3.6, 2.5, "Buxus"],
       [167.4, 228.7, 3, 2.1, "Buxus"]
