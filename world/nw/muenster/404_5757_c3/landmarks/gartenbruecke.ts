@@ -86,7 +86,7 @@ export default landmark({
     }
     // ---- railings: posts, two rails, thin bars, a row of scrolls
     const scroll = (at: V3, dir: V3, r: number, turn: number, wire = 0.009) => {
-      const n = 15
+      const n = r < 0.12 ? 9 : 13
       tube(
         m,
         Array.from({ length: n }, (_, i): V3 => {

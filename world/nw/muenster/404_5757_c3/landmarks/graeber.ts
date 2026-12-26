@@ -194,7 +194,7 @@ function grave(wide: number, look: number): Part {
         [a * 0.85, b * 0.6],
         [0, b],
       ],
-      6,
+      5,
       { mat: 'foliage', tint },
     )
   for (let i = 0; i < 2 + wide; i++)

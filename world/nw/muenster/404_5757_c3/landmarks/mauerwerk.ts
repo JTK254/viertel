@@ -111,7 +111,8 @@ export function rubble(m: Mesh, f: Face, w: Box, look: Look, free: Box[] = [], t
         up = q.map(p => f.at(p[0] + Math.sign(cu - p[0]) * s, p[1] + Math.sign(cv - p[1]) * s, d))
       m.paint(r.pick(look.stones))
       m.face(up)
-      for (let k = 0; k < 4; k++) m.face([low[k], low[(k + 1) % 4], up[(k + 1) % 4], up[k]])
+      // the narrow sides are a few centimetres deep: tops only show below eye level, the rest only from close by
+      for (let k = 0; k < 4; k++) if (cv < [6, 2.6, 1.8, 2.6][k]) m.face([low[k], low[(k + 1) % 4], up[(k + 1) % 4], up[k]])
     },
     split = (c: Box, holes: Box[]) => {
       const a = c.u1 - c.u0,
@@ -224,13 +225,13 @@ export function ivy(m: Mesh, f: Face, w: Box, n: number, inside: (u: number, v: 
       v = r.range(w.v0, w.v1),
       k = inside(u, v)
     if (k <= 0 || r() > k) continue
-    const s = r.range(0.07, 0.15),
+    const s = r.range(0.08, 0.17),
       a = r.range(0, 6.28),
       d = r.range(0.05, 0.1 + 0.12 * k),
       tilt = r.range(0.02, 0.09),
       p = (x: number, y: number, z: number) => f.at(u + Math.cos(a) * x - Math.sin(a) * y, v + Math.sin(a) * x + Math.cos(a) * y, d + z)
     m.paint({ mat: 'foliage', tint: r.pick(greens) })
-    m.face([p(-s * 0.6, -s, 0), p(s * 0.6, -s, tilt), p(s * 0.75, s * 0.4, tilt * 0.5), p(0, s, 0.02), p(-s * 0.75, s * 0.4, -tilt * 0.5)])
+    m.face([p(0, -s, 0), p(s * 0.85, -s * 0.15, tilt), p(0, s, 0.02), p(-s * 0.85, -s * 0.15, -tilt * 0.5)])
   }
 }
 

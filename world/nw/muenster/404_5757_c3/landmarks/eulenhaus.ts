@@ -178,8 +178,7 @@ export default landmark({
         m.face([
           q(a - w, Math.max(4.8, z), k),
           q(a + w, Math.max(4.8, z), k),
-          q(a + w * 0.8, Math.min(8.8, z + l), 0.004),
-          q(a - w * 0.8, Math.min(8.8, z + l), 0.004),
+          q(a, Math.min(8.8, z + l * 1.2), 0.004),
         ])
       }
     }

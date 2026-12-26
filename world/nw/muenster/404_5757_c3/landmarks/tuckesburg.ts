@@ -5,7 +5,7 @@ import { hole, wall } from '../../../../../kit/classical.ts'
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, prism, tube } from '../../../../../kit/shapes.ts'
-import { clear, ivy, openings, rim, rubble, solid, TAN, type Win } from './mauerwerk.ts'
+import { clear, ivy, openings, rim, rubble, solid, TAN, type Box, type Win } from './mauerwerk.ts'
 
 const DRESSED: Paint[] = ['#a8946e', '#9a8661', '#b09c78', '#8f7b5a'].map(t => ({ mat: 'dressed', tint: t })),
   PALE: Paint = { mat: 'dressed', tint: '#a3906c' },
@@ -93,7 +93,8 @@ export default landmark({
     const sf = side(ring[0], ring[1], 7.62, south)
     side(ring[2], ring[3], 7.1, north)
     // gables: the west one with the wooden balcony, the east one half behind the tower
-    const gable = (a: V2, b: V2, along: (u: number) => number, list: Win[]) => {
+    // `behind` is wall that the tower covers: no stones there
+    const gable = (a: V2, b: V2, along: (u: number) => number, list: Win[], behind: Box[] = []) => {
       const L = D,
         f = new Face([a[0], a[1], 0], [(b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0]),
         peak = along(0) < along(L) ? RIDGE : D - RIDGE,
@@ -106,7 +107,7 @@ export default landmark({
       const set = openings(list, fine)
       for (const o of set) out.on(f, o.part, o.u, o.v)
       if (fine) {
-        rubble(m, f, { u0: 0, u1: L, v0: -0.3, v1: TOP }, TAN, clear(list), top)
+        rubble(m, f, { u0: 0, u1: L, v0: -0.3, v1: TOP }, TAN, [...clear(list), ...behind], top)
         for (const o of list) rim(m, f, o, 0.06, DRESSED, o.v)
         f.block(m, 0, 3.42, L, 3.56, 0, 0.13, GREY)
         for (let u = 0.2; u < L; u += 0.42) f.block(m, u - 0.07, 3.24, u + 0.07, 3.42, 0, 0.1, GREY)
@@ -114,7 +115,13 @@ export default landmark({
       return f
     }
     const wf = gable(ring[3], ring[0], u => D - u, west)
-    gable(ring[1], ring[2], u => u, [win(8.2, 4.5, 0.8, 1.9, 0.4), win(8.2, 0.3, 0.84, 1.9, 0.16)])
+    gable(
+      ring[1],
+      ring[2],
+      u => u,
+      [win(8.2, 4.5, 0.8, 1.9, 0.4), win(8.2, 0.3, 0.84, 1.9, 0.16)],
+      [{ u0: T.y0 + 0.02, u1: T.y1 - 0.02, v0: -1, v1: 13 }],
+    )
 
     // ---- the roof: two thin slabs with wooden undersides, dark boards at the gables
     const x0 = -0.62,
@@ -280,7 +287,7 @@ export default landmark({
     }
 
     // ---- the tower
-    const tw = (a: V2, b: V2, z0: number, list: Win[]) => {
+    const tw = (a: V2, b: V2, z0: number, list: Win[], inside: Box[] = []) => {
       const z1 = 13.3,
         L = Math.hypot(b[0] - a[0], b[1] - a[1]),
         top = [0.75, L / 2, L - 0.75].map(u =>
@@ -289,7 +296,7 @@ export default landmark({
         all = [...list, ...top],
         f = wall(out, a, b, z0, z1, base, openings(all, fine), fine)
       if (!fine) return f
-      rubble(m, f, { u0: 0, u1: L, v0: Math.max(z0, -0.3), v1: 11.6 }, TAN, clear(list))
+      rubble(m, f, { u0: 0, u1: L, v0: Math.max(z0, -0.3), v1: 11.6 }, TAN, [...clear(list), ...inside])
       rubble(m, f, { u0: 0, u1: L, v0: 11.86, v1: z1 }, { ...TAN, row: 0.28, len: 0.4 }, clear(top))
       for (const o of all) rim(m, f, o, 0.06, DRESSED, o.v + o.u)
       f.block(m, -0.1, 11.72, L + 0.1, 11.86, 0, 0.12, GREY)
@@ -297,13 +304,20 @@ export default landmark({
       return f
     }
     const door: Partial<Win> = { frame: '#3a2a20', sill: 0, rim: 0.36, sashes: 2, bars: [1, 2], transom: 0.62, room: 'hall', deep: 0.4 }
-    tw([T.x0, T.y0], [T.x1, T.y0], -1.6, [win(2.55, 0.05, 1.3, 2.6, 0.65, { ...door, rim: 0.3 }), win(2.5, 8.35, 0.7, 1.35, 0.35)])
+    // the tower stands with one side in the house
+    tw(
+      [T.x0, T.y0],
+      [T.x1, T.y0],
+      -1.6,
+      [win(2.55, 0.05, 1.3, 2.6, 0.65, { ...door, rim: 0.3 }), win(2.5, 8.35, 0.7, 1.35, 0.35)],
+      [{ u0: -1, u1: W - T.x0 - 0.02, v0: -1, v1: 9 }],
+    )
     tw([T.x1, T.y0], [T.x1, T.y1], -1.6, [
       win(2.12, 0.05, 2.1, 2.85, 1.05, door),
       win(2.12, 3.62, 1.15, 2.1, 0.57, { sill: 0, rim: 0.32 }),
       win(2.12, 7.6, 0.9, 2, 0.45, { rim: 0.26 }),
     ])
-    tw([T.x1, T.y1], [T.x0, T.y1], -1.6, [win(1.6, 8.35, 0.7, 1.35, 0.35)])
+    tw([T.x1, T.y1], [T.x0, T.y1], -1.6, [win(1.6, 8.35, 0.7, 1.35, 0.35)], [{ u0: T.x1 - W + 0.02, u1: 5, v0: -1, v1: 10.8 }])
     tw([T.x0, T.y1], [T.x0, T.y0], 7.5, [])
     // bell-cast roof: four curved sides up to a short ridge
     const o = 1.52,
