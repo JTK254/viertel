@@ -2,17 +2,17 @@
 // sandstone piers with a wrought-iron gate that stands open. y runs along the bridge to the north, z = 0 on its road.
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
-import { box, Face, tube } from '../../../../../kit/shapes.ts'
+import { box, Face, lathe, tube } from '../../../../../kit/shapes.ts'
 import { holeRing, niche, rim, solid, type Gap } from './mauerwerk.ts'
 
 const BRICK: Paint = { mat: 'brick', tint: '#6b4a3f' },
-  SAND: Paint = { mat: 'dressed', tint: '#a08a66' },
-  STONES: Paint[] = ['#a08a66', '#93805f', '#ab9672', '#887657'].map(t => ({ mat: 'dressed', tint: t })),
+  SAND: Paint = { mat: 'dressed', tint: '#8a785c' },
+  STONES: Paint[] = ['#8f7c5f', '#7f6f57', '#998669', '#74664f'].map(t => ({ mat: 'dressed', tint: t })),
   COPE: Paint = { mat: 'dressed', tint: '#7d7566' },
   IRON: Paint = { mat: 'paint', tint: '#5a5e5e' },
   DARK: Paint = { mat: 'paint', tint: '#24282a' },
-  ROAD: Paint = { mat: 'asphalt', tint: '#8b8781' },
-  SETT: Paint = { mat: 'sett-small', tint: '#756e62' },
+  ROAD: Paint = { mat: 'asphalt', tint: '#76736e' },
+  SETT: Paint = { mat: 'sett-small', tint: '#625f5a' },
   W = 4.25,
   Y0 = -2,
   Y1 = 19.4
@@ -55,7 +55,7 @@ export default landmark({
     }
     // ---- railings: posts, two rails, thin bars, a row of scrolls
     const scroll = (at: V3, dir: V3, r: number, turn: number, wire = 0.009) => {
-      const n = 9
+      const n = 15
       tube(m, Array.from({ length: n }, (_, i): V3 => {
         const a = turn * (0.3 + (i / (n - 1)) * 4.9),
           k = r * (1 - 0.72 * (i / (n - 1)))
@@ -120,13 +120,14 @@ export default landmark({
         y0 = 0.5,
         w = 2.1,
         top = (t: number) => 3.25 + 1.55 * (t * t * (3 - 2 * t)) + 0.12 * Math.sin(t * 7),
-        p = (t: number, z: number): V3 => [x - s * 0.05 * t, y0 + w * t, z]
+        // opened a little further than a right angle
+        p = (t: number, z: number): V3 => [x + s * 0.36 * t, y0 + w * t, z]
       if (!fine) {
         m.face([p(0, 0.1), p(1, 0.1), p(1, 4.6), p(0, 3.2)], IRON)
         m.face([p(0, 3.2), p(1, 4.6), p(1, 0.1), p(0, 0.1)], IRON)
         continue
       }
-      box(m, [x, y0 + w / 2, 0.08], 0.035, w, 0.6, 0, IRON, true)
+      box(m, [x + s * 0.18, y0 + w / 2, 0.08], 0.035, w, 0.6, -s * Math.atan(0.36 / w), IRON, true)
       for (const t of [0, 1]) tube(m, [p(t, 0.05), p(t, t ? 5.1 : 3.4)], 0.032, 6, IRON)
       for (const z of [0.1, 0.7]) tube(m, [p(0, z), p(1, z)], 0.03, 4, IRON)
       for (const lift of [0, -1.55, -1.72]) tube(m, Array.from({ length: 11 }, (_, i) => p(i / 10, top(i / 10) + lift)), 0.018, 4, IRON)
@@ -140,7 +141,7 @@ export default landmark({
       }
       box(m, p(1, 5.05), 0.05, 0.16, 0.12, 0, IRON, true)
       tube(m, [p(1, 5.1), p(1, 5.42)], i => (i ? 0.004 : 0.035), 5, IRON)
-      solid(out, Math.min(x, x - s * 0.08), y0, Math.max(x, x - s * 0.08), y0 + w, 0, 2)
+      solid(out, Math.min(x, x + s * 0.36), y0, Math.max(x, x + s * 0.36), y0 + w, 0, 2)
       // the fixed grille between the two piers
       const g = (k: number, z: number): V3 => [s * (2.8 + 1 * k), 0, z]
       for (let i = 0; i <= 8; i++) tube(m, [g(i / 8, 0.08), g(i / 8, 3.2)], i % 8 ? 0.01 : 0.02, 4, IRON)
@@ -148,8 +149,7 @@ export default landmark({
       for (const z of [0.42, 2.05, 2.7]) for (const k of [0.25, 0.75]) scroll(g(k, z), [1, 0, 0], 0.17, k > 0.5 ? 1 : -1, 0.012)
       // black posts along the setts
       for (const y of [3.4, 5.9, 8.4]) {
-        box(m, [s * 2.1, y, 0], 0.09, 0.09, 0.86, 0, DARK)
-        box(m, [s * 2.1, y, 0.86], 0.12, 0.12, 0.07, 0, DARK, true)
+        lathe(m, [s * 2.1, y, 0], [[0.05, 0], [0.05, 0.78], [0.035, 0.8], [0.035, 0.83], [0.055, 0.85], [0.05, 0.92], [0, 0.95]], 12, DARK)
         solid(out, s * 2.1 - 0.06, y - 0.06, s * 2.1 + 0.06, y + 0.06, 0, 0.9)
       }
       solid(out, Math.min(s * 2.8, s * 3.9), -0.05, Math.max(s * 2.8, s * 3.9), 0.05, 0, 3)

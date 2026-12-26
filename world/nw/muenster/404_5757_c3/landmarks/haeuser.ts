@@ -82,7 +82,8 @@ export default landmark({
           b1 = in_(b, c, h.run),
           a0 = in_(a, d, -0.32),
           b0 = in_(b, c, -0.32),
-          low = h.eave - (0.32 * (h.top - h.eave)) / h.run
+          // steep fronts flare out a little at the foot
+          low = h.eave - 0.32 * Math.min(0.9, (h.top - h.eave) / h.run)
         // side walls up to the slope of the roof, back wall
         m.face([at(d, -1), at(a, -1), at(a, h.eave), at(a1, h.top), at(d, h.back)].reverse().reverse(), h.rear)
         m.face([at(b, -1), at(c, -1), at(c, h.back), at(b1, h.top), at(b, h.eave)], h.rear)
@@ -93,7 +94,8 @@ export default landmark({
         m.face([r.at(0, g - 1.4), r.at(R, g - 1.4), r.at(R, g + h.back), r.at(0, g + h.back)], h.rear, fine ? rear.map(o => holeRing(r, o)) : [])
         hung(r, rear)
         // roof: a steep front, then flat or gently falling to the back
-        m.face([at(a0, low), at(b0, low), at(b1, h.top), at(a1, h.top)], h.roof)
+        m.face([at(a0, low), at(b0, low), at(b, h.eave), at(a, h.eave)], h.roof)
+        m.face([at(a, h.eave), at(b, h.eave), at(b1, h.top), at(a1, h.top)], h.roof)
         m.face([at(b0, low - 0.14), at(a0, low - 0.14), at(a, h.eave - 0.14), at(b, h.eave - 0.14)], paint('wood', '#8d867a'))
         m.face([at(a0, low - 0.14), at(b0, low - 0.14), at(b0, low), at(a0, low)], ZINC)
         m.face([at(a1, h.top), at(b1, h.top), at(c, h.back), at(d, h.back)], paint('roof-flat', '#66645e'))
@@ -129,7 +131,7 @@ export default landmark({
       const brown = { frame: '#46352b', bars: [0, 0] as [number, number], trim: paint('plaster', '#7c6a55') },
         us = [1.05, 2.75, 7.3, 9],
         wins = [...us.flatMap(u => [win(u, 2.65, 1, 1.8, brown), win(u, 6.35, 1, 1.75, brown)]), win(5.1, 4.2, 1.15, 1.95, { ...brown, arch: 0.12 }), win(5.1, 7.25, 0.8, 0.8, { arch: 0.4, sill: 0, frame: '#46352b', sashes: 1 })],
-        f = house({ foot: [[197.24, 193.37], [186.97, 194.01], [186.23, 179.54], [195.6, 178.97]], ground: 58.62, eave: 8.75, top: 12.5, run: 3.3, back: 11.6, wall: paint('plaster', '#a59a85'), rear: paint('plaster', '#a59a85'), base: paint('plaster', '#5f5147'), baseH: 1.35, roof: paint('roof-tile', '#3d3c3e'), wins })
+        f = house({ foot: [[197.24, 193.37], [186.97, 194.01], [186.23, 179.54], [195.6, 178.97]], ground: 58.62, eave: 8.75, top: 12.5, run: 3.3, back: 11.6, wall: paint('plaster', '#b3a892'), rear: paint('plaster', '#a59a85'), base: paint('plaster', '#5f5147'), baseH: 1.35, roof: paint('roof-tile', '#3d3c3e'), wins })
       const g = 0.62
       if (fine) {
         for (const o of wins.slice(0, -2)) frame(f, { ...o, v: o.v + g }, 0.12, 0.03, paint('plaster', '#8a7a63'))
@@ -146,7 +148,7 @@ export default landmark({
       const z = [2.15, 5.3, 8.25],
         wins = [...z.map(v => win(1.45, v + (v < 3 ? 1.05 : 0), 1.9, v < 3 ? 0.62 : 1.5)), ...z.flatMap(v => [win(4.4, v, 1.95, 1.6), win(7.3, v, 1.95, 1.6)])],
         g = 0.57,
-        f = house({ foot: [[186.97, 194.01], [177.51, 194.6], [176.62, 178.29], [186.23, 179.54]], ground: 58.57, eave: 10.4, top: 13.25, run: 0.62, back: 13.1, wall: paint('plaster', '#aab3bd'), rear: paint('plaster', '#b0b0ac'), base: paint('concrete', '#77736c'), baseH: 1.1, roof: paint('wood', '#3f2a22'), wins })
+        f = house({ foot: [[186.97, 194.01], [177.51, 194.6], [176.62, 178.29], [186.23, 179.54]], ground: 58.57, eave: 10.4, top: 13.25, run: 0.62, back: 13.1, wall: paint('plaster', '#c1c8d0'), rear: paint('plaster', '#b0b0ac'), base: paint('concrete', '#77736c'), baseH: 1.1, roof: paint('wood', '#3f2a22'), wins })
       // the skirt of tiles in front of the brown storey
       const L = 9.48,
         s = (u: number, v: number, d: number) => f.at(u, g + v, d)
@@ -223,7 +225,7 @@ export default landmark({
         P = paint('plaster', '#c3c5c6'),
         lowW: Win[] = [win(3.25, 2.25, 1.35, 2.1, { transom: 0.72 }), win(5.95, 2.25, 0.95, 2.15, { transom: 0.72 }), win(7.85, 2.25, 0.95, 2.15, { transom: 0.72 }), win(9.55, 2.25, 0.95, 2.15, { transom: 0.72 })],
         upW: Win[] = [win(0.98, 6.45, 1, 2.2, { transom: 0.7, arch: 0.3 }), win(3.25, 6.45, 1.35, 2.25, { transom: 0.7, arch: 0.3 }), win(5.95, 6.45, 0.95, 2.2, { transom: 0.7, arch: 0.3 }), win(7.85, 6.45, 0.95, 2.2, { transom: 0.7, arch: 0.3 }), win(9.55, 6.45, 0.95, 2.2, { transom: 0.7, arch: 0.3 })],
-        f = house({ foot: [[168.06, 195.19], [157.57, 195.85], [157.7, 178.27], [167.11, 180.2]], ground: 58.46, eave: 10.5, top: 13.65, run: 1.85, back: 13.3, wall: paint('plaster', '#98a2b3'), rear: paint('plaster', '#c0bdb3'), base: paint('plaster', '#858c98'), baseH: 1.7, roof: paint('roof-slate', '#4c4a47'), wins: [...lowW, ...upW] })
+        f = house({ foot: [[168.06, 195.19], [157.57, 195.85], [157.7, 178.27], [167.11, 180.2]], ground: 58.46, eave: 10.5, top: 13.65, run: 1.85, back: 13.3, wall: paint('plaster', '#a6b0c4'), rear: paint('plaster', '#c0bdb3'), base: paint('plaster', '#858c98'), baseH: 1.7, roof: paint('roof-slate', '#4c4a47'), wins: [...lowW, ...upW] })
       if (fine) {
         const L = 10.51
         for (const o of [...lowW, ...upW]) {

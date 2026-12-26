@@ -62,7 +62,7 @@ export default landmark({
       wide = win(0.98, 2.5, 0),
       wideUp = win(0.98, 2.4, 0.1),
       cellar = stoneWindow({ w: 0.92, h: 1.02, arch: 0.16, surround: 0.13, proud: 0.05, trim: WHITE, frame: FRAME, transom: 0, bars: [1, 2], sashes: 2, deep: 0.22, room: 'dark', sill: 0 }, fine),
-      topWin = stoneWindow({ w: 1, h: 1.62, surround: 0.06, proud: 0.02, trim: WHITE, frame: '#dedcd6', transom: 0, bars: [1, 2], sashes: 2, deep: 0.1, room: 'office', sill: 0 }, fine),
+      topWin = stoneWindow({ w: 1.05, h: 2.1, surround: 0.06, proud: 0.02, trim: WHITE, frame: '#dedcd6', transom: 0, bars: [1, 2], sashes: 2, deep: 0.1, room: 'office', sill: 0 }, fine),
       headLow = hood(1.12, 2.6, false),
       headUp = hood(1.12, 2.45, true),
       headWide = hood(2.35, 2.6, false)
@@ -161,7 +161,7 @@ export default landmark({
         l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         f = faceOf(a, b),
         n = l < 3 ? 0 : i === 2 || i === 0 ? 2 : i === 4 || i === 12 ? 3 : l > 6.5 ? 3 : 1,
-        list: Opening[] = Array.from({ length: n }, (_, k) => ({ u: (l * (k + 0.5)) / n, v: 11.72, part: topWin, ring: holeOf(1, 1.62) }))
+        list: Opening[] = Array.from({ length: n }, (_, k) => ({ u: (l * (k + 0.5)) / n, v: 11.62, part: topWin, ring: holeOf(1.05, 2.1) }))
       m.face([f.at(0, 11.4), f.at(l, 11.4), f.at(l, E), f.at(0, E)], BRICK, fine ? list.map(h => h.ring(f, h.u, h.v)) : [])
       for (const h of list) out.on(f, h.part, h.u, h.v)
       if (!fine) continue
@@ -253,6 +253,25 @@ export default landmark({
       const h = (x: number, z: number, d: number): V3 => f.at(u + x, z, d)
       out.hit.face([h(-1.1, 1.75, 0), h(-1.1, 1.75, 1.2), h(1.1, 1.75, 1.2), h(1.1, 1.75, 0)].reverse())
       out.hit.face([h(-1.1, 1.75, 1.2), h(-1.1, 0, 3.8), h(1.1, 0, 3.8), h(1.1, 1.75, 1.2)].reverse())
+    }
+    // ---- pale railing on the low wall before the street front, and the steel posts along the kerb
+    if (fine) {
+      const a = loc([101.4, 32.5]),
+        b = loc([122, 11.7]),
+        d = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = Math.round(d / 0.14),
+        P: Paint = { mat: 'paint', tint: '#b3a69f' },
+        at = (t: number, z: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z]
+      for (const z of [0.72, 1.92]) tube(m, [at(0, z), at(1, z)], 0.022, 4, P)
+      for (let j = 0; j <= n; j++) {
+        const q = at(j / n, 0.4)
+        box(m, q, j % 16 ? 0.02 : 0.06, j % 16 ? 0.02 : 0.06, 1.55, 0, P)
+      }
+      for (let j = 0; j < 8; j++) {
+        const q = loc([97.6 + j * 3.95, 32.2 - j * 3.95])
+        box(m, [q[0], q[1], -0.3], 0.07, 0.07, 1.4, 0, { mat: 'metal', tint: '#777a7a' })
+        box(out.hit, [q[0], q[1], -0.3], 0.1, 0.1, 1.4)
+      }
     }
     prism(out.hit, RING, -1.2, 11.4)
     return out
