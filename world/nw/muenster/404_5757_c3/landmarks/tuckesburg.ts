@@ -67,7 +67,9 @@ export default landmark({
     // ---- walls of the house
     const south = [1.76, 4.38, 7].flatMap(u => [win(u, 0.3, 0.84, 1.9, 0.16), win(u, 4.55, 0.86, 2, 0.43)]),
       north = [2.3, 5, 7.6].flatMap(u => [win(u, 0.3, 0.84, 1.9, 0.16), win(u, 4.4, 0.86, 1.95, 0.43)]),
-      west = [3.2, 7.2].flatMap(u => [win(u, 0.3, 0.84, 1.9, 0.16), win(u, 4.55, 0.8, 1.9, 0.4)]).concat(win(5.2, 8.35, 0.75, 1.55, 0.37, { sill: 0 })),
+      west = [3.2, 7.2]
+        .flatMap(u => [win(u, 0.3, 0.84, 1.9, 0.16), win(u, 4.55, 0.8, 1.9, 0.4)])
+        .concat(win(5.2, 8.35, 0.75, 1.55, 0.37, { sill: 0 })),
       side = (a: V2, b: V2, z1: number, list: Win[]) => {
         const f = wall(out, a, b, -1.6, z1, base, openings(list, fine), fine),
           L = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -77,7 +79,14 @@ export default landmark({
         // a string course on small brackets, and a band at the spring of the upper arches
         f.block(m, 0, 3.42, L, 3.56, 0, 0.13, GREY)
         for (let u = 0.2; u < L; u += 0.42) f.block(m, u - 0.07, 3.24, u + 0.07, 3.42, 0, 0.1, GREY)
-        const cuts = [0, ...list.filter(o => o.v > 4 && o.v < 5).flatMap(o => [o.u - o.w / 2 - 0.24, o.u + o.w / 2 + 0.24]).sort((p, q) => p - q), L]
+        const cuts = [
+          0,
+          ...list
+            .filter(o => o.v > 4 && o.v < 5)
+            .flatMap(o => [o.u - o.w / 2 - 0.24, o.u + o.w / 2 + 0.24])
+            .sort((p, q) => p - q),
+          L,
+        ]
         for (let i = 0; i < cuts.length; i += 2) f.block(m, cuts[i], 6.02, cuts[i + 1], 6.18, 0, 0.1, GREY)
         return f
       }
@@ -132,7 +141,16 @@ export default landmark({
       }
       m.face(s > 0 ? [low[0], low[1], a[1], a[0]] : [low[1], low[0], a[0], a[1]], WOOD)
       if (fine) {
-        tube(m, [[x0, y - s * 0.06, z - 0.05], [x1, y - s * 0.06, z - 0.05]], 0.065, 6, METAL)
+        tube(
+          m,
+          [
+            [x0, y - s * 0.06, z - 0.05],
+            [x1, y - s * 0.06, z - 0.05],
+          ],
+          0.065,
+          6,
+          METAL,
+        )
         // rafters that carry the overhang
         for (let x = 0.3; x < W; x += 0.95) {
           const g = new Face([x, 0, 0], [1, 0, 0], [0, 1, 0])
@@ -144,14 +162,28 @@ export default landmark({
               [s > 0 ? y + 0.05 : D, 0],
               [s > 0 ? 0 : y - 0.05, 0],
             ].map(p => p[0])
-            const r = [g.at(q[0], roof(q[0]) - t - 0.14, d), g.at(q[1], roof(q[1]) - t - 0.14, d), g.at(q[1], roof(q[1]) - t, d), g.at(q[0], roof(q[0]) - t, d)]
+            const r = [
+              g.at(q[0], roof(q[0]) - t - 0.14, d),
+              g.at(q[1], roof(q[1]) - t - 0.14, d),
+              g.at(q[1], roof(q[1]) - t, d),
+              g.at(q[0], roof(q[0]) - t, d),
+            ]
             m.face(n > 0 ? r : r.reverse(), WOOD)
           }
         }
       }
     }
     if (fine) {
-      tube(m, [[x0, RIDGE, TOP + 0.02], [x1, RIDGE, TOP + 0.02]], 0.12, 8, { mat: 'roof-tile', tint: '#94492f' })
+      tube(
+        m,
+        [
+          [x0, RIDGE, TOP + 0.02],
+          [x1, RIDGE, TOP + 0.02],
+        ],
+        0.12,
+        8,
+        { mat: 'roof-tile', tint: '#94492f' },
+      )
       // purlins and a struck gable frame
       for (const y of [0.2, 2.4, RIDGE, 7.3, 9.9]) box(m, [-0.32, y, roof(y) - t - 0.2], 0.62, 0.16, 0.2, 0, WOOD, true)
     }
@@ -162,7 +194,9 @@ export default landmark({
       dz = 9.42,
       back = 3.35,
       df = new Face([dx0, dy, 0], [0, -1, 0]),
-      panes: Win[] = [0.86, 2.64, 4.42].map(u => win(u, 8.52, 1.2, 0.76, 0.34, { frame: '#d9d6cb', bars: [2, 1], transom: 0, sill: 0, deep: 0.1 }))
+      panes: Win[] = [0.86, 2.64, 4.42].map(u =>
+        win(u, 8.52, 1.2, 0.76, 0.34, { frame: '#d9d6cb', bars: [2, 1], transom: 0, sill: 0, deep: 0.1 }),
+      )
     m.face(
       [df.at(0, roof(dy) - 0.05), df.at(dx1 - dx0, roof(dy) - 0.05), df.at(dx1 - dx0, dz), df.at(0, dz)],
       BRICK,
@@ -192,13 +226,32 @@ export default landmark({
     m.face([dl[0], dl[1], dr[1], dr[0]], WOOD)
     m.face([dl[3], dl[0], dr[0], dr[3]], WOOD)
     m.face([dl[1], dl[2], dr[2], dr[1]], WOOD)
-    if (fine) tube(m, [[dx0 - 0.3, dy - 0.5, dz - 0.17], [dx1 + 0.3, dy - 0.5, dz - 0.17]], 0.055, 6, METAL)
+    if (fine)
+      tube(
+        m,
+        [
+          [dx0 - 0.3, dy - 0.5, dz - 0.17],
+          [dx1 + 0.3, dy - 0.5, dz - 0.17],
+        ],
+        0.055,
+        6,
+        METAL,
+      )
     // ---- chimney
     box(m, [3.8, 4.3, 11.2], 0.62, 0.5, 1.72, 0, BRICK)
     if (fine) {
       box(m, [3.8, 4.3, 12.78], 0.72, 0.6, 0.1, 0, BRICK, true)
       box(m, [3.8, 4.3, 11.55], 0.8, 0.68, 0.12, 0, METAL)
-      tube(m, [[3.8, 4.3, 12.9], [3.8, 4.3, 13.35]], 0.03, 5, METAL)
+      tube(
+        m,
+        [
+          [3.8, 4.3, 12.9],
+          [3.8, 4.3, 13.35],
+        ],
+        0.03,
+        5,
+        METAL,
+      )
     }
     // ---- wooden balcony in the west gable
     const by = D - 5.2
@@ -213,14 +266,26 @@ export default landmark({
       const g = new Face([-1.04, by + 1.1, 0], [-1, 0, 0])
       for (let u = 0.07; u < 2.2; u += 0.155) g.block(m, u - 0.055, 7.18, u + 0.055, 8.2, 0, 0.03, { mat: 'wood', tint: '#46362b' })
       g.block(m, -0.05, 8.2, 2.25, 8.28, -0.06, 0.06, WOOD)
-      for (const s of [-0.85, 0.85]) tube(m, [[0, by + s, 6.2], [-0.8, by + s, 7.1]], 0.07, 5, WOOD)
+      for (const s of [-0.85, 0.85])
+        tube(
+          m,
+          [
+            [0, by + s, 6.2],
+            [-0.8, by + s, 7.1],
+          ],
+          0.07,
+          5,
+          WOOD,
+        )
     }
 
     // ---- the tower
     const tw = (a: V2, b: V2, z0: number, list: Win[]) => {
       const z1 = 13.3,
         L = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        top = [0.75, L / 2, L - 0.75].map(u => win(u, 11.98, 0.62, 0.84, 0.31, { rim: 0.14, sill: 0, frame: '#2a2622', room: 'dark', bars: [0, 0], transom: 0, deep: 0.3 })),
+        top = [0.75, L / 2, L - 0.75].map(u =>
+          win(u, 11.98, 0.62, 0.84, 0.31, { rim: 0.14, sill: 0, frame: '#2a2622', room: 'dark', bars: [0, 0], transom: 0, deep: 0.3 }),
+        ),
         all = [...list, ...top],
         f = wall(out, a, b, z0, z1, base, openings(all, fine), fine)
       if (!fine) return f
@@ -233,14 +298,29 @@ export default landmark({
     }
     const door: Partial<Win> = { frame: '#3a2a20', sill: 0, rim: 0.36, sashes: 2, bars: [1, 2], transom: 0.62, room: 'hall', deep: 0.4 }
     tw([T.x0, T.y0], [T.x1, T.y0], -1.6, [win(2.55, 0.05, 1.3, 2.6, 0.65, { ...door, rim: 0.3 }), win(2.5, 8.35, 0.7, 1.35, 0.35)])
-    tw([T.x1, T.y0], [T.x1, T.y1], -1.6, [win(2.12, 0.05, 2.1, 2.85, 1.05, door), win(2.12, 3.62, 1.15, 2.1, 0.57, { sill: 0, rim: 0.32 }), win(2.12, 7.6, 0.9, 2, 0.45, { rim: 0.26 })])
+    tw([T.x1, T.y0], [T.x1, T.y1], -1.6, [
+      win(2.12, 0.05, 2.1, 2.85, 1.05, door),
+      win(2.12, 3.62, 1.15, 2.1, 0.57, { sill: 0, rim: 0.32 }),
+      win(2.12, 7.6, 0.9, 2, 0.45, { rim: 0.26 }),
+    ])
     tw([T.x1, T.y1], [T.x0, T.y1], -1.6, [win(1.6, 8.35, 0.7, 1.35, 0.35)])
     tw([T.x0, T.y1], [T.x0, T.y0], 7.5, [])
     // bell-cast roof: four curved sides up to a short ridge
     const o = 1.52,
       levels: [number, number][] = fine
-        ? [[0, 12.95], [0.16, 13.36], [0.32, 13.98], [0.5, 14.84], [0.75, 16.06], [1, 17.3]]
-        : [[0, 12.95], [0.32, 13.98], [1, 17.3]],
+        ? [
+            [0, 12.95],
+            [0.16, 13.36],
+            [0.32, 13.98],
+            [0.5, 14.84],
+            [0.75, 16.06],
+            [1, 17.3],
+          ]
+        : [
+            [0, 12.95],
+            [0.32, 13.98],
+            [1, 17.3],
+          ],
       corner = (f: number, i: number): V2 => {
         const e: V2[] = [
             [T.x0 - o, T.y0 - o],
@@ -274,9 +354,23 @@ export default landmark({
     for (let i = 0; i < 4; i++) {
       const a = eave[i],
         b = eave[(i + 1) % 4]
-      m.face([[a[0], a[1], 12.86], [b[0], b[1], 12.86], [b[0], b[1], 12.96], [a[0], a[1], 12.96]], METAL)
+      m.face(
+        [
+          [a[0], a[1], 12.86],
+          [b[0], b[1], 12.86],
+          [b[0], b[1], 12.96],
+          [a[0], a[1], 12.96],
+        ],
+        METAL,
+      )
       if (!fine) continue
-      tube(m, levels.map(([f, z]) => [...corner(f, i), z + 0.03] as unknown as V3), 0.075, 6, METAL)
+      tube(
+        m,
+        levels.map(([f, z]) => [...corner(f, i), z + 0.03] as unknown as V3),
+        0.075,
+        6,
+        METAL,
+      )
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
         f = new Face([a[0], a[1], 0], [(b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0])
       // curved struts between the small arches
@@ -284,12 +378,52 @@ export default landmark({
         tube(m, [f.at(u, 11.95, -o + 0.1), f.at(u, 12.42, -o + 0.32), f.at(u, 12.8, -0.35)], 0.06, 5, WOOD)
       for (let u = 0.35; u < L; u += 0.62) f.block(m, u - 0.04, 12.74, u + 0.04, 12.86, -o, -0.08, WOOD)
     }
-    for (const x of [9.45, 11.53]) tube(m, [[x, 3.885, 17.2], [x, 3.885, 17.5], [x, 3.885, 18.3]], i => [0.09, 0.07, 0.008][i], fine ? 6 : 4, METAL)
+    for (const x of [9.45, 11.53])
+      tube(
+        m,
+        [
+          [x, 3.885, 17.2],
+          [x, 3.885, 17.5],
+          [x, 3.885, 18.3],
+        ],
+        i => [0.09, 0.07, 0.008][i],
+        fine ? 6 : 4,
+        METAL,
+      )
     if (fine) {
-      tube(m, [[9.52, 3.885, 17.32], [11.46, 3.885, 17.32]], 0.075, 6, METAL)
+      tube(
+        m,
+        [
+          [9.52, 3.885, 17.32],
+          [11.46, 3.885, 17.32],
+        ],
+        0.075,
+        6,
+        METAL,
+      )
       // rain pipes at the tower and at the corner of the house
-      tube(m, [[T.x0 + 0.25, T.y0 - o - 0.05, 12.85], [T.x0 + 0.25, T.y0 - 0.12, 12.1], [T.x0 + 0.25, T.y0 - 0.12, 9.5]], 0.045, 6, METAL)
-      tube(m, [[W - 0.35, -0.85, 6.8], [W - 0.35, -0.12, 6.1], [W - 0.35, -0.12, 0]], 0.045, 6, METAL)
+      tube(
+        m,
+        [
+          [T.x0 + 0.25, T.y0 - o - 0.05, 12.85],
+          [T.x0 + 0.25, T.y0 - 0.12, 12.1],
+          [T.x0 + 0.25, T.y0 - 0.12, 9.5],
+        ],
+        0.045,
+        6,
+        METAL,
+      )
+      tube(
+        m,
+        [
+          [W - 0.35, -0.85, 6.8],
+          [W - 0.35, -0.12, 6.1],
+          [W - 0.35, -0.12, 0],
+        ],
+        0.045,
+        6,
+        METAL,
+      )
     }
 
     // ---- stone balcony around the foot of the tower
@@ -329,7 +463,14 @@ export default landmark({
         s = Math.sin(a),
         w = 0.19,
         P = (r: number, z: number, k: number): V3 => [x + c * r - s * k, y + s * r + c * k, z],
-        line: [number, number][] = [[0.12, 1.5], [0.24, 1.72], [0.3, 2.1], [0.52, 2.55], [reach * 0.7, 2.86], [reach, 3]]
+        line: [number, number][] = [
+          [0.12, 1.5],
+          [0.24, 1.72],
+          [0.3, 2.1],
+          [0.52, 2.55],
+          [reach * 0.7, 2.86],
+          [reach, 3],
+        ]
       m.paint(PALE)
       for (let i = 0; i + 1 < line.length; i++) {
         const [r0, z0] = line[i],
@@ -364,16 +505,28 @@ export default landmark({
       ]
     prism(m, foot.slice(0, 4).concat([[W, ty]]), -2.4, 0.04, base, { mat: 'paving', tint: '#8a7f6f' })
     const rails: [V2, V2][] = [
-      [[W + 1.75, s0], [tx, s0]],
-      [[tx, s0], [tx, ty]],
-      [[tx, ty], [W, ty]],
+      [
+        [W + 1.75, s0],
+        [tx, s0],
+      ],
+      [
+        [tx, s0],
+        [tx, ty],
+      ],
+      [
+        [tx, ty],
+        [W, ty],
+      ],
     ]
     for (const [a, b] of rails) {
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
         f = new Face([a[0], a[1], 0], [(b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0])
       f.block(m, 0, 0.04, L, 0.5, -0.24, 0.05, PINK)
       if (fine) {
-        const vault: Win[] = a[0] === tx && b[0] === tx ? [win(4, -1.35, 1.1, 1.15, 0.45, { sill: 0, room: 'dark', bars: [3, 0], frame: '#2c2f2f', transom: 0 })] : []
+        const vault: Win[] =
+          a[0] === tx && b[0] === tx
+            ? [win(4, -1.35, 1.1, 1.15, 0.45, { sill: 0, room: 'dark', bars: [3, 0], frame: '#2c2f2f', transom: 0 })]
+            : []
         rubble(m, f, { u0: 0, u1: L, v0: -2.2, v1: 0.02 }, TAN, clear(vault))
         for (const v of vault) {
           out.on(f, openings([v], fine)[0].part, v.u, v.v, 0.32)
@@ -388,22 +541,77 @@ export default landmark({
           if (big) f.block(m, u - k - 0.04, 1.02, u + k + 0.04, 1.12, -0.28, 0.11, PINK)
         }
       } else f.block(m, 0, 0.5, L, 0.85, -0.2, 0.02, PINK)
-      solid(out, Math.min(a[0], b[0]) - 0.24, Math.min(a[1], b[1]) - (a[1] === b[1] && a[1] > 1 ? 0.24 : 0), Math.max(a[0], b[0]) + 0.02, Math.max(a[1], b[1]) + 0.2, -2.4, 1)
+      solid(
+        out,
+        Math.min(a[0], b[0]) - 0.24,
+        Math.min(a[1], b[1]) - (a[1] === b[1] && a[1] > 1 ? 0.24 : 0),
+        Math.max(a[0], b[0]) + 0.02,
+        Math.max(a[1], b[1]) + 0.2,
+        -2.4,
+        1,
+      )
     }
     if (fine) {
       // a gate of dark iron beside the hedge
-      for (let x = W + 0.2; x < W + 1.7; x += 0.13) tube(m, [[x, s0, 0.05], [x, s0, 1.35]], 0.012, 4, { mat: 'paint', tint: '#1f2426' })
-      for (const z of [0.2, 1.3]) tube(m, [[W + 0.1, s0, z], [W + 1.7, s0, z]], 0.02, 4, { mat: 'paint', tint: '#1f2426' })
+      for (let x = W + 0.2; x < W + 1.7; x += 0.13)
+        tube(
+          m,
+          [
+            [x, s0, 0.05],
+            [x, s0, 1.35],
+          ],
+          0.012,
+          4,
+          { mat: 'paint', tint: '#1f2426' },
+        )
+      for (const z of [0.2, 1.3])
+        tube(
+          m,
+          [
+            [W + 0.1, s0, z],
+            [W + 1.7, s0, z],
+          ],
+          0.02,
+          4,
+          { mat: 'paint', tint: '#1f2426' },
+        )
       for (const x of [W + 0.1, W + 1.7]) box(m, [x, s0, 0], 0.08, 0.08, 1.5, 0, { mat: 'paint', tint: '#1f2426' })
       // ivy: thick at the south-west corner, thin over the rest of the west gable
-      const dent = (list: Win[], u: number, v: number) => list.some(q => Math.abs(u - q.u) < q.w / 2 + 0.08 && v > q.v - 0.1 && v < q.v + q.h + 0.05)
-      ivy(m, wf, { u0: 5.6, u1: D, v0: 0, v1: 9.5 }, 5200, (u, v) => (dent(west, u, v) || v > roof(D - u) - 0.4 ? 0 : 1.15 - (D - u) * 0.18 - Math.max(0, v - 6) * 0.2), 5)
-      ivy(m, sf, { u0: 0, u1: 2.6, v0: 0, v1: 7 }, 3200,(u, v) => (dent(south, u, v) ? 0 : 1 - u * (0.75 + 0.25 * Math.sin(v * 2.1)) + (v < 1 ? 0.1 : 0)), 6)
-      ivy(m, sf, { u0: 2, u1: W, v0: 2.7, v1: 4.9 }, 900, (u, v) => (dent(south, u, v) ? 0 : 0.22 + 0.22 * Math.sin(u * 1.7) - Math.abs(v - 3.7) * 0.18), 7)
+      const dent = (list: Win[], u: number, v: number) =>
+        list.some(q => Math.abs(u - q.u) < q.w / 2 + 0.08 && v > q.v - 0.1 && v < q.v + q.h + 0.05)
+      ivy(
+        m,
+        wf,
+        { u0: 5.6, u1: D, v0: 0, v1: 9.5 },
+        5200,
+        (u, v) => (dent(west, u, v) || v > roof(D - u) - 0.4 ? 0 : 1.15 - (D - u) * 0.18 - Math.max(0, v - 6) * 0.2),
+        5,
+      )
+      ivy(
+        m,
+        sf,
+        { u0: 0, u1: 2.6, v0: 0, v1: 7 },
+        3200,
+        (u, v) => (dent(south, u, v) ? 0 : 1 - u * (0.75 + 0.25 * Math.sin(v * 2.1)) + (v < 1 ? 0.1 : 0)),
+        6,
+      )
+      ivy(
+        m,
+        sf,
+        { u0: 2, u1: W, v0: 2.7, v1: 4.9 },
+        900,
+        (u, v) => (dent(south, u, v) ? 0 : 0.22 + 0.22 * Math.sin(u * 1.7) - Math.abs(v - 3.7) * 0.18),
+        7,
+      )
     }
     solid(out, 0, 0, W, D, -1.6, 9)
     solid(out, W, T.y0, T.x1, T.y1, -1.6, 9)
-    out.hit.face([[W, s0, 0.04], [tx, s0, 0.04], [tx, ty, 0.04], [W, ty, 0.04]])
+    out.hit.face([
+      [W, s0, 0.04],
+      [tx, s0, 0.04],
+      [tx, ty, 0.04],
+      [W, ty, 0.04],
+    ])
     return out
   },
 })

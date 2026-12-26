@@ -14,7 +14,22 @@ const BRICK: Paint = { mat: 'brick-fine', tint: '#7d4538' },
   RAIL: Paint = { mat: 'paint', tint: '#b0a79c' },
   FRAME = '#d9d7d0',
   // corners from the survey in block metres, counter-clockwise from the west end of the street front
-  MAP: V2[] = [[104.39, 30.8], [109.15, 25.85], [115.3, 19.6], [120.36, 14.69], [124.84, 19.17], [132.42, 26.72], [133.69, 25.43], [139.21, 30.89], [133.2, 37.55], [127.6, 43.2], [121.08, 49.15], [115.53, 43.66], [116.64, 42.54], [108.95, 35.13]],
+  MAP: V2[] = [
+    [104.39, 30.8],
+    [109.15, 25.85],
+    [115.3, 19.6],
+    [120.36, 14.69],
+    [124.84, 19.17],
+    [132.42, 26.72],
+    [133.69, 25.43],
+    [139.21, 30.89],
+    [133.2, 37.55],
+    [127.6, 43.2],
+    [121.08, 49.15],
+    [115.53, 43.66],
+    [116.64, 42.54],
+    [108.95, 35.13],
+  ],
   O = MAP[0],
   L = Math.hypot(MAP[3][0] - O[0], MAP[3][1] - O[1]),
   C = (MAP[3][0] - O[0]) / L,
@@ -49,20 +64,85 @@ export default landmark({
           f.block(p.m, 5 - 0.12, z - 0.12, 5 + 0.12, z + 0.44, 0, 0.17, WHITE)
         } else {
           f.block(p.m, 5 - e, z + 0.2, 5 + e, z + 0.42, 0, 0.08, WHITE)
-          sweep(p.m, [[-e, 0], [e, 0]], [[0, 0], [0.12, 0.04], [0.2, 0.13], [0.22, 0.2], [0, 0.24]], z + 0.42, WHITE)
+          sweep(
+            p.m,
+            [
+              [-e, 0],
+              [e, 0],
+            ],
+            [
+              [0, 0],
+              [0.12, 0.04],
+              [0.2, 0.13],
+              [0.22, 0.2],
+              [0, 0.24],
+            ],
+            z + 0.42,
+            WHITE,
+          )
         }
         return p
       },
       win = (w: number, h: number, arch: number, blind = false): Part => {
-        const p = stoneWindow({ w, h, arch, surround: 0.19, proud: 0.07, trim: WHITE, frame: FRAME, transom: 0.66, bars: [1, 1], sashes: 2, deep: 0.2, room: 'office', sill: blind ? 0 : 1 }, fine)
+        const p = stoneWindow(
+          {
+            w,
+            h,
+            arch,
+            surround: 0.19,
+            proud: 0.07,
+            trim: WHITE,
+            frame: FRAME,
+            transom: 0.66,
+            bars: [1, 1],
+            sashes: 2,
+            deep: 0.2,
+            room: 'office',
+            sill: blind ? 0 : 1,
+          },
+          fine,
+        )
         return p
       },
       low = win(1.12, 2.5, 0),
       high = win(1.12, 2.45, 0.16),
       wide = win(0.98, 2.5, 0),
       wideUp = win(0.98, 2.4, 0.1),
-      cellar = stoneWindow({ w: 0.92, h: 1.02, arch: 0.16, surround: 0.13, proud: 0.05, trim: WHITE, frame: FRAME, transom: 0, bars: [1, 2], sashes: 2, deep: 0.22, room: 'dark', sill: 0 }, fine),
-      topWin = stoneWindow({ w: 1.05, h: 2.1, surround: 0.06, proud: 0.02, trim: WHITE, frame: '#dedcd6', transom: 0, bars: [1, 2], sashes: 2, deep: 0.1, room: 'office', sill: 0 }, fine),
+      cellar = stoneWindow(
+        {
+          w: 0.92,
+          h: 1.02,
+          arch: 0.16,
+          surround: 0.13,
+          proud: 0.05,
+          trim: WHITE,
+          frame: FRAME,
+          transom: 0,
+          bars: [1, 2],
+          sashes: 2,
+          deep: 0.22,
+          room: 'dark',
+          sill: 0,
+        },
+        fine,
+      ),
+      topWin = stoneWindow(
+        {
+          w: 1.05,
+          h: 2.1,
+          surround: 0.06,
+          proud: 0.02,
+          trim: WHITE,
+          frame: '#dedcd6',
+          transom: 0,
+          bars: [1, 2],
+          sashes: 2,
+          deep: 0.1,
+          room: 'office',
+          sill: 0,
+        },
+        fine,
+      ),
       headLow = hood(1.12, 2.6, false),
       headUp = hood(1.12, 2.45, true),
       headWide = hood(2.35, 2.6, false)
@@ -73,7 +153,10 @@ export default landmark({
         l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         f = faceOf(a, b),
         show = SHOW[i],
-        us = typeof show === 'number' ? Array.from({ length: show }, (_, k) => (l * (k + 0.5)) / show + (show === 2 ? (k ? -0.35 : 0.35) : 0)) : [],
+        us =
+          typeof show === 'number'
+            ? Array.from({ length: show }, (_, k) => (l * (k + 0.5)) / show + (show === 2 ? (k ? -0.35 : 0.35) : 0))
+            : [],
         list: Opening[] = []
       for (const u of us) {
         list.push({ u, v: 0.42, part: cellar, ring: holeOf(0.92, 1.02, 0.16) }, { u, v: 7.02, part: high, ring: holeOf(1.12, 2.45, 0.16) })
@@ -84,7 +167,11 @@ export default landmark({
       if (show === 'double')
         for (const s of [-0.62, 0.62]) {
           const u = l / 2 + s
-          list.push({ u, v: 2.55, part: wide, ring: holeOf(0.98, 2.5) }, { u, v: 7.02, part: wideUp, ring: holeOf(0.98, 2.4, 0.1) }, { u: u + Math.sign(s) * 0.25, v: 0.42, part: cellar, ring: holeOf(0.92, 1.02, 0.16) })
+          list.push(
+            { u, v: 2.55, part: wide, ring: holeOf(0.98, 2.5) },
+            { u, v: 7.02, part: wideUp, ring: holeOf(0.98, 2.4, 0.1) },
+            { u: u + Math.sign(s) * 0.25, v: 0.42, part: cellar, ring: holeOf(0.92, 1.02, 0.16) },
+          )
         }
       m.face([f.at(0, -1.2), f.at(l, -1.2), f.at(l, 11), f.at(0, 11)], BRICK, fine ? list.map(h => h.ring(f, h.u, h.v)) : [])
       for (const h of list) out.on(f, h.part, h.u, h.v)
@@ -102,7 +189,11 @@ export default landmark({
             for (const s of [-0.62, 0.62]) {
               const u = l / 2 + s
               f.block(m, u - 0.49, v, u + 0.49, v + 2.45, 0, 0.02, FILL)
-              for (const [p, q] of [[u - 0.62, u - 0.49], [u + 0.49, u + 0.62]]) f.block(m, p, v, q, v + 2.45, 0, 0.07, WHITE)
+              for (const [p, q] of [
+                [u - 0.62, u - 0.49],
+                [u + 0.49, u + 0.62],
+              ])
+                f.block(m, p, v, q, v + 2.45, 0, 0.07, WHITE)
               f.block(m, u - 0.68, v - 0.13, u + 0.68, v, 0, 0.13, WHITE)
             }
         out.on(f, headWide, l / 2, 2.55)
@@ -122,9 +213,18 @@ export default landmark({
         f.block(m, l / 2 - 1.36, 9.4, l / 2 + 1.36, 9.72, 0, 0.06, WHITE)
       }
       // bands of light stone run from window to window
-      const cuts = [0, ...us.flatMap(u => [u - 0.76, u + 0.76]), ...(show === 'double' || show === 'blind' ? [l / 2 - 1.32, l / 2 + 1.32] : []), l]
+      const cuts = [
+        0,
+        ...us.flatMap(u => [u - 0.76, u + 0.76]),
+        ...(show === 'double' || show === 'blind' ? [l / 2 - 1.32, l / 2 + 1.32] : []),
+        l,
+      ]
       for (let k = 0; k < cuts.length; k += 2)
-        for (const [v0, v1] of [[3.35, 3.6], [4.75, 5]]) f.block(m, cuts[k], v0, cuts[k + 1], v1, 0, 0.05, WHITE)
+        for (const [v0, v1] of [
+          [3.35, 3.6],
+          [4.75, 5],
+        ])
+          f.block(m, cuts[k], v0, cuts[k + 1], v1, 0, 0.05, WHITE)
       // quoins
       if (l > 3)
         for (const end of [0, 1])
@@ -137,10 +237,72 @@ export default landmark({
     }
     // ---- string courses and the cornice with its small brackets
     const line = RING as V2[]
-    sweep(m, line, [[0, 0], [0.09, 0.02], [0.13, 0.14], [0.05, 0.22], [0, 0.22]], 1.66, WHITE, true)
-    sweep(m, line, [[0, 0], [0.08, 0.02], [0.1, 0.1], [0.17, 0.14], [0.19, 0.26], [0, 0.32]], 6.68, WHITE, true)
-    sweep(m, line, fine ? [[0, 0], [0.09, 0.03], [0.1, 0.2], [0.22, 0.26], [0.24, 0.5], [0.5, 0.54], [0.55, 0.7], [0, 0.74]] : [[0, 0], [0.24, 0.3], [0.55, 0.6], [0, 0.74]], 10.72, WHITE, true)
-    sweep(m, line, [[0.5, 0.74], [0.6, 0.72], [0.62, 0.86], [-0.9, 0.95]], 10.72, ZINC, true)
+    sweep(
+      m,
+      line,
+      [
+        [0, 0],
+        [0.09, 0.02],
+        [0.13, 0.14],
+        [0.05, 0.22],
+        [0, 0.22],
+      ],
+      1.66,
+      WHITE,
+      true,
+    )
+    sweep(
+      m,
+      line,
+      [
+        [0, 0],
+        [0.08, 0.02],
+        [0.1, 0.1],
+        [0.17, 0.14],
+        [0.19, 0.26],
+        [0, 0.32],
+      ],
+      6.68,
+      WHITE,
+      true,
+    )
+    sweep(
+      m,
+      line,
+      fine
+        ? [
+            [0, 0],
+            [0.09, 0.03],
+            [0.1, 0.2],
+            [0.22, 0.26],
+            [0.24, 0.5],
+            [0.5, 0.54],
+            [0.55, 0.7],
+            [0, 0.74],
+          ]
+        : [
+            [0, 0],
+            [0.24, 0.3],
+            [0.55, 0.6],
+            [0, 0.74],
+          ],
+      10.72,
+      WHITE,
+      true,
+    )
+    sweep(
+      m,
+      line,
+      [
+        [0.5, 0.74],
+        [0.6, 0.72],
+        [0.62, 0.86],
+        [-0.9, 0.95],
+      ],
+      10.72,
+      ZINC,
+      true,
+    )
     if (fine)
       for (let i = 0; i < N; i++) {
         const a = RING[i],
@@ -165,7 +327,10 @@ export default landmark({
       m.face([f.at(0, 11.4), f.at(l, 11.4), f.at(l, E), f.at(0, E)], BRICK, fine ? list.map(h => h.ring(f, h.u, h.v)) : [])
       for (const h of list) out.on(f, h.part, h.u, h.v)
       if (!fine) continue
-      if (l > 3) for (const end of [0, 1]) for (let k = 0; k < 5; k++) f.block(m, end ? l - (k % 2 ? 0.3 : 0.5) : 0, 11.7 + k * 0.45, end ? l : k % 2 ? 0.3 : 0.5, 12.13 + k * 0.45, 0, 0.05, WHITE)
+      if (l > 3)
+        for (const end of [0, 1])
+          for (let k = 0; k < 5; k++)
+            f.block(m, end ? l - (k % 2 ? 0.3 : 0.5) : 0, 11.7 + k * 0.45, end ? l : k % 2 ? 0.3 : 0.5, 12.13 + k * 0.45, 0, 0.05, WHITE)
       const p = move(0.42)[i],
         q = move(0.42)[(i + 1) % N],
         d = Math.hypot(q[0] - p[0], q[1] - p[1]),
@@ -195,19 +360,62 @@ export default landmark({
         cross(eave[3], along(eave[3], eave[5]), eave[7], along(eave[7], eave[10])),
         cross(eave[0], along(eave[0], eave[12]), eave[7], along(eave[7], eave[10])),
       ],
-      crown = ([[113.3, 31.3], [120.7, 23.7], [129.1, 32.2], [121.9, 39.6]] as V2[]).map(loc),
+      crown = (
+        [
+          [113.3, 31.3],
+          [120.7, 23.7],
+          [129.1, 32.2],
+          [121.9, 39.6],
+        ] as V2[]
+      ).map(loc),
       top = 20.75
     for (let i = 0; i < 4; i++) {
       const a = body[i],
         b = body[(i + 1) % 4],
         c = crown[(i + 1) % 4],
         d = crown[i]
-      m.face([[a[0], a[1], E], [b[0], b[1], E], [c[0], c[1], top], [d[0], d[1], top]], SLATE)
-      if (fine) tube(m, [[a[0], a[1], E + 0.03], [d[0], d[1], top + 0.03]], 0.06, 5, ZINC)
+      m.face(
+        [
+          [a[0], a[1], E],
+          [b[0], b[1], E],
+          [c[0], c[1], top],
+          [d[0], d[1], top],
+        ],
+        SLATE,
+      )
+      if (fine)
+        tube(
+          m,
+          [
+            [a[0], a[1], E + 0.03],
+            [d[0], d[1], top + 0.03],
+          ],
+          0.06,
+          5,
+          ZINC,
+        )
     }
-    m.face(crown.map(p => [p[0], p[1], top] as V3), { mat: 'roof-flat', tint: '#77756e' })
-    sweep(m, crown, [[0, -0.05], [0.08, 0], [0.08, 0.12], [-0.2, 0.12]], top, ZINC, true)
-    for (const [i, j] of [[6, 7], [10, 11]]) {
+    m.face(
+      crown.map(p => [p[0], p[1], top] as V3),
+      { mat: 'roof-flat', tint: '#77756e' },
+    )
+    sweep(
+      m,
+      crown,
+      [
+        [0, -0.05],
+        [0.08, 0],
+        [0.08, 0.12],
+        [-0.2, 0.12],
+      ],
+      top,
+      ZINC,
+      true,
+    )
+    for (const [i, j] of [
+      [6, 7],
+      [10, 11],
+    ]) {
       const a = eave[i],
         b = eave[j],
         w = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -221,10 +429,29 @@ export default landmark({
       m.face([q(b, 0), q(b, 7.4), r2, r1], SLATE)
       m.face([q(a, 7.4), q(a, 0), r1, r2], SLATE)
     }
-    sweep(m, eave, [[-over, -0.1], [-0.05, -0.1], [0, -0.02], [0.1, 0.02], [0.1, 0.12], [-0.05, 0.12]], E, { mat: 'metal', tint: '#6f7577' }, true)
+    sweep(
+      m,
+      eave,
+      [
+        [-over, -0.1],
+        [-0.05, -0.1],
+        [0, -0.02],
+        [0.1, 0.02],
+        [0.1, 0.12],
+        [-0.05, 0.12],
+      ],
+      E,
+      { mat: 'metal', tint: '#6f7577' },
+      true,
+    )
     m.face(eave.map(p => [p[0], p[1], E - 0.1] as V3).reverse(), { mat: 'wood', tint: '#a59f92' })
     const s2 = crown[2]
-    for (const [t, k, w, h] of [[0.08, 0.12, 0.9, 1.1], [0.5, 0.02, 1.5, 1.5], [0.92, 0.5, 0.9, 0.9], [0.45, 0.95, 1.2, 1.2]]) {
+    for (const [t, k, w, h] of [
+      [0.08, 0.12, 0.9, 1.1],
+      [0.5, 0.02, 1.5, 1.5],
+      [0.92, 0.5, 0.9, 0.9],
+      [0.45, 0.95, 1.2, 1.2],
+    ]) {
       const x = crown[0][0] + (crown[1][0] - crown[0][0]) * t + (s2[0] - crown[1][0]) * k,
         y = crown[0][1] + (crown[1][1] - crown[0][1]) * t + (s2[1] - crown[1][1]) * k
       box(m, [x, y, top - 1.4], w, 0.75, h + 1.4, 0, SLATE)

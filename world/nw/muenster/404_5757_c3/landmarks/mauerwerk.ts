@@ -28,7 +28,11 @@ export function round(c: V3, r: number, from: number): Face {
 
 /** The upper line of an opening from its left to its right spring: straight, a bow of height `rise`, or pointed. */
 export function bow(w: number, h: number, rise: number, point = false, n = 10): V2[] {
-  if (rise < 0.02) return [[-w / 2, h], [w / 2, h]]
+  if (rise < 0.02)
+    return [
+      [-w / 2, h],
+      [w / 2, h],
+    ]
   if (point) {
     const R = (rise * rise + (w * w) / 4) / w,
       end = Math.asin(Math.min(1, rise / R)),
@@ -36,7 +40,13 @@ export function bow(w: number, h: number, rise: number, point = false, n = 10): 
         const a = (end * i) / (n / 2)
         return [-w / 2 + R - Math.cos(a) * R, h - rise + Math.sin(a) * R]
       })
-    return [...half, ...half.slice(0, -1).reverse().map((p): V2 => [-p[0], p[1]])]
+    return [
+      ...half,
+      ...half
+        .slice(0, -1)
+        .reverse()
+        .map((p): V2 => [-p[0], p[1]]),
+    ]
   }
   const R = (rise * rise + (w * w) / 4) / (2 * rise),
     A = rise > w / 2 - 0.01 ? Math.PI / 2 : Math.asin(Math.min(1, w / 2 / R))
@@ -46,7 +56,11 @@ export function bow(w: number, h: number, rise: number, point = false, n = 10): 
   })
 }
 /** The whole outline, counter-clockwise seen from outside. */
-export const outline = (w: number, h: number, rise: number, point = false): V2[] => [[-w / 2, 0], [w / 2, 0], ...bow(w, h, rise, point).reverse()]
+export const outline = (w: number, h: number, rise: number, point = false): V2[] => [
+  [-w / 2, 0],
+  [w / 2, 0],
+  ...bow(w, h, rise, point).reverse(),
+]
 
 export type Gap = { u: number; v: number; w: number; h: number; arch: number; point?: boolean; rim?: number; sill?: number }
 /** The rectangles of wall that an opening and its stone rim take up. */
@@ -176,9 +190,18 @@ export function niche(m: Mesh, f: Face, o: Gap, deep: number, side: Paint, back:
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i],
       b = ring[(i + 1) % ring.length]
-    m.face([f.at(o.u + a[0], o.v + a[1], d), f.at(o.u + b[0], o.v + b[1], d), f.at(o.u + b[0], o.v + b[1], -deep), f.at(o.u + a[0], o.v + a[1], -deep)])
+    m.face([
+      f.at(o.u + a[0], o.v + a[1], d),
+      f.at(o.u + b[0], o.v + b[1], d),
+      f.at(o.u + b[0], o.v + b[1], -deep),
+      f.at(o.u + a[0], o.v + a[1], -deep),
+    ])
   }
-  if (back !== false) m.face(ring.map(p => f.at(o.u + p[0], o.v + p[1], -deep)), back)
+  if (back !== false)
+    m.face(
+      ring.map(p => f.at(o.u + p[0], o.v + p[1], -deep)),
+      back,
+    )
 }
 export const holeRing = (f: Face, o: Gap): V3[] => outline(o.w, o.h, o.arch, o.point).map(p => f.at(o.u + p[0], o.v + p[1]))
 
@@ -205,8 +228,7 @@ export function ivy(m: Mesh, f: Face, w: Box, n: number, inside: (u: number, v: 
       a = r.range(0, 6.28),
       d = r.range(0.05, 0.1 + 0.12 * k),
       tilt = r.range(0.02, 0.09),
-      p = (x: number, y: number, z: number) =>
-        f.at(u + Math.cos(a) * x - Math.sin(a) * y, v + Math.sin(a) * x + Math.cos(a) * y, d + z)
+      p = (x: number, y: number, z: number) => f.at(u + Math.cos(a) * x - Math.sin(a) * y, v + Math.sin(a) * x + Math.cos(a) * y, d + z)
     m.paint({ mat: 'foliage', tint: r.pick(greens) })
     m.face([p(-s * 0.6, -s, 0), p(s * 0.6, -s, tilt), p(s * 0.75, s * 0.4, tilt * 0.5), p(0, s, 0.02), p(-s * 0.75, s * 0.4, -tilt * 0.5)])
   }

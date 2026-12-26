@@ -36,7 +36,16 @@ export default landmark({
       from = -Math.PI / 2 - step,
       f = round([0, 0, 0], R, from),
       each = R * step,
-      gaps: Gap[] = Array.from({ length: N }, (_, i) => ({ u: each * (i + 0.5), v: 0, w: 0.86, h: 1.95, arch: 0.5, point: true, rim: 0.16, sill: 0 })),
+      gaps: Gap[] = Array.from({ length: N }, (_, i) => ({
+        u: each * (i + 0.5),
+        v: 0,
+        w: 0.86,
+        h: 1.95,
+        arch: 0.5,
+        point: true,
+        rim: 0.16,
+        sill: 0,
+      })),
       eyes = gaps.map(g => ({ u: g.u + (Math.abs(g.u - each) < each ? 0 : 0), v: 3.15 }))
     // ---- tower: a wall of nine flat pieces behind the stones
     for (let i = 0; i < N; i++) {
@@ -82,7 +91,10 @@ export default landmark({
         m.face([c(0.42, t0, 0.075), c(0.42, t0, 0), c(0.42, t1, 0), c(0.42, t1, 0.075)])
         m.face([c(0.27, t0, 0.02), c(0.27, t0, 0.075), c(0.27, t1, 0.075), c(0.27, t1, 0.02)])
       }
-      m.face(Array.from({ length: 14 }, (_, k) => c(0.27, (k / 14) * 6.2832, 0.022)), { mat: 'plaster', tint: '#8f8268' })
+      m.face(
+        Array.from({ length: 14 }, (_, k) => c(0.27, (k / 14) * 6.2832, 0.022)),
+        { mat: 'plaster', tint: '#8f8268' },
+      )
     }
     if (fine)
       rubble(m, f, { u0: 0, u1: each * N, v0: 0, v1: 4.3 }, LOOK, [
@@ -91,17 +103,68 @@ export default landmark({
         ...eyes.map(e => ({ u0: e.u - 0.28, u1: e.u + 0.28, v0: e.v - 0.42, v1: e.v + 0.42 })),
       ])
     const S = fine ? 36 : 12
-    lathe(m, [0, 0, 0], [[R + 0.03, 4.28], [R + 0.12, 4.3], [R + 0.12, 4.38], [R + 0.17, 4.42], [R + 0.17, 4.52], [R + 0.05, 4.56]], S, CREAM)
-    lathe(m, [0, 0, 0], [[R + 0.05, 4.56], [R + 0.05, 5]], S, ROUGH)
+    lathe(
+      m,
+      [0, 0, 0],
+      [
+        [R + 0.03, 4.28],
+        [R + 0.12, 4.3],
+        [R + 0.12, 4.38],
+        [R + 0.17, 4.42],
+        [R + 0.17, 4.52],
+        [R + 0.05, 4.56],
+      ],
+      S,
+      CREAM,
+    )
+    lathe(
+      m,
+      [0, 0, 0],
+      [
+        [R + 0.05, 4.56],
+        [R + 0.05, 5],
+      ],
+      S,
+      ROUGH,
+    )
     // ---- thatch: a cone with a slight bell curve, thick at the eaves
-    lathe(m, [0, 0, 0], [[R - 0.1, 4.92], [R + 0.36, 4.7], [R + 0.47, 4.84]], S, { mat: 'bark', tint: '#453d34' })
-    lathe(m, [0, 0, 0], [[R + 0.47, 4.84], [2.2, 5.86], [1.68, 6.98], [1.16, 8.02], [0.66, 8.86]], S, THATCH)
+    lathe(
+      m,
+      [0, 0, 0],
+      [
+        [R - 0.1, 4.92],
+        [R + 0.36, 4.7],
+        [R + 0.47, 4.84],
+      ],
+      S,
+      { mat: 'bark', tint: '#453d34' },
+    )
+    lathe(
+      m,
+      [0, 0, 0],
+      [
+        [R + 0.47, 4.84],
+        [2.2, 5.86],
+        [1.68, 6.98],
+        [1.16, 8.02],
+        [0.66, 8.86],
+      ],
+      S,
+      THATCH,
+    )
     if (fine) {
       // tufts of reed, so that the outline is not a clean cone
       const r = random(11),
         at = (z: number) => {
-          const p: V2[] = [[R + 0.47, 4.84], [2.2, 5.86], [1.68, 6.98], [1.16, 8.02], [0.66, 8.86]]
-          for (let i = 0; i + 1 < p.length; i++) if (z <= p[i + 1][1]) return p[i][0] + ((p[i + 1][0] - p[i][0]) * (z - p[i][1])) / (p[i + 1][1] - p[i][1])
+          const p: V2[] = [
+            [R + 0.47, 4.84],
+            [2.2, 5.86],
+            [1.68, 6.98],
+            [1.16, 8.02],
+            [0.66, 8.86],
+          ]
+          for (let i = 0; i + 1 < p.length; i++)
+            if (z <= p[i + 1][1]) return p[i][0] + ((p[i + 1][0] - p[i][0]) * (z - p[i][1])) / (p[i + 1][1] - p[i][1])
           return 0.66
         }
       for (let i = 0; i < 2600; i++) {
@@ -112,10 +175,25 @@ export default landmark({
           k = r.range(0.015, 0.05),
           q = (t: number, h: number, d: number): V3 => [Math.cos(t) * (at(h) + d), Math.sin(t) * (at(h) + d), h]
         m.paint({ mat: 'bark', tint: r.pick(['#5f5548', '#70665a', '#524a3f', '#7b7062']) })
-        m.face([q(a - w, Math.max(4.8, z), k), q(a + w, Math.max(4.8, z), k), q(a + w * 0.8, Math.min(8.8, z + l), 0.004), q(a - w * 0.8, Math.min(8.8, z + l), 0.004)])
+        m.face([
+          q(a - w, Math.max(4.8, z), k),
+          q(a + w, Math.max(4.8, z), k),
+          q(a + w * 0.8, Math.min(8.8, z + l), 0.004),
+          q(a - w * 0.8, Math.min(8.8, z + l), 0.004),
+        ])
       }
     }
-    lathe(m, [0, 0, 0], [[0.72, 8.76], [0.7, 8.9], [0.48, 9.06]], fine ? 20 : 8, { mat: 'metal', tint: '#a3a7a8' })
+    lathe(
+      m,
+      [0, 0, 0],
+      [
+        [0.72, 8.76],
+        [0.7, 8.9],
+        [0.48, 9.06],
+      ],
+      fine ? 20 : 8,
+      { mat: 'metal', tint: '#a3a7a8' },
+    )
     box(m, [0, 0, 8.98], 0.86, 0.86, 0.78, 0.62, CAP)
     if (fine) box(m, [0, 0, 9.76], 0.92, 0.92, 0.05, 0.62, { mat: 'concrete', tint: '#5f5a55' }, true)
     // ---- console on the tower: the owl on it is left as a plain stone
@@ -129,7 +207,12 @@ export default landmark({
     // ---- the arcade: blocks of wall with arched niches, some closed by iron bars, and a broken upper edge
     const wing = (x0: number, x1: number, y0: number, z: number, front: Gap[], side: Gap[], sideOf: 'W' | 'E' | '', ragged: number) => {
       const y1 = 1.76,
-        ring: V2[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+        ring: V2[] = [
+          [x0, y0],
+          [x1, y0],
+          [x1, y1],
+          [x0, y1],
+        ]
       for (let i = 0; i < 4; i++) {
         const a = ring[i],
           b = ring[(i + 1) % 4],
@@ -143,11 +226,15 @@ export default landmark({
           niche(m, g, o, 0.85, NICHE, { mat: 'plaster', tint: '#6b5f4e' }, 0.02)
           rim(m, g, o, 0.08, LOOK.stones, o.u + i)
           if (o.sill !== 0) continue
-          for (let u = -o.w / 2 + 0.08; u < o.w / 2; u += 0.12) tube(m, [g.at(o.u + u, 0, -0.5), g.at(o.u + u, o.h - 0.05 - Math.abs(u) * 0.75, -0.5)], 0.011, 4, IRON)
+          for (let u = -o.w / 2 + 0.08; u < o.w / 2; u += 0.12)
+            tube(m, [g.at(o.u + u, 0, -0.5), g.at(o.u + u, o.h - 0.05 - Math.abs(u) * 0.75, -0.5)], 0.011, 4, IRON)
           for (const v of [0.12, 1.2]) tube(m, [g.at(o.u - o.w / 2, v, -0.5), g.at(o.u + o.w / 2, v, -0.5)], 0.016, 4, IRON)
         }
       }
-      m.face(ring.map(p => [p[0], p[1], z] as V3), { mat: 'sett-small', tint: '#5c553f' })
+      m.face(
+        ring.map(p => [p[0], p[1], z] as V3),
+        { mat: 'sett-small', tint: '#5c553f' },
+      )
       solid(out, x0, y0, x1, y1, -0.9, z)
       if (!fine) return
       const r = random(x0 * 9 + 4)
@@ -156,22 +243,49 @@ export default landmark({
           b = ring[(i + 1) % 4],
           L = Math.hypot(b[0] - a[0], b[1] - a[1]),
           t = Math.atan2(b[1] - a[1], b[0] - a[0])
-        for (let u = 0.12; u < L - 0.1; ) {
+        for (let u = 0.12; u < L - 0.1;) {
           const w = r.range(0.22, 0.46),
             h = r.range(0.05, 0.16) + (r.chance(0.25) ? ragged : 0)
-          box(m, [a[0] + Math.cos(t) * (u + w / 2) - Math.sin(t) * 0.17, a[1] + Math.sin(t) * (u + w / 2) + Math.cos(t) * 0.17, z], w, 0.36, h, t + r.range(-0.06, 0.06), r.pick(LOOK.stones))
+          box(
+            m,
+            [a[0] + Math.cos(t) * (u + w / 2) - Math.sin(t) * 0.17, a[1] + Math.sin(t) * (u + w / 2) + Math.cos(t) * 0.17, z],
+            w,
+            0.36,
+            h,
+            t + r.range(-0.06, 0.06),
+            r.pick(LOOK.stones),
+          )
           u += w + 0.02
         }
       }
     }
-    const arch = (u: number, w: number, h: number, barred: boolean): Gap => ({ u, v: 0, w, h, arch: w * 0.62, point: true, rim: 0.2, sill: barred ? 0 : 1 })
+    const arch = (u: number, w: number, h: number, barred: boolean): Gap => ({
+      u,
+      v: 0,
+      w,
+      h,
+      arch: w * 0.62,
+      point: true,
+      rim: 0.2,
+      sill: barred ? 0 : 1,
+    })
     wing(-7.62, -5.1, -0.75, 2.75, [arch(1.3, 1.35, 2.15, true)], [arch(1.25, 1.1, 2, false)], 'W', 0.28)
     wing(-5.1, -1.9, 0.28, 2.42, [arch(0.72, 0.72, 1.85, false), arch(1.98, 0.72, 1.85, true)], [], '', 0.08)
     wing(1.9, 4, 0.28, 2.42, [arch(1.2, 0.78, 1.9, false)], [], '', 0.08)
     wing(4, 6.4, -0.62, 2.6, [arch(1.15, 0.85, 1.95, false)], [arch(1.2, 0.85, 1.9, true)], 'E', 0.12)
 
     // ---- terrace of small setts behind a low wall; three steps at its east end
-    const edge: V2[] = [[-7.7, -2.5], [-5.4, -3.1], [-0.5, -3.55], [4.4, -3.5], [7.2, -3.1], [7.2, -1.7], [6.4, -0.6], [6.4, 0.4], [-7.7, 0.4]],
+    const edge: V2[] = [
+        [-7.7, -2.5],
+        [-5.4, -3.1],
+        [-0.5, -3.55],
+        [4.4, -3.5],
+        [7.2, -3.1],
+        [7.2, -1.7],
+        [6.4, -0.6],
+        [6.4, 0.4],
+        [-7.7, 0.4],
+      ],
       SETT: Paint = { mat: 'sett-small', tint: '#7a7162' }
     prism(m, edge, -0.9, 0.02, LEDGE, SETT)
     out.hit.face(edge.map(p => [p[0], p[1], 0.02] as V3))
@@ -186,13 +300,29 @@ export default landmark({
         L = Math.hypot(b[0] - a[0], b[1] - a[1])
       g.block(m, 0, -0.9, L, h - 0.1, -0.34, 0.02, LEDGE)
       if (fine) {
-        rubble(m, g, { u0: 0, u1: L, v0: -0.7, v1: h - 0.1 }, { ...LOOK, row: 0.2, len: 0.7, thick: [0.03, 0.06], stones: ['#6d624e', '#625846', '#786c56', '#5a5142'].map(t => ({ mat: 'stone', tint: t }) as Paint) })
+        rubble(
+          m,
+          g,
+          { u0: 0, u1: L, v0: -0.7, v1: h - 0.1 },
+          {
+            ...LOOK,
+            row: 0.2,
+            len: 0.7,
+            thick: [0.03, 0.06],
+            stones: ['#6d624e', '#625846', '#786c56', '#5a5142'].map(t => ({ mat: 'stone', tint: t }) as Paint),
+          },
+        )
         for (let u = 0; u < L - 0.05; u += 0.8) g.block(m, u + 0.01, h - 0.1, Math.min(L, u + 0.79), h, -0.38, 0.08, LEDGE)
       } else g.block(m, 0, h - 0.1, L, h, -0.36, 0.06, LEDGE)
     }
     for (let i = 0; i < 3; i++) box(m, [7.35 + i * 0.36, -2.4, -0.62], 0.46, 1.5 + i * 0.16, 0.5 - i * 0.16, 0, LEDGE)
     // a ramp instead of three steps keeps feet from catching
-    out.hit.face([[7.2, -3.1, 0.02], [8.5, -3.1, -0.5], [8.5, -1.7, -0.5], [7.2, -1.7, 0.02]])
+    out.hit.face([
+      [7.2, -3.1, 0.02],
+      [8.5, -3.1, -0.5],
+      [8.5, -1.7, -0.5],
+      [7.2, -1.7, 0.02],
+    ])
     const post = Array.from({ length: 12 }, (_, i): V2 => [Math.cos((i / 12) * 6.2832) * R, Math.sin((i / 12) * 6.2832) * R])
     prism(out.hit, post, -0.9, 4.9)
     return out

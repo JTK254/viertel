@@ -50,10 +50,18 @@ export default landmark({
         f = new Face([low, s * -H, 0], [s, 0, 0], [0, s, 0])
       m.face([f.at(0, -1.4), f.at(2 * H, -1.4), f.at(2 * H, E - 0.02), f.at(0, E - 0.02)], STONES[1])
       const slope = new Face([a[0], a[1], E], [(s * (T - E)) / len, 0, (W - 0.12) / len], [0, s, 0])
-      m.face([[low, s * -H, E], [low, s * H, E], [top, s * H - s * 0.12, T], [top, s * -H + s * 0.12, T]], BRICK)
+      m.face(
+        [
+          [low, s * -H, E],
+          [low, s * H, E],
+          [top, s * H - s * 0.12, T],
+          [top, s * -H + s * 0.12, T],
+        ],
+        BRICK,
+      )
       speckle(slope, 0.1, 2 * H - 0.1, 0.02, len - 0.04, 900, s < 0 ? 0.75 : 0.35)
       if (!fine) continue
-      for (let u = 0; u < 2 * H - 0.1; ) {
+      for (let u = 0; u < 2 * H - 0.1;) {
         const e = Math.min(2 * H, u + r.range(0.7, 1.35))
         f.block(m, u + 0.01, -0.5, e - 0.01, E, 0, r.range(0.03, 0.07), r.pick(STONES))
         u = e
@@ -62,23 +70,58 @@ export default landmark({
     for (const s of [1, -1])
       m.face(
         s > 0
-          ? [[W, H, -1.4], [-W, H, -1.4], [-W, H, E], [-0.12, H - 0.12, T], [0.12, H - 0.12, T], [W, H, E]]
-          : [[-W, -H, -1.4], [W, -H, -1.4], [W, -H, E], [0.12, -H + 0.12, T], [-0.12, -H + 0.12, T], [-W, -H, E]],
+          ? [
+              [W, H, -1.4],
+              [-W, H, -1.4],
+              [-W, H, E],
+              [-0.12, H - 0.12, T],
+              [0.12, H - 0.12, T],
+              [W, H, E],
+            ]
+          : [
+              [-W, -H, -1.4],
+              [W, -H, -1.4],
+              [W, -H, E],
+              [0.12, -H + 0.12, T],
+              [-0.12, -H + 0.12, T],
+              [-W, -H, E],
+            ],
         DARK,
       )
     if (fine)
-      for (let y = -H + 0.1; y < H - 0.2; ) {
+      for (let y = -H + 0.1; y < H - 0.2;) {
         const e = Math.min(H - 0.1, y + r.range(0.6, 1.05)),
           c = r.range(-0.015, 0.015),
           q = (x: number, yy: number, z: number): V3 => [x, yy, T + z + c]
         m.paint(r.pick(STONES))
-        const p: [number, number][] = [[0.24, -0.1], [0.2, 0.02], [0, 0.1], [-0.2, 0.02], [-0.24, -0.1]]
-        for (let i = 0; i < 4; i++) m.face([q(p[i][0], y + 0.01, p[i][1]), q(p[i][0], e - 0.01, p[i][1]), q(p[i + 1][0], e - 0.01, p[i + 1][1]), q(p[i + 1][0], y + 0.01, p[i + 1][1])])
+        const p: [number, number][] = [
+          [0.24, -0.1],
+          [0.2, 0.02],
+          [0, 0.1],
+          [-0.2, 0.02],
+          [-0.24, -0.1],
+        ]
+        for (let i = 0; i < 4; i++)
+          m.face([
+            q(p[i][0], y + 0.01, p[i][1]),
+            q(p[i][0], e - 0.01, p[i][1]),
+            q(p[i + 1][0], e - 0.01, p[i + 1][1]),
+            q(p[i + 1][0], y + 0.01, p[i + 1][1]),
+          ])
         m.face(p.map(k => q(k[0], y + 0.01, k[1])))
         m.face(p.map(k => q(k[0], e - 0.01, k[1])).reverse())
         y = e
       }
-    else m.face([[0.2, -H, T], [0.2, H, T], [-0.2, H, T], [-0.2, -H, T]], STONES[0])
+    else
+      m.face(
+        [
+          [0.2, -H, T],
+          [0.2, H, T],
+          [-0.2, H, T],
+          [-0.2, -H, T],
+        ],
+        STONES[0],
+      )
 
     // ---- the little house: straight wall to the north with a pointed gable, a half cone behind it
     const cx = 0.28,
@@ -97,12 +140,35 @@ export default landmark({
     for (let i = 0; i < n; i++) {
       const a = arc(i),
         b = arc(i + 1)
-      m.face([[a[0], a[1], -1.4], [b[0], b[1], -1.4], [b[0], b[1], eave], [a[0], a[1], eave]], BRICK)
+      m.face(
+        [
+          [a[0], a[1], -1.4],
+          [b[0], b[1], -1.4],
+          [b[0], b[1], eave],
+          [a[0], a[1], eave],
+        ],
+        BRICK,
+      )
       const c = arc(i, R + 0.08),
         d = arc(i + 1, R + 0.08)
-      m.face([[c[0], c[1], eave - 0.06], [d[0], d[1], eave - 0.06], [cx, y0, apex]], DARK)
+      m.face(
+        [
+          [c[0], c[1], eave - 0.06],
+          [d[0], d[1], eave - 0.06],
+          [cx, y0, apex],
+        ],
+        DARK,
+      )
       if (fine) {
-        m.face([[a[0], a[1], eave - 0.12], [b[0], b[1], eave - 0.12], [d[0], d[1], eave - 0.06], [c[0], c[1], eave - 0.06]], DARK)
+        m.face(
+          [
+            [a[0], a[1], eave - 0.12],
+            [b[0], b[1], eave - 0.12],
+            [d[0], d[1], eave - 0.06],
+            [c[0], c[1], eave - 0.06],
+          ],
+          DARK,
+        )
         const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
           f = new Face([a[0], a[1], 0], [(b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0])
         for (let k = 0; k < 42; k++) {
