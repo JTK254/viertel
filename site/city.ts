@@ -4,10 +4,22 @@ import type { Area } from '../pipeline/germany.ts'
 import { BLOCK, blockIdAt, blockOrigin, blocksOfTile, tileOf } from '../pipeline/geo.ts'
 import { isQuiet, type Taken } from './claims.ts'
 import { $, el, n } from './common.ts'
-import { COLOUR, contributors, FINISHED, gainOf, levelName, LEVELS, progressOf, STEPS, type MapLevel } from './levels.ts'
+import {
+  COLOUR,
+  contributors,
+  FINISHED,
+  gainOf,
+  goalOf,
+  levelName,
+  LEVELS,
+  progressOf,
+  STEPS,
+  type Level,
+  type MapLevel,
+} from './levels.ts'
 import { blockLabels, gridLabel } from './grid.ts'
 import { drawModel } from './model.ts'
-import { avatar, hammer } from './people.ts'
+import { avatar } from './people.ts'
 
 export type Germany = { source: string; land: Area[]; kreis: Area[] }
 /** Official keys: the Land that has begun, and its first city. */
@@ -19,7 +31,8 @@ export type Stop = { name: string; blocks: number; label: string; e: number; n: 
 type On = {
   district: (id: string) => string
   stop: (i: number) => void
-  block: (id: string, problem?: number) => void
+  introEnd: (arrived: boolean) => void
+  block: (id: string) => void
   kreis: (k: Area) => void
   survey: (tile: string) => void
   bare: (id: string) => void
@@ -41,7 +54,7 @@ export const pips = (l: MapLevel, passes = 0) => {
 }
 const short = (v: number) => (v < 1000 ? n(Math.round(v)) : `${(v / 1000).toFixed(1).replace('.0', '')}k`)
 
-export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on: On) {
+export function livingMap(b: Board, de: Germany, base: string, on: On) {
   const map = $('#map'),
     world = $('#world'),
     geo = $<HTMLCanvasElement>('#geo'),
@@ -69,6 +82,8 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   ]
   /** Centre and span of the shorter viewport edge in metres. */
   let cam = { e: stops[3].e, n: stops[3].n, w: WIDEST },
+    intro = !calm.matches && !location.hash.startsWith('#tasks'),
+    landing: typeof cam | undefined,
     stop = -1,
     W = 600,
     H = 600,
@@ -86,14 +101,11 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     /** 0 below a metres of width, 1 above b. */
     fade = (a: number, z: number) => clamp((Math.log(cam.w) - Math.log(a)) / (Math.log(z) - Math.log(a)), 0, 1)
 
-  // ---- what lies on the model: blocks, problems, landmarks
-  const place = (e: number, m: number) => ({ left: `${((e - E0) / side) * 100}%`, top: `${100 - ((m - N0) / side) * 100}%` }),
-    put = <E extends HTMLElement>(x: E, e: number, m: number) => {
-      Object.assign(x.style, place(e, m))
-      return x
-    }
+  // ---- blocks and their contributors
   const cells = new Map<string, HTMLElement>()
   const credits = new Map<string, ReturnType<typeof contributors>>()
+  const portraits = new Map<string, HTMLElement>()
+  let active = new Map<string, Taken>()
   let highlighted = ''
   const clear = el('button', { type: 'button', className: 'float showing', hidden: true, onclick: () => highlight('') })
   $('.board').append(clear)
@@ -106,6 +118,7 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       if (match) count++
     }
     clear.hidden = !name
+    drawLines()
     draw()
     if (name) {
       clear.replaceChildren(
@@ -126,81 +139,105 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       const label = `${k.title ?? 'Block'} ${id}, ${levelName(k.level, k.polished?.length)}`
       cell.setAttribute('aria-label', names ? label + ', contributors: ' + names : label)
       cell.dataset.level = String(k.level)
-      if (k.level > FINISHED) cell.dataset.passes = String(k.polished!.length)
-      else delete cell.dataset.passes
       $('em', cell).textContent = '+' + short(gainOf(k))
-      if (credits.has(id) && JSON.stringify(credits.get(id)) === JSON.stringify(list)) continue
       credits.set(id, list)
-      cell.querySelector('.contributors')?.remove()
-      if (!list.length) continue
-      const stack = el(
-        'span',
-        { className: 'contributors', title: 'Contributors: ' + names },
-        ...list.slice(0, 3).map(c => avatar(c.name)),
-        list.length > 3 && el('span', { className: 'extra', textContent: '+' + (list.length - 3) }),
-      )
-      cell.append(stack)
     }
     if (highlighted) highlight(highlighted)
   }
-  for (const [id, k] of Object.entries(b.blocks)) {
-    const [e, m] = blockOrigin(id),
-      c = put(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'cell',
-            onclick: () => on.block(id),
-          },
-          el('span', { className: 'id' }, el('span', { textContent: id.slice(0, -2) }), id.slice(-2)),
-          el('em'),
-          k.level > 1 && pips(k.level, k.polished?.length),
-        ),
-        e,
-        m + BLOCK,
+
+  function portrait(name: string, current: boolean, returning = false) {
+    const face = avatar(name)
+    face.classList.add(current ? 'claimant' : 'past')
+    face.title =
+      '@' + name + (current ? (returning ? ' · Working now and previously contributed' : ' · Working now') : ' · Past contributor')
+    return face
+  }
+  // An active claimant goes first, even if they also appear in the merged credits.
+  function updatePortraits() {
+    const history = !map.classList.contains('no-contributors')
+    const crewVisible = !map.classList.contains('no-crew') && !map.classList.contains('points')
+    for (const [id, cell] of cells) {
+      const current = crewVisible ? active.get(id)?.user : undefined
+      const past = history ? (credits.get(id) ?? []).map(c => c.name) : []
+      const others = current ? past.filter(name => name.toLowerCase() !== current.toLowerCase()) : past
+      const previous = portraits.get(id)
+      if (!current && !others.length) {
+        previous?.remove()
+        portraits.delete(id)
+        continue
+      }
+      const key = [current, ...past].join('|')
+      if (previous?.dataset.key === key) continue
+      const limit = current ? 2 : 3
+      const stack = el(
+        'span',
+        { className: 'contributors', data: { key } },
+        current && portrait(current, true, others.length !== past.length),
+        ...others.slice(0, limit).map(name => portrait(name, false)),
+        others.length > limit &&
+          el('span', {
+            className: 'extra',
+            textContent: '+' + (others.length - limit),
+            title: others
+              .slice(limit)
+              .map(name => '@' + name)
+              .join(', '),
+          }),
       )
-    c.style.width = c.style.height = `${(BLOCK / side) * 100}%`
+      if (previous) previous.replaceWith(stack)
+      else cell.append(stack)
+      portraits.set(id, stack)
+    }
+  }
+  // One coordinate system for the hit targets, colour overlay and every line.
+  // Shared sides have identical path commands, including the direction of dashes.
+  const grid = $<SVGSVGElement>('#block-lines')
+  grid.setAttribute('viewBox', '0 0 ' + side + ' ' + side)
+  const strokes = ['base', 'boundary', 'contributed', 'hover', 'selected'].map(name => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.classList.add(name)
+    grid.append(path)
+    return path
+  })
+  const sides = new Map<HTMLElement, string[]>()
+  const pct = (v: number) => (v / side) * 100 + '%'
+  for (const id of Object.keys(b.blocks)) {
+    const [e, m] = blockOrigin(id),
+      x = e - E0,
+      y = N0 + side - m - BLOCK
+    const c = el(
+      'button',
+      { type: 'button', className: 'cell', onclick: () => on.block(id) },
+      el('span', { className: 'id' }, el('span', { textContent: id.slice(0, -2) }), id.slice(-2)),
+      el('em'),
+    )
+    Object.assign(c.style, { left: pct(x), top: pct(y), width: pct(BLOCK), height: pct(BLOCK) })
+    sides.set(c, [`M${x} ${y}h${BLOCK}`, `M${x} ${y + BLOCK}h${BLOCK}`, `M${x} ${y}v${BLOCK}`, `M${x + BLOCK} ${y}v${BLOCK}`])
+    c.onpointerenter = c.onpointerleave = drawLines
     cells.set(id, c)
     world.append(c)
   }
-  updateCredits(b)
-  const pins = spots.map((q, i) => {
-    const [e, m] = blockOrigin(q.id),
-      p = put(
-        el(
-          'button',
-          { type: 'button', className: 'pin', title: q.text, onclick: () => on.block(q.id, i) },
-          el('span', { textContent: `${i + 1}` }),
-        ),
-        e + q.x,
-        m + q.y,
-      )
-    p.setAttribute('aria-label', `Problem ${i + 1}: ${q.text}`)
-    world.append(p)
-    return p
-  })
-  const marks = new Map<string, number>()
-  for (const t of b.tasks) {
-    if (t.kind !== 'landmark' || !t.block) continue
-    const [e, m] = blockOrigin(t.block),
-      k = marks.get(t.block) ?? 0
-    marks.set(t.block, k + 1)
-    world.append(
-      put(
-        el('button', {
-          type: 'button',
-          className: 'mark',
-          data: { block: t.block },
-          textContent: t.title.replace(/^Model /, ''),
-          onclick: () => on.block(t.block!),
-        }),
-        e + BLOCK / 2,
-        m + BLOCK / 2 - k * 50,
-      ),
-    )
+  function drawLines() {
+    const working = !map.matches('.no-crew, .points')
+    const browsing = map.classList.contains('browsing')
+    const weights = new Map<string, number>()
+    for (const [id, cell] of cells) {
+      const cls = cell.classList
+      let weight = 0
+      if (cls.contains('sel') || cls.contains('located')) weight = 4
+      else if (!browsing && !cls.contains('dim') && cell.matches(':hover')) weight = 3
+      else if (cls.contains('contributed')) weight = 2
+      else if (working && active.has(id) && !cls.contains('dim')) weight = 1
+      for (const d of sides.get(cell)!) weights.set(d, Math.max(weight, weights.get(d) ?? 0))
+    }
+    const paths = strokes.map(() => '')
+    for (const [d, weight] of weights) paths[weight] += d
+    strokes.forEach((path, i) => {
+      if (path.getAttribute('d') !== paths[i]) path.setAttribute('d', paths[i])
+    })
   }
-
+  updateCredits(b)
+  drawLines()
   // ---- drawing
   const ink = (c: HTMLCanvasElement) => {
     const q = Math.min(2, devicePixelRatio || 1),
@@ -328,9 +365,9 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
           detail = k?.level ?? 0
         g.fillStyle = level !== null && detail !== level ? '#fafafa' : COLOUR[LEVELS[detail].key]
         g.fillRect(x + gap / 2, y + gap / 2, B - gap, B - gap)
-        if (B >= 90 && !k) gridLabel(g, id, x + B - 5, y + 10)
+        if (B >= 90 && !k && !map.classList.contains('no-grid-labels')) gridLabel(g, id, x + B - 5, y + 10)
       }
-      if (B >= 17 && B < 90 && survey.has(t)) {
+      if (B >= 17 && B < 90 && survey.has(t) && !map.classList.contains('no-grid-labels')) {
         const cx = x0 + 2 * B
         gridLabel(g, t, cx, y0 - 9, 10, 'center')
         used.push([cx, y0 - 9, 26, 12])
@@ -441,19 +478,19 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     })
     world.classList.toggle('mini', size < D * 0.55)
     const width = BLOCK * px
-    const portrait = clamp(width * 0.32, 10, 18)
+    const portrait = clamp(width * 0.26, 9, 14)
     world.style.setProperty('--portrait', portrait + 'px')
     world.classList.toggle('tiny', width < 40)
     world.classList.toggle('narrow', width < 92)
     world.classList.toggle('small', width < 64)
     const occupied: number[][] = []
-    positionClaims(occupied)
-    if (!world.classList.contains('mini') && !map.classList.contains('no-contributors')) {
-      for (const [id, list] of credits) {
-        if (!list.length || cells.get(id)?.classList.contains('dim')) continue
+    positionClaims()
+    if (!world.classList.contains('mini')) {
+      for (const [id, stack] of portraits) {
+        if (cells.get(id)?.classList.contains('dim')) continue
         const [e, m] = blockOrigin(id),
           inset = clamp(width * 0.06, 2, 7)
-        const span = portrait * Math.min(width < 64 ? 2 : width < 92 ? 3 : 4, list.length)
+        const span = portrait * Math.min(width < 64 ? 2 : width < 92 ? 3 : 4, stack.childElementCount)
         occupied.push([X(e) + inset + span / 2, Y(m + BLOCK) + inset + portrait / 2, span / 2 + 2, portrait])
       }
     }
@@ -464,16 +501,13 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
         x = X(e),
         y = Y(m + size),
         width = size * px
-      if (size === 1000) {
-        outline.fillStyle = COLOUR.survey + '24'
-        outline.fillRect(x, y, width, width)
-        outline.lineWidth = 6
-        outline.strokeStyle = '#fff'
+      outline.fillStyle = COLOUR.ultra + '1c'
+      outline.fillRect(x, y, width, width)
+      if (size !== BLOCK || world.classList.contains('mini') || !cells.has(blockIdAt(e, m))) {
+        outline.lineWidth = 1.5
+        outline.strokeStyle = COLOUR.ultra
         outline.strokeRect(x, y, width, width)
       }
-      outline.lineWidth = 3
-      outline.strokeStyle = COLOUR.survey
-      outline.strokeRect(x, y, width, width)
     }
   }
   // Label only a handful of places. Keep them legible as the map moves underneath.
@@ -481,9 +515,9 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     const g = ink(ruler)
     if (map.classList.contains('points')) return
     const free = (x: number, y: number, w: number, h: number) => !overlaps(used, x + w / 2, y + h / 2, w / 2, h)
-    blockLabels(g, b.surveyed, D / cam.w, X, Y, free, !map.classList.contains('no-contributors'))
+    if (!map.classList.contains('no-grid-labels')) blockLabels(g, b.surveyed, D / cam.w, X, Y, free, portraits.size > 0)
     if (cam.w >= 2500 || level !== null) return
-    g.globalAlpha = 1 - fade(1900, 2500)
+    g.globalAlpha = 1 - fade(2200, 2500)
     for (const [text, e, m] of [
       ['Schloss', 404687, 5757890],
       ['St.-Paulus-Dom', 405583, 5757826],
@@ -519,51 +553,100 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     })
   }
 
-  // ---- temporary claims, independent of the block credits
-  let tools: { box: HTMLElement; e: number; n: number; survey: boolean }[] = [],
-    pill: HTMLElement | null = null
+  // Claims decorate the existing hit targets. No extra button covers a block.
+  let preview: Awaited<ReturnType<typeof drawModel>> | undefined
+  let pill: HTMLElement | null = null
+  const surveys = new Map<string, HTMLElement>()
+  const boundary = $<HTMLTemplateElement>('#construction-edge').content
+  // Claims carry no target level. Preview the next step over the saved model.
+  function paintWork(id: string) {
+    if (!preview) return
+    const cell = cells.get(id)!
+    preview(id, $<HTMLCanvasElement>('.work', cell), goalOf(Number(cell.dataset.level) as Level))
+  }
   function setClaims(claims: Taken[], stale: boolean) {
-    const live = (c: Taken) => !stale && !isQuiet(c.last)
-    tools = claims.flatMap(c => {
+    const working = new Map<string, Taken>(),
+      tiles = new Map<string, Taken>()
+    for (const c of claims) {
+      if (stale || isQuiet(c.last)) continue
       const tile = /^survey:(\d+_\d+)$/.exec(c.key)?.[1],
         id = /^(?:block|landmark):(\d+_\d+_[a-d][1-4])/.exec(c.key)?.[1]
-      if (!tile && !id) return []
-      const [e, m] = blockOrigin(id ?? `${tile}_b2`),
-        text = `${live(c) ? 'Under construction' : 'Claim · activity unconfirmed'} · ${id ?? tile}`,
-        box = el(
-          'button',
-          {
-            type: 'button',
-            className: 'construction',
-            title: text,
-            onclick: () => (id ? on.block(id) : on.survey(tile!)),
-          },
-          hammer(live(c)),
-        )
-      box.setAttribute('aria-label', text)
-      const half = id ? BLOCK / 2 : BLOCK
-      return [{ box, e: e + half, n: m + half, survey: !!tile }]
-    })
-    const busy = claims.filter(c => live(c) && /^(block|landmark|survey):/.test(c.key))
-    pill = busy.length
-      ? el('button', { type: 'button', className: 'pill', onclick: () => fly(0) }, hammer(true), `${busy.length} under construction`)
-      : null
-    crew.replaceChildren(...tools.map(f => f.box), ...(pill ? [pill] : []))
+      if (id && cells.has(id)) working.set(id, c)
+      if (tile) tiles.set(tile, c)
+    }
+    const changed = active.size !== working.size || [...active.keys()].some(id => !working.has(id))
+    for (const [id, cell] of cells) {
+      const c = working.get(id)
+      if (!c) {
+        if (active.has(id)) {
+          cell.querySelector('.work')?.remove()
+          cell.removeAttribute('title')
+          cell.removeAttribute('aria-description')
+        }
+        continue
+      }
+      cell.title = 'Under construction · @' + c.user
+      cell.setAttribute('aria-description', cell.title)
+      if (active.has(id)) {
+        paintWork(id)
+        continue
+      }
+      const layer = el('canvas', { className: 'work' })
+      layer.setAttribute('aria-hidden', 'true')
+      const [e, m] = blockOrigin(id)
+      // Every step north or east advances the wave by one sixth of a cycle.
+      layer.style.setProperty('--diagonal', String((((e + m) / BLOCK) % 6) / 6 - 1))
+      cell.prepend(layer)
+      paintWork(id)
+    }
+    // New claims join the wave already in progress.
+    if (changed) {
+      const pulses = world.getAnimations({ subtree: true }).filter(a => a instanceof CSSAnimation && a.animationName === 'build-wave')
+      const start = pulses.find(a => a.startTime != null)?.startTime
+      if (start != null) for (const pulse of pulses) if (pulse.startTime == null) pulse.startTime = start
+    }
+    active = working
+    drawLines()
+    updatePortraits()
+    for (const [id, box] of surveys)
+      if (!tiles.has(id)) {
+        box.remove()
+        surveys.delete(id)
+      }
+    for (const [id, c] of tiles) {
+      const box =
+        surveys.get(id) ??
+        el('button', { type: 'button', className: 'survey-work', onclick: () => on.survey(id) }, boundary.cloneNode(true))
+      if (box.dataset.user !== c.user) {
+        box.dataset.user = c.user
+        box.querySelector('.contributors')?.remove()
+        box.append(el('span', { className: 'contributors' }, portrait(c.user, true)))
+      }
+      box.title = 'Survey under construction · @' + c.user
+      box.setAttribute('aria-label', box.title)
+      surveys.set(id, box)
+    }
+    const count = active.size + surveys.size,
+      caption = count + ' under construction'
+    const status = $('#working')
+    if (status.textContent !== caption) status.textContent = caption
+    status.hidden = !count
+    pill = count ? el('button', { type: 'button', className: 'pill', onclick: () => fly(0) }, caption) : null
+    crew.replaceChildren(...surveys.values(), ...(pill ? [pill] : []))
     draw()
+    return changed
   }
-  function positionClaims(occupied: number[][]) {
+  function positionClaims() {
     const close = cam.w < 9000
-    const px = (BLOCK * D) / cam.w
-    for (const { box, e, n: m, survey } of tools) {
+    for (const [tile, box] of surveys) {
       box.hidden = !close
-      if (!close) continue
-      // Keep the hammer inside the lower right corner, away from the portraits.
-      const size = Math.min(24, px * (survey ? 2 : 0.47))
-      const offset = survey ? 0 : Math.max(0, (px - size) / 2 - clamp(px * 0.07, 2, 8))
-      if (!map.classList.contains('no-crew')) occupied.push([X(e) + offset, Y(m) + offset, size / 2 + 2, size])
-      box.style.transform = `translate(-50%, -50%) scale(${size / 24})`
-      box.style.left = `${X(e) + offset}px`
-      box.style.top = `${Y(m) + offset}px`
+      const [e, m] = blockOrigin(tile + '_a1')
+      Object.assign(box.style, {
+        left: X(e) + 'px',
+        top: Y(m + 1000) + 'px',
+        width: (1000 * D) / cam.w + 'px',
+        height: (1000 * D) / cam.w + 'px',
+      })
     }
     if (!pill) return
     pill.hidden = close
@@ -589,32 +672,43 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
     stop = i
     on.stop(i)
   }
-  function fly(i: number, ms?: number) {
+  function fly(i: number, ms?: number, opening = false) {
+    if (!opening) halt()
     const a = { ...cam },
-      z = stops[i],
-      r = Math.log(z.w / a.w),
       me = (flight = ++runs),
       t0 = performance.now(),
-      time = calm.matches ? 1 : (ms ?? 500 + Math.abs(r) * 330)
+      time = calm.matches ? 1 : (ms ?? 500 + Math.abs(Math.log(stops[i].w / a.w)) * 330)
     over = null
     const step = (t: number) => {
       if (flight !== me) return
-      const u = clamp((t - t0) / time, 0, 1),
+      // Claims and the drawer dimensions can still change while flying in.
+      const z = landing ?? stops[i],
+        u = clamp((t - t0) / time, 0, 1),
         v = u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2,
-        w = a.w * Math.exp(r * v),
+        w = a.w * (z.w / a.w) ** v,
         // the centre moves with the width, so that the place one flies to stays still on the screen
         f = Math.abs(z.w - a.w) < 1 ? 1 - v : (z.w - w) / (z.w - a.w)
       cam = u === 1 ? { e: z.e, n: z.n, w: z.w } : { e: z.e + (a.e - z.e) * f, n: z.n + (a.n - z.n) * f, w }
       sync()
       draw()
       if (u < 1) requestAnimationFrame(step)
-      else flight = 0
+      else {
+        flight = 0
+        if (opening) endIntro(true)
+      }
     }
     requestAnimationFrame(step)
+  }
+  function endIntro(arrived: boolean) {
+    if (!intro) return
+    intro = false
+    landing = undefined
+    on.introEnd(arrived)
   }
   /** Whoever touches the map takes over from a running flight. */
   const halt = () => {
     clearTimeout(timer)
+    endIntro(false)
     if (flight) runs++
     flight = 0
   }
@@ -759,23 +853,29 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   function begin() {
     clearTimeout(timer)
     timer = window.setTimeout(() => {
-      if (cam.w === WIDEST && !flight) fly(0, 4900)
+      if (intro && !flight) fly(0, 4900, true)
     }, 620)
   }
   function replay() {
     halt()
+    intro = true
     const { e, n, w } = stops[3]
     cam = { e, n, w }
     sync()
     draw()
     begin()
   }
-  // Skip the introductory flight when the visitor prefers reduced motion.
-  if (calm.matches) cam = { e: stops[0].e, n: stops[0].n, w: stops[0].w }
+  // Reduced motion and direct task links start in Münster.
+  if (!intro) cam = { e: stops[0].e, n: stops[0].n, w: stops[0].w }
   sync(true)
   void document.fonts?.ready.then(draw)
-  void drawModel($<HTMLCanvasElement>('canvas', world), b, base).catch(e => console.error(e))
-  if (!calm.matches) {
+  void drawModel($<HTMLCanvasElement>('canvas', world), b, base)
+    .then(paint => {
+      preview = paint
+      for (const id of active.keys()) paintWork(id)
+    })
+    .catch(e => console.error(e))
+  if (intro) {
     // Begins with all of Germany and flies down to the first streets, once the map can be seen: so the aim needs no words.
     const io = new IntersectionObserver(
       l => {
@@ -790,19 +890,54 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
   function shade() {
     const dim = (id: string) => (level !== null && b.blocks[id].level !== level) || !!(matches && !matches.has(id))
     for (const [k, c] of cells) c.classList.toggle('dim', dim(k))
-    pins.forEach((pin, i) => {
-      pin.hidden = dim(spots[i].id)
-    })
-    for (const mark of world.querySelectorAll<HTMLElement>('.mark')) mark.hidden = dim(mark.dataset.block!)
+    drawLines()
     draw()
   }
   return {
     stops,
+    get entering() {
+      return intro
+    },
+    halt,
+    clearLanding() {
+      landing = undefined
+    },
+    visible(id: string, left: number, top: number, right: number, bottom: number) {
+      const [e, m] = blockOrigin(id)
+      return X(e) >= left && Y(m + BLOCK) >= top && X(e + BLOCK) <= right && Y(m) <= bottom
+    },
+    // Frame the visible builds within the portion of the map left free by the list.
+    frame(ids: string[], left: number, top: number, right: number, bottom: number) {
+      const origins = ids.map(id => blockOrigin(id))
+      const east = origins.map(p => p[0]),
+        north = origins.map(p => p[1])
+      const x0 = Math.min(...east),
+        x1 = Math.max(...east) + BLOCK
+      const y0 = Math.min(...north),
+        y1 = Math.max(...north) + BLOCK
+      // Leave some streets around the builds, even if they all share one neighbourhood.
+      const scale = Math.max((x1 - x0) / Math.max(1, right - left), (y1 - y0) / Math.max(1, bottom - top), 2250 / D)
+      const view = { e: (x0 + x1 + (W - left - right) * scale) / 2, n: (y0 + y1 + (top + bottom - H) * scale) / 2, w: D * scale }
+      if (intro) {
+        landing = view
+        return
+      }
+      halt()
+      cam = view
+      sync()
+      draw()
+    },
     progress,
     replay,
-    redraw: draw,
+    redraw() {
+      drawLines()
+      updatePortraits()
+      draw()
+    },
     // Search results zoom in. For a direct selection, only pan enough to reveal a clipped square.
     locate(id?: string, recenter = true) {
+      for (const [k, c] of cells) c.classList.toggle('located', k === id)
+      drawLines()
       target = undefined
       if (id) {
         halt()
@@ -836,14 +971,14 @@ export function livingMap(b: Board, de: Germany, spots: Spot[], base: string, on
       shade()
     },
     fly,
+    working: () => [...active.keys()],
     setClaims,
     updateCredits,
     highlight,
     creditsFor: (id: string) => credits.get(id),
-    /** Outlines a block and one of its pins; nothing when called without. */
-    select(id?: string, problem?: number) {
+    select(id?: string) {
       for (const [k, c] of cells) c.classList.toggle('sel', k === id)
-      pins.forEach((p, i) => p.classList.toggle('sel', i === problem))
+      drawLines()
     },
     mark(k: string | null) {
       over = k

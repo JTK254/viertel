@@ -6,7 +6,8 @@ import { isQuiet, placeOf, type Taken } from './claims.ts'
 import { inNrw, livingMap, pips, type Germany, type Spot } from './city.ts'
 import { $, el, n } from './common.ts'
 import { buildLabel, gainOf, goalOf, levelName, LEVELS, nextName, type MapLevel } from './levels.ts'
-import { avatar, hammer } from './people.ts'
+import { avatar } from './people.ts'
+import { recentBuilds } from './recent.ts'
 import { taskSearch } from './tasks.ts'
 
 const KINDS: Record<string, string> = {
@@ -62,8 +63,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
     return el(
       'a',
       { className: 'construction-note', href: c.url },
-      hammer(!quiet),
-      quiet ? 'Claim · activity unconfirmed' : 'Under construction',
+      quiet ? 'Claim · activity unconfirmed' : 'Under construction · @' + c.user,
       el('small', { textContent: ago(c.last) }),
     )
   }
@@ -115,6 +115,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
     search.close()
   }
   function single(f: () => void) {
+    recent.hide()
     general = false
     again = f
     f()
@@ -139,7 +140,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
         passes = k.polished ?? [],
         task = latest.tasks.find(t => t.key === place),
         busy = claims?.filter(c => placeOf(c.key) === place) ?? []
-      map.select(id, problemAt)
+      map.select(id)
       show(
         back(),
         k.card &&
@@ -311,8 +312,9 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
   }
 
   let ready = false
-  const map = livingMap(b, de, spots, base, {
+  const map = livingMap(b, de, base, {
     district: districtOf,
+    introEnd: arrived => recent.introEnd(arrived),
     stop(i) {
       $('#board').classList.toggle('far', i > 0)
       if (ready && !general && !card.hidden) close()
@@ -327,6 +329,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
     },
   })
   const search = taskSearch(b, map, districtOf, assign, id => (b.blocks[id] ? block(id) : bare(id)))
+  const recent = recentBuilds(b, map, close)
   ready = true
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') close()
@@ -338,6 +341,7 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
   $('#replay').onclick = () => {
     close()
     map.replay()
+    recent.open()
   }
   return {
     progress: map.progress,
@@ -351,12 +355,14 @@ export function panel(b: Board, de: Germany, base: string, districtOf: (id: stri
       if (fresh) {
         latest = fresh
         map.updateCredits(fresh)
+        recent.update(fresh)
       }
       search.update(places, old, fresh)
 
       claims = places && [...places.values()]
       stale = old
-      map.setClaims(claims ?? [], old)
+      const changed = map.setClaims(claims ?? [], old)
+      if (changed) recent.frame()
       // keep the place in the list: only what is on screen is built again
       const y = box.scrollTop
       if (!general && !card.hidden) {
