@@ -10,7 +10,7 @@
     { "view": [28.8, 22.3, 242, 0.7, 31.2, 1.85], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster-Schloss_DSC8521.jpg", "by": "Rainer Halama, CC BY-SA 4.0", "differs": "The photo has snow and winter light. The real timbers are crooked and cracked, the top light of each window is one pane, and the chairs, trough and metal box along the wall are missing. Wheels and shutters stand up to 0.3 m off." }
   ],
   "problems": [
-    [159, 236, "outline", "Blank grey walls show where the low wings of the nursery school meet its main part; the low roofs are flat in reality."],
+    [159, 236, "outline", "The low wings of the nursery school have pitched roofs here; they are flat in reality. Its windows are guessed."],
     [227, 112, "outline", "Walls and windows of the halls are guessed: no free photo from the ground, only roof and height are known."],
     [31, 6, "green", "The planted bank is too uniform and too green; bark mulch, yews and bare shrubs are missing."],
     [46, 0, "ground", "A hairline shows on the lawn at the border with 404_5757_c4, also without this recipe."],
