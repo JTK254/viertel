@@ -76,10 +76,20 @@ export default landmark({
         [za, zb] = [roofAt(a), roofAt(b)],
         top = Math.min(za, zb),
         l = span(a, b)
-      wall(P, a, b, street ? LEDGE - 1.2 : FOOT, top, street ? LIGHT : BRICK, (street ? [6.6, 9.3] : [1, 3.8, 6.6, 9.3]).flatMap(v => row(l, v)), fine)
+      wall(
+        P,
+        a,
+        b,
+        street ? LEDGE - 1.2 : FOOT,
+        top,
+        street ? LIGHT : BRICK,
+        (street ? [6.6, 9.3] : [1, 3.8, 6.6, 9.3]).flatMap(v => row(l, v)),
+        fine,
+      )
       // the triangle between the level top of the wall and the sloping roof, then the dark edge of the roof
       const f = sheet(a, b)
-      if (Math.abs(za - zb) > 0.02) m.face(za > zb ? [f.at(0, top), f.at(l, top), f.at(0, za)] : [f.at(0, top), f.at(l, top), f.at(l, zb)], street ? LIGHT : BRICK)
+      if (Math.abs(za - zb) > 0.02)
+        m.face(za > zb ? [f.at(0, top), f.at(l, top), f.at(0, za)] : [f.at(0, top), f.at(l, top), f.at(l, zb)], street ? LIGHT : BRICK)
       m.face([f.at(0, za - 0.25, 0.12), f.at(l, zb - 0.25, 0.12), f.at(l, zb + 0.12, 0.12), f.at(0, za + 0.12, 0.12)], BAND)
       m.face([f.at(0, za + 0.12, 0.12), f.at(l, zb + 0.12, 0.12), f.at(l, zb + 0.12, -0.1), f.at(0, za + 0.12, -0.1)], BAND)
     })
@@ -96,7 +106,16 @@ export default landmark({
       if (i < 2) return
       const b = STRIP[(i + 1) % STRIP.length],
         l = span(a, b)
-      wall(P, a, b, FOOT, LEDGE, BRICK, [1, 3.8].flatMap(v => row(l, v)), fine)
+      wall(
+        P,
+        a,
+        b,
+        FOOT,
+        LEDGE,
+        BRICK,
+        [1, 3.8].flatMap(v => row(l, v)),
+        fine,
+      )
       const f = sheet(a, b)
       for (const z of [2.7, 5.5]) f.block(m, 0, z, l, z + 0.85, 0, 0.1, BAND)
     })

@@ -181,10 +181,7 @@ export default landmark({
     // northern building: five storeys, with lower wings to the west
     walls(NORTH, FOOT, 18.9, storeys(0, 5, 3.54))
     walls(SHAFT, 9, 18.9, storeys(3, 5, 3.54))
-    m.face(
-      SHAFT.map((q): V3 => [q[0], q[1], 9]).reverse(),
-      ROOF,
-    )
+    m.face(SHAFT.map((q): V3 => [q[0], q[1], 9]).reverse(), ROOF)
     lid(NORTH, 18.9, ROOF, [SHAFT])
     prism(P.hit, NORTH, FOOT, 18.9)
     block(
@@ -225,10 +222,7 @@ export default landmark({
     walls(SOUTH, FOOT, TERRACE, storeys(0, 5), { 2: last, 3: last, 5: last, 6: last })
     for (const c of COURTS) {
       walls(c, WELL, TERRACE, storeys(3, 5))
-      m.face(
-        c.map((q): V3 => [q[0], q[1], WELL]).reverse(),
-        ROOF,
-      )
+      m.face(c.map((q): V3 => [q[0], q[1], WELL]).reverse(), ROOF)
     }
     lid(SOUTH, TERRACE, ROOF, COURTS)
     prism(P.hit, SOUTH, FOOT, TERRACE)
@@ -281,8 +275,7 @@ export default landmark({
           const e = (i: 0 | 1) => (d[i] * (1 - q) + a[i] * q) * (1 - s) + (c[i] * (1 - q) + b[i] * q) * s
           return [e(0), e(1)]
         }
-        for (const q of [0.2, 0.4, 0.6, 0.8])
-          for (const s of [0.27, 0.68]) box(m, [...at(s, q), TOP - 0.35], 1.1, 9, 0.35, t, RACK)
+        for (const q of [0.2, 0.4, 0.6, 0.8]) for (const s of [0.27, 0.68]) box(m, [...at(s, q), TOP - 0.35], 1.1, 9, 0.35, t, RACK)
         for (const [s, q] of [
           [0.08, 0.6],
           [0.475, 0.5],

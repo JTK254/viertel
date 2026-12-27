@@ -21,7 +21,6 @@
     { "src": "graeber" },
     { "src": "knick", "replaces": ["UUID_d045902b-9dac-4dfd-af5e-9640ef334516", "UUID_a18e1aef-debb-496d-b449-11acd29a3621", "UUID_5ca2a14a-6e99-4993-bc33-42310ce6b9cf", "UUID_12db7e3b-f3e2-4238-b793-56bdbfa4ccc8", "UUID_bcb0dc65-0e9d-43ad-9290-3feef2dfb7ee", "DENW49AL00009MEE", "DENW49AL00009Mya"] }
   ],
-  "hide": ["DENW49AL00009QA0"],
   "buildings": {
     "DENW49AL00009QzM": { "style": "town-brick", "wall": { "mat": "brick-fine", "tint": "#8a4537" }, "trim": { "mat": "stone", "tint": "#b3a588" }, "base": { "mat": "stone", "tint": "#9a8d75" }, "baseH": 0.5, "roof": { "mat": "roof-tile", "tint": "#a05440" }, "floors": 4, "bay": 3.1, "win": { "w": 1.3, "h": 1.85, "sashes": 2, "transom": 0.68, "frame": "#dad7cd", "deep": 0.14 }, "surround": "frame", "course": "ground", "cornice": "simple", "dormers": "flat", "chimneys": 1, "shop": [{ "name": "Backstube am Eck" }] },
     "DENW49AL00009QzS": { "style": "altbau-brick", "wall": { "mat": "brick-fine", "tint": "#7c3d33" }, "trim": { "mat": "plaster", "tint": "#c9c4b4" }, "base": { "mat": "plaster", "tint": "#b9b4a5" }, "baseH": 0.8, "roof": { "mat": "roof-slate", "tint": "#45484c" }, "floors": 4, "bay": 2.6, "win": { "w": 1.1, "h": 1.95, "sashes": 2, "transom": 0.7, "frame": "#dad7cd" }, "surround": "arch", "course": "all", "cornice": "rich", "dormers": "flat", "chimneys": 1 },
@@ -66,6 +65,7 @@
     "UUID_bf3c69f3-a6a2-4c03-b2d5-542e28f408f3": { "style": "block-60s", "wall": { "mat": "brick-fine", "tint": "#7c3f33" }, "trim": { "mat": "plaster", "tint": "#c9c7bf" }, "base": { "mat": "concrete", "tint": "#7e7b74" }, "baseH": 0.3, "roof": { "mat": "roof-flat", "tint": "#66635d" }, "floors": 4, "bay": 3.2, "win": { "w": 1.8, "h": 1.6, "sashes": 2, "transom": 0, "frame": "#3c3732", "deep": 0.14 }, "surround": "none", "bands": true, "dormers": "none", "chimneys": 0 },
     "UUID_37cca7da-7483-4724-9b00-25f339fcd13f": { "style": "block-60s", "wall": { "mat": "brick-fine", "tint": "#7c3f33" }, "trim": { "mat": "plaster", "tint": "#c9c7bf" }, "base": { "mat": "concrete", "tint": "#7e7b74" }, "baseH": 0.3, "roof": { "mat": "roof-flat", "tint": "#66635d" }, "floors": 4, "bay": 3.2, "win": { "w": 1.8, "h": 1.6, "sashes": 2, "transom": 0, "frame": "#3c3732", "deep": 0.14 }, "surround": "none", "bands": true, "dormers": "none", "chimneys": 0 }
   },
+  "hide": ["DENW49AL00009QA0"],
   "paint": [
     { "s": "paving", "r": "walk", "tint": "#75706a", "rows": 95, "p": [[227, 159.6], [237.6, 172.4], [250, 184.6], [250, 187], [244, 182], [235.4, 173.4], [224.4, 161.4]] },
     { "s": "paving", "r": "walk", "under": true, "p": [[151, 66], [152, 100], [154, 110], [157, 124], [170, 132], [200, 149], [211, 158], [220, 157.4], [233, 142], [229, 138], [220.7, 146], [212, 146], [170, 122], [158, 118], [155.5, 100], [153.6, 66]] },
