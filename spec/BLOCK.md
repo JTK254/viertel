@@ -20,7 +20,7 @@ Read the [binding quality matrix](QUALITY.md) before choosing a modelling strate
 3. **The ground.** Compare aerial picture and game, for important places with `--close x,y,30` on both tools: lawn that is paved in reality, a car park, a cobbled lane. Look at widths too: for many roads and paths the survey only knows the centre line and assumes a usual width. The drive in front of the Schloss was 4 m wide until someone looked; it is 8. A `paint` along the real edges puts that right.
 4. **What stands around.** Hedges and walls with the right height, wrongly placed trees, benches, lamps, bicycles, parked cars, flags.
 5. **Look again** from at least four spots at eye level, and compare with the photos the way [REALISM.md](REALISM.md) describes; this part is not optional. Fix what bothers you most. Two or three rounds are normal.
-6. **Hand in.** Choose the best view as `"view"`, set the stage, write `NOTES.md`, take the postcard (`node tools/postcard.ts <block>`) and look at it, then `node tools/desk.ts submit "…"`. The postcard remembers which state of the block it shows: change something later, and `submit` takes a new one. Submit commits for you; commit yourself first if your messages need a line of their own, for example a co-author.
+6. **Hand in.** Choose the best view as `"view"`, set the stage, write `NOTES.md`, take the postcard (`node tools/postcard.ts <block>`) and look at it, then `node tools/desk.ts submit "…" --model "<name and version>"`. The postcard remembers which state of the block it shows: change something later, and `submit` takes a new one. Submit commits for you; commit yourself first if your messages need a line of their own, for example a co-author.
 
 A first recipe can be small. This is a good beginning:
 

@@ -1,14 +1,17 @@
 // The origin is the centre of the west gable. The nave runs along +x,
 // 20.84 degrees south of east. All heights refer to the 55.16 m survey datum.
-import { band, front, GOLD, holeOf, IRON, mould, stoneWindow, wall, type Opening } from '../../../../../kit/classical.ts'
+import { band, front, GOLD, holeOf, IRON, mould, relief, stoneWindow, wall, type Opening } from '../../../../../kit/classical.ts'
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, lathe, prism, tube } from '../../../../../kit/shapes.ts'
 
-const brick: Paint = { mat: 'brick', tint: '#85483a' },
-  stone: Paint = { mat: 'stone', tint: '#d7c6a7' },
-  base: Paint = { mat: 'rustic', tint: '#b3a68e' },
-  tile: Paint = { mat: 'roof-tile', tint: '#af5235' },
+const brick: Paint = { mat: 'brick', tint: '#7d5644' },
+  stone: Paint = { mat: 'stone', tint: '#c0ad8b' },
+  ashlar: Paint = { mat: 'dressed', tint: '#b8a685' },
+  // thin, uneven courses of field stone below the brick of the west front
+  rubble: Paint = { mat: 'brick', tint: '#8f7d60', uv: 0.55 },
+  base: Paint = { mat: 'rustic', tint: '#9c8c70' },
+  tile: Paint = { mat: 'roof-tile', tint: '#9a4a30' },
   copper: Paint = { mat: 'copper', tint: '#588d87' },
   dark: Paint = { mat: 'metal', tint: '#30383b' }
 const pi = Math.PI
@@ -102,22 +105,102 @@ function windowType(fine: boolean, w: number, h: number, n: number, rise: number
   return (u: number, v: number): Opening => ({ u, v, part, ring: holeOf(w, h, rise) })
 }
 
-function buttress(fine: boolean, height: number) {
+/** A stepped pier: ashlar below, slimmer above a sloped offset, brick between the stones of its flanks, a steep cap that ends under the eaves. */
+function buttress(fine: boolean, height: number, offsets: number[] = [4.3], width = 0.88) {
   const p = new Part(),
-    m = p.m
-  box(m, [0, -0.52, -0.55], 0.91, 1.12, height + 0.53, 0, brick)
-  box(p.hit, [0, -0.52, -0.55], 0.91, 1.12, height + 0.53)
-  if (!fine) return p
-  box(m, [0, -0.55, -0.56], 1.02, 1.23, 1.67, 0, base)
-  for (const s of [-1, 1])
-    for (let i = 0; i < (height - 1.1) / 0.48 - 1; i++) {
-      box(m, [s * 0.345, -0.984, 1.11 + i * 0.48], 0.25, i % 2 === 0 ? 0.285 : 0.24, 0.479, 0, stone)
+    m = p.m,
+    slope = (w: number, z: number, h: number, d: number, e: number, over: number) => {
+      // from depth d at height z back to depth e at z + h, with a drip edge
+      const a: V3[] = [
+          [-w, -d - over, z],
+          [w, -d - over, z],
+          [w, -e, z + h],
+          [-w, -e, z + h],
+        ],
+        under: V3[] = [
+          [-w, 0.02, z],
+          [w, 0.02, z],
+        ]
+      m.face(a, stone)
+      m.face([a[1], under[1], [w, 0.02, z + h], a[2]], stone)
+      m.face([under[0], a[0], a[3], [-w, 0.02, z + h]], stone)
+      box(m, [0, -(d + over) / 2, z - 0.1], w * 2, d + over, 0.1, 0, stone, true)
     }
-  for (const z of [1.12, 4.35, height - 1.14]) {
-    box(m, [0, -0.54, z], 1.04, 1.24, 0.14, 0, stone, true)
-    box(m, [0, -0.54, z + 0.14], 0.99, 1.18, 0.09, 0, base, true)
+  const stages = [-0.55, ...offsets, height]
+  let d = 1.08,
+    w = width / 2
+  for (let i = 0; i + 1 < stages.length; i++) {
+    const z = stages[i],
+      top = stages[i + 1],
+      last = i + 2 === stages.length,
+      next = last ? 0.02 : d - 0.3
+    box(m, [0, (0.04 - d) / 2, z], w * 2, d + 0.04, top - z, 0, i && fine ? brick : ashlar)
+    box(p.hit, [0, (0.04 - d) / 2, z], w * 2, d + 0.04, top - z)
+    if (fine && i) {
+      // the front is stone all the way up, its blocks reach round the edges by turns
+      box(m, [0, -d + 0.05, z], w * 2 + 0.02, 0.12, top - z, 0, ashlar)
+      for (let k = 0; k < Math.floor((top - z) / 0.42); k++)
+        for (const s of [-1, 1]) {
+          const reach = k % 2 ? 0.2 : 0.42
+          box(m, [s * (w - 0.04), -d + reach / 2, z + k * 0.42 + 0.01], 0.1, reach, 0.4, 0, ashlar)
+        }
+    }
+    slope(w + 0.05, top, last ? 0.85 : 0.42, d, next, 0.07)
+    d = next
+    w -= 0.05
   }
-  box(m, [0, -0.55, height - 0.1], 1.03, 1.25, 0.13, 0, stone, true)
+  if (!fine) return p
+  box(m, [0, -0.55, -0.56], width + 0.12, 1.23, 1.89, 0, base)
+  box(m, [0, -0.56, 1.33], width + 0.2, 1.28, 0.14, 0, stone, true)
+  return p
+}
+
+/** Eight-sided stair turret on the aisle: stones at every edge, small windows, a steep tiled cone with a finial. */
+function turret(fine: boolean, windows: [number, number, number, number][]) {
+  const p = new Part(),
+    m = p.m,
+    r = 1.5,
+    top = 9.55,
+    loop: V2[] = Array.from({ length: 8 }, (_, i) => [r * Math.cos(((i + 0.5) * pi) / 4), r * Math.sin(((i + 0.5) * pi) / 4)])
+  prism(m, loop, -0.55, top, brick)
+  prism(p.hit, loop, -0.55, top)
+  const eave = loop.map(([x, y]): V3 => [x * 1.16, y * 1.16, top - 0.06]),
+    collar = loop.map(([x, y]): V3 => [x * 0.06, y * 0.06, top + 2.95])
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8,
+      [x, y] = loop[i],
+      a = Math.atan2(y, x)
+    m.face([eave[i], eave[j], collar[j], collar[i]], tile)
+    m.face([eave[j], eave[i], [loop[i][0], loop[i][1], top - 0.12], [loop[j][0], loop[j][1], top - 0.12]], dark)
+    if (!fine) continue
+    tube(m, [eave[i], collar[i]], 0.05, 6, tile)
+    tube(m, [eave[i], eave[j]], 0.05, 6, dark)
+    for (let k = 0; k < 25; k++) box(m, [x * 0.985, y * 0.985, -0.5 + k * 0.4], k % 2 ? 0.2 : 0.24, k % 2 ? 0.34 : 0.62, 0.38, a, stone)
+  }
+  lathe(
+    m,
+    [0, 0, top + 2.8],
+    [
+      [0.13, 0],
+      [0.05, 0.42],
+      [0.05, 0.5],
+      [0.12, 0.56],
+      [0.14, 0.66],
+      [0.1, 0.76],
+      [0.02, 0.8],
+      [0.012, 1.35],
+      [0, 1.35],
+    ],
+    fine ? 10 : 5,
+    dark,
+  )
+  for (const [side, z, w, h] of windows) {
+    const a = (side * pi) / 4,
+      f = new Face([1.386 * Math.cos(a), 1.386 * Math.sin(a), 0], [Math.cos(a), Math.sin(a), 0])
+    f.block(m, -w / 2 - 0.13, z - 0.13, w / 2 + 0.13, z + h + 0.13, -0.02, 0.05, stone)
+    f.panel(m, -w / 2, z, w / 2, z + h, 0.06, IRON)
+    if (fine) for (let k = 1; k < 4; k++) f.block(m, -w / 2, z + (h * k) / 4 - 0.01, w / 2, z + (h * k) / 4 + 0.01, 0.06, 0.07, dark)
+  }
   return p
 }
 
@@ -237,14 +320,61 @@ function portal(fine: boolean, w: number, h: number) {
   return p
 }
 
+// The Renaissance doorway of the west front: a round-arched door between pilasters,
+// an entablature with an empty tablet and a lunette window over it.
+function westPortal(fine: boolean) {
+  const p = new Part(),
+    m = p.m,
+    f = front(),
+    arc = (r: number, z: number, d: number, n = 18): V3[] =>
+      Array.from({ length: n + 1 }, (_, i) => f.at(r * Math.cos((pi * i) / n), z + r * Math.sin((pi * i) / n), d))
+  f.block(m, -1.32, -0.3, 1.32, 3.72, -0.1, 0.14, stone)
+  m.face([f.at(-0.74, 0, 0.15), f.at(0.74, 0, 0.15), ...arc(0.74, 1.72, 0.15)], dark)
+  m.face(arc(0.92, 3.8, 0.1), stone)
+  if (!fine) return p
+  band(m, f, 1.48, 2.46, 0.74, 0.2, 0.22, stone, 0.1)
+  band(m, f, 1.48, 2.46, 0.74, 0.05, 0.26, base, 0.1, 0.2)
+  for (const u of [-0.37, 0, 0.37]) f.block(m, u - 0.012, 0, u + 0.012, 2.3, 0.15, 0.17, IRON)
+  for (const s of [-1, 1]) {
+    f.block(m, s * 1.16 - 0.17, -0.3, s * 1.16 + 0.17, 0.62, 0.1, 0.36, stone)
+    f.block(m, s * 1.16 - 0.13, 0.62, s * 1.16 + 0.13, 2.52, 0.1, 0.28, stone)
+    f.block(m, s * 1.16 - 0.18, 2.52, s * 1.16 + 0.18, 2.72, 0.1, 0.35, stone)
+    f.block(m, s * 1.16 - 0.14, 2.86, s * 1.16 + 0.14, 3.52, 0.1, 0.3, stone)
+  }
+  for (const [z, h, d] of [
+    [2.72, 0.14, 0.4],
+    [3.52, 0.1, 0.36],
+    [3.62, 0.12, 0.46],
+  ])
+    f.block(m, -1.42, z, 1.42, z + h, 0, d, stone)
+  f.block(m, -0.9, 2.96, 0.9, 3.42, 0.1, 0.17, base)
+  // lunette with leaded glass, and the brick arch that carries the wall over it
+  m.face(arc(0.72, 3.8, 0.12), dark)
+  tube(m, arc(0.82, 3.78, 0.14), 0.12, 7, stone)
+  tube(m, arc(0.36, 3.8, 0.13, 12), 0.03, 5, stone)
+  for (const a of [0.5, 0.25, 0.75])
+    tube(
+      m,
+      [
+        f.at(0.36 * Math.cos(pi * a), 3.8 + 0.36 * Math.sin(pi * a), 0.13),
+        f.at(0.72 * Math.cos(pi * a), 3.8 + 0.72 * Math.sin(pi * a), 0.13),
+      ],
+      0.025,
+      5,
+      stone,
+    )
+  tube(m, arc(1.04, 3.78, 0.03), 0.09, 6, { mat: 'brick', tint: '#6b4032' })
+  f.block(m, -1.5, -0.55, 1.5, -0.02, 0, 0.62, base)
+  return p
+}
+
 // Chevron boards and the stepped architectural surround facing Jesuitengang.
-// The figurative sculpture over the lintel is deliberately omitted.
+// The figures over the lintel are left out, the cartouche between them is only suggested.
 function northPorch(fine: boolean) {
   const porch = new Part(),
     m = porch.m,
     f = front()
   const wood: Paint = { mat: 'wood', tint: '#5b3325' }
-  f.block(m, -1.38, -0.55, 1.38, 9.82, -1.68, 0, brick)
   f.block(m, -1.08, -0.28, 1.08, 3.54, 0, 0.12, stone)
   m.face(
     [
@@ -295,12 +425,7 @@ function northPorch(fine: boolean) {
   f.block(m, -0.019, 0, 0.019, 3.14, 0.137, 0.183, IRON)
   f.block(m, -1.38, 3.45, 1.38, 4.06, 0, 0.22, stone)
   for (const h of [3.51, 3.63, 4.03, 4.1]) f.block(m, -1.48, h, 1.48, h + 0.066, 0.018, 0.32, stone)
-  for (let i = 0; i < 3; i++) {
-    const u = (i - 1) * 0.71
-    f.block(m, u - 0.36, 6.14, u + 0.36, 8.28, 0, 0.07, stone)
-    f.panel(m, u - 0.31, 6.18, u + 0.31, 8.21, 0.082, dark)
-    for (let j = 1; j <= 6; j++) f.panel(m, u - 0.31, 6.17 + j * 0.29, u + 0.31, 6.194 + j * 0.29, 0.09, IRON)
-  }
+  relief(m, f, 0, 4.62, 1.35, 0.85, { depth: 0.14, seed: 11, p: stone })
   return porch
 }
 
@@ -323,14 +448,17 @@ export default landmark({
       m = out.m,
       lower = windowType(fine, 2.33, 2.27, 3, 0),
       upper = windowType(fine, 2.48, 3.54, 3, 1.18),
+      low = windowType(fine, 1.95, 2.02, 3, 0),
+      high2 = windowType(fine, 1.95, 2.5, 3, 0.95),
       high = windowType(fine, 1.27, 1.36, 2, 0.61),
       choir = windowType(fine, 2.35, 8.95, 3, 1.17),
-      pier = buttress(fine, 9.32),
-      tall = buttress(fine, 13.32),
+      pier = buttress(fine, 8.15),
+      corner = buttress(fine, 8.3, [4.3], 0.72),
+      tall = buttress(fine, 12.1, [4.3, 8.9]),
       tower = belfry(fine),
       door = portal(fine, 1.65, 2.88)
 
-    function facade(a: V2, b: V2, h: number, windows: Opening[], sill = true) {
+    function facade(a: V2, b: V2, h: number, windows: Opening[], sill = true, eaves = true) {
       const f = wall(out, a, b, -0.55, h, brick, windows, fine),
         l = Math.hypot(a[0] - b[0], a[1] - b[1])
       if (fine) {
@@ -339,34 +467,42 @@ export default landmark({
           f.block(m, 0, 1.33, l, 1.5, -0.05, 0.145, stone)
           f.block(m, 0, 0.34, l, 0.51, 0, 0.143, stone)
         }
-        mould(
-          m,
-          f,
-          [
-            [0, h],
-            [l, h],
-          ],
-          [
-            [0, -0.26],
-            [0.09, -0.24],
-            [0.14, -0.12],
-            [0.2, -0.08],
-            [0.2, 0],
-            [0, 0],
-          ],
-          stone,
-        )
-        tube(m, [f.at(0, h, 0.18), f.at(l, h, 0.18)], 0.081, 6, dark)
+        if (eaves) {
+          mould(
+            m,
+            f,
+            [
+              [0, h],
+              [l, h],
+            ],
+            [
+              [0, -0.26],
+              [0.09, -0.24],
+              [0.14, -0.12],
+              [0.2, -0.08],
+              [0.2, 0],
+              [0, 0],
+            ],
+            stone,
+          )
+          tube(m, [f.at(0, h, 0.18), f.at(l, h, 0.18)], 0.081, 6, dark)
+        }
       }
       return f
     }
     // West front, great six-light window and the small openings over it.
-    const west = facade([0, 5.9], [0, -5.9], 13.37, [windowType(fine, 5.36, 7.53, 6, 2.63)(5.9, 4.16)], false)
+    const west = facade([0, 5.9], [0, -5.9], 13.37, [windowType(fine, 4.3, 6.15, 6, 2.15)(5.9, 5.9)], false, false)
     const w = (u: number, z: number, d = 0) => west.at(5.9 + u, z, d)
     m.face([w(-5.9, 13.37), w(5.9, 13.37), w(0, 20.08)], brick)
-    out.on(west, portal(fine, 2.31, 3.09), 5.9, 0.13)
-    out.on(west, tall, 1.92, 0)
-    out.on(west, tall, 10.82, 0)
+    out.on(west, westPortal(fine), 6.12, 0.13)
+    for (const [a, b] of [
+      [0, 4.82],
+      [7.42, 11.8],
+    ])
+      west.block(m, a, -0.56, b, 4.06, -0.02, 0.05, rubble)
+    const flank = buttress(fine, 11.9, [4.3, 9.1])
+    out.on(west, flank, 1.92, 0)
+    out.on(west, flank, 10.82, 0)
     if (fine) {
       mould(
         m,
@@ -385,21 +521,21 @@ export default landmark({
         stone,
       )
       for (const [z, r] of [
-        [13.53, 5.72],
-        [17.31, 2.4],
+        [14.05, 4.95],
+        [17.42, 2.15],
       ])
         west.block(m, 5.9 - r, z, 5.9 + r, z + 0.13, 0, 0.09, stone)
-      for (const u of [4.57, 7.23, 5.9]) {
-        const z = u === 5.9 ? 18.48 : 15.94
-        west.block(m, u - 0.439, z - 0.34, u + 0.439, z + 0.34, 0, 0.066, stone)
+      for (const u of [4.78, 7.02, 5.9]) {
+        const z = u === 5.9 ? 18.86 : 16.35
+        west.block(m, u - 0.4, z - 0.4, u + 0.4, z + 0.4, 0, 0.066, stone)
         m.face(
           Array.from({ length: 16 }, (_, i) => west.at(u + 0.25 * Math.cos((pi * i) / 8), z + 0.25 * Math.sin((pi * i) / 8), 0.079)),
           IRON,
         )
       }
-      west.block(m, 5.23, 13.66, 6.57, 14.95, 0, 0.084, stone)
-      west.panel(m, 5.57, 13.66, 6.23, 14.7, 0.095, IRON)
-      for (const u of [0, 7.49]) west.block(m, u, -0.54, u + 4.31, 1.36, 0, 0.06, base)
+      west.block(m, 5.42, 14.2, 6.38, 15.72, 0, 0.084, stone)
+      west.panel(m, 5.64, 14.24, 6.16, 15.4, 0.095, IRON)
+      for (const u of [0, 7.42]) west.block(m, u, 1.72, u + (u ? 4.38 : 4.82), 1.92, 0, 0.13, stone)
     }
     box(out.hit, [15.7, -0.63, -0.55], 31.4, 19.66, 10.1)
     box(out.hit, [17.6, 0, 9.55], 35.2, 11.8, 4)
@@ -418,11 +554,57 @@ export default landmark({
       )
       const offsets = south ? [0.5, 5.76, 10.8, 20.89, 25.55, 30.88] : [0.5, 5.76, 10.6, 20.41, 25.16]
       for (const x of offsets) out.on(aisle, pier, X(x), 0)
+      if (!south && fine) {
+        // field stone below the brick, as on the west front, but not behind the turret
+        let from = 0
+        for (const x of [...bays.filter((_, i) => i !== 2), 26.9 + 1.36]) {
+          const to = Math.min(x - 1.36, 26.9)
+          aisle.block(m, X(to), 1.5, X(from), 4.06, -0.02, 0.05, rubble)
+          from = x + 1.36
+        }
+      }
       const edge = s * 5.9
       for (const x of [0, end]) {
         const ys = south === (x === 0) ? [edge, y] : [y, edge],
           l = Math.abs(y - edge)
-        facade([x, ys[0]], [x, ys[1]], 9.37, [lower(l / 2, 1.78), upper(l / 2, 4.97)])
+        const ends = x === 0
+        // On the west the windows stand close to the nave, under a small round opening.
+        const c = ends ? (south ? 1.2 : l - 1.2) : l / 2
+        const f = facade(
+          [x, ys[0]],
+          [x, ys[1]],
+          9.37,
+          ends ? [low(c, 2.24), high2(c, 5.42)] : [lower(c, 1.78), upper(c, 4.97)],
+          !ends,
+          !ends,
+        )
+        if (ends) {
+          out.on(f, corner, south ? l - 0.4 : 0.4, 0)
+          for (const [p, q, r, t] of [
+            [0, -0.56, c - 1.13, 4.06],
+            [c + 1.13, -0.56, l, 4.06],
+            [c - 1.13, -0.56, c + 1.13, 2.05],
+          ])
+            if (r - p > 0.1) f.block(m, p, q, r, t, -0.02, 0.05, rubble)
+          if (fine) {
+            f.block(m, 0, 1.72, l, 1.92, 0, 0.13, stone)
+            f.block(m, c - 0.42, 8.66, c + 0.42, 9.32, 0, 0.06, stone)
+            m.face(
+              Array.from({ length: 16 }, (_, i) => f.at(c + 0.24 * Math.cos((pi * i) / 8), 9 + 0.24 * Math.sin((pi * i) / 8), 0.07)),
+              IRON,
+            )
+            tube(
+              m,
+              [
+                [-0.06, y + s * 0.15, 9.36],
+                [-0.06, edge, 11.44],
+              ],
+              0.15,
+              6,
+              stone,
+            )
+          }
+        }
         m.face(
           [
             [x, ys[0], 9.37],
@@ -474,46 +656,27 @@ export default landmark({
         )
       }
       const at: V3 = [15.65, y, 0]
-      if (south)
-        lathe(
-          m,
-          at,
-          [
-            [1.44, -0.54],
-            [1.44, 9.86],
-            [0, 9.86],
-          ],
-          8,
-          brick,
-        )
-      lathe(
-        m,
+      // windows by the side of the octagon: 2 looks north, 6 south
+      out.put(
+        turret(
+          fine,
+          south
+            ? []
+            : [
+                [3, 6.3, 0.52, 1.15],
+                [3, 2.3, 0.5, 1],
+                [1, 6.3, 0.52, 1.15],
+                [1, 4.1, 0.4, 0.7],
+              ],
+        ),
         at,
-        [
-          [1.52, 9.86],
-          [0, 12.3],
-        ],
-        8,
-        tile,
-      )
-      lathe(
-        m,
-        at,
-        [
-          [1.5, 9.68],
-          [1.53, 9.81],
-          [1.53, 9.86],
-        ],
-        8,
-        stone,
       )
       if (!south) {
-        out.on(aisle, northPorch(fine), X(15.65), 0.15, 1.66)
-        box(out.hit, [15.65, y + 0.83, -0.55], 2.76, 1.66, 10.6)
+        // the Renaissance portal in the bay beside the turret
+        out.on(aisle, northPorch(fine), X(12.55), 0.1, 0.03)
       } else if (fine) {
-        for (const z of [4.97, 7.23]) {
-          const center = aisle.at(15.65, z, 1.44)
-          const f = new Face(center, [0, -1, 0])
+        for (const z of [5.35, 7.4]) {
+          const f = new Face(aisle.at(15.65, z, 1.386), [0, -1, 0])
           f.block(m, -0.396, -0.38, 0.396, 0.38, -0.24, 0.023, stone)
           for (let i = 0; i < 4; i++) {
             const angle = (pi * i) / 2
@@ -532,28 +695,60 @@ export default landmark({
       }
       out.put(tower, [south ? 31.94 : 31.39, south ? -6.34 : 5.48, 0])
     }
-    // South vestibule and lean-to.
-    box(m, [17.7, -11.27, -0.53], 7, 1.89, 4.3, 0, brick)
-    box(out.hit, [17.7, -11.27, -0.53], 7, 1.89, 4.3)
+    // South porch: one door in a splayed stone frame under a steep lean-to roof that ends below the window behind it.
+    const P0 = 15.25,
+      P1 = 20.3,
+      yf = -12.3,
+      yb = -10.4
+    box(m, [(P0 + P1) / 2, (yf + yb) / 2, -0.53], P1 - P0, yb - yf, 3.95, 0, brick)
+    box(out.hit, [(P0 + P1) / 2, (yf + yb) / 2, -0.53], P1 - P0, yb - yf, 4.6)
     m.face(
       [
-        [14.03, -12.44, 3.74],
-        [21.37, -12.44, 3.74],
-        [21.37, -10.4, 4.37],
-        [14.03, -10.4, 4.37],
+        [P0 - 0.14, yf - 0.24, 3.36],
+        [P1 + 0.14, yf - 0.24, 3.36],
+        [P1 + 0.14, yb, 4.82],
+        [P0 - 0.14, yb, 4.82],
       ],
       tile,
     )
-    for (const x of [14.2, 21.2]) {
+    m.face(
+      [
+        [P1 + 0.14, yf - 0.24, 3.27],
+        [P0 - 0.14, yf - 0.24, 3.27],
+        [P0 - 0.14, yb, 4.73],
+        [P1 + 0.14, yb, 4.73],
+      ],
+      stone,
+    )
+    for (const x of [P0, P1]) {
       const a: V3[] = [
-        [x, -12.215, 3.77],
-        [x, -10.4, 3.77],
-        [x, -10.4, 4.35],
+        [x, yf, 3.42],
+        [x, yb, 3.42],
+        [x, yb, 4.74],
       ]
-      m.face(x === 14.2 ? a.reverse() : a, brick)
-      box(m, [x, -12.19, -0.53], 0.29, 0.19, 4.31, 0, stone)
+      m.face(x === P0 ? a.reverse() : a, brick)
+      if (fine)
+        for (let k = 0; k < 10; k++) {
+          const s = x === P0 ? 1 : -1,
+            [u, v] = k % 2 ? [0.44, 0.22] : [0.22, 0.44]
+          box(m, [x + s * (u / 2 - 0.03), yf + v / 2 - 0.03, -0.5 + k * 0.39], u, v, 0.37, 0, stone)
+        }
     }
-    for (const x of [17.12, 19.99]) out.put(door, [x, -12.23, 0.19])
+    if (fine) {
+      box(m, [(P0 + P1) / 2, yf - 0.02, 3.2], P1 - P0 + 0.1, 0.2, 0.2, 0, stone)
+      box(m, [(P0 + P1) / 2, yf - 0.03, -0.55], P1 - P0 + 0.06, 0.14, 0.95, 0, base)
+      tube(
+        m,
+        [
+          [P0 - 0.14, yf - 0.28, 3.32],
+          [P1 + 0.14, yf - 0.28, 3.32],
+        ],
+        0.06,
+        6,
+        dark,
+      )
+    }
+    out.put(portal(fine, 1.05, 2.62), [17.9, yf, 0.19])
 
     // Polygonal choir. The roof hips into a single point on the ridge.
     const head: V2[] = [

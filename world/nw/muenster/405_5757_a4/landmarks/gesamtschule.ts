@@ -1,30 +1,75 @@
 // Gesamtschule Münster Mitte, the brick wings of the 1950s round the court on Jüdefelderstraße.
 //
 // The survey draws one roof over all of it, up to 17.5 m high. In reality these are a long wing of three storeys, a curved link
-// of two with the entrance, a short wing whose gable faces the court, flat halls behind them and a gym.
+// of two with the entrance, a short wing whose gable faces the court, flat halls behind them and a gym. Between the short wing and
+// Jüdefelderstraße 5 stands no. 7: a plain front of pale stone with four dark windows high up and a deep dark entrance.
 // MEASURED: outlines from the survey and the aerial picture, eaves and ridges from the official heights above ground (nDOM, 0.5 m),
-//   bays, piers, storeys and sills of the court front from a photo whose camera was solved from seven corners (9 px of 1280).
-// ASSUMED: the west front of the long wing, the backs, the gym's windows and the inside of the flat roofs' edges: no photo shows them.
+//   bays, piers, storeys and sills of the court front from a photo whose camera was solved from seven corners (9 px of 1280);
+//   seats, lamps and the young tree on the court from the aerial picture and that photo, about 0.3 m; the front of no. 7 from a street
+//   photo of June 2024 (Mapillary) solved from the corners of its neighbours, about 0.2 m.
+// ASSUMED: the west front of the long wing, the backs, the gym's windows, the way in behind no. 7's opening: no photo shows them.
 import { front, wall, type Opening } from '../../../../../kit/classical.ts'
 import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
-import { box, prism, sweep, tube } from '../../../../../kit/shapes.ts'
-import { far, flat, gabled, hung, lerp, sheet } from './gabled.ts'
+import { box, mitres, prism, random, sweep, tube } from '../../../../../kit/shapes.ts'
+import { bond, bump, clinker, gap, grid, gridAt, line, odd, recess, rect, skin, windows } from './fronts.ts'
+import { far, flat, gabled, hung, lerp } from './gabled.ts'
+import { lintel } from './gasse.ts'
+import { sapling } from './gruen.ts'
+import { walk } from './strasse.ts'
 
-const LONG: Paint = { mat: 'brick-fine', tint: '#ae7453' }, // lighter than the short wing in every photo
-  SHORT: Paint = { mat: 'brick-fine', tint: '#7d5140' },
-  CLAY: Paint = { mat: 'plaster', tint: '#bd7845' },
+const LONG = clinker('#a67251'), // lighter than the short wing in every photo
+  SHORT = clinker('#6d4f41'),
+  UPRIGHT = clinker('#654738', true),
+  /** Single bricks that came darker or paler out of the kiln. */ MIXED = ['#574039', '#604840', '#7c5b4c', '#533f39'],
+  CLAY: Paint = { mat: 'plaster', tint: '#bf7f49' },
   CONCRETE: Paint = { mat: 'concrete', tint: '#cdc3ab' },
   WHITE: Paint = { mat: 'plaster', tint: '#d9d8d2' },
-  TILE: Paint = { mat: 'roof-tile', tint: '#4b423a' },
+  STONE: Paint = { mat: 'dressed', tint: '#b5aa98' },
+  TILE: Paint = { mat: 'roof-tile', tint: '#403a30' },
   EDGE: Paint = { mat: 'paint', tint: '#77706a' },
   ZINC: Paint = { mat: 'metal', tint: '#85878a' },
   IRON: Paint = { mat: 'metal', tint: '#3a3c40' },
   GRAVEL: Paint = { mat: 'roof-flat', tint: '#8b8c7c' },
   SHEET: Paint = { mat: 'roof-flat', tint: '#7d8586' },
   WOOD: Paint = { mat: 'paint', tint: '#5a4436' },
-  BLUE: Paint = { mat: 'plain', tint: '#17254a' },
+  BLUE: Paint = { mat: 'plain', tint: '#1b3764' },
+  /** Bands and posts of the curved link. */
+  LINKED: Paint = { mat: 'concrete', tint: '#a8a08c' },
   FRAME = '#e9e8e1'
+/** Bands of pale slabs in the paving, as the aerial picture shows them: width in centimetres, then the line. */
+const BANDS = `
+36 158.6,241.45 170,243.95
+36 158.5,239.85 170.2,243 172.6,234.5 160.4,230.35
+20 162.65,240.85 163.85,237.35 171,239.7
+20 163.9,234.4 164.7,232
+36 163.2,217.1 160.45,225.2 174,230.1 176.95,220.6
+20 158.9,224.9 160.3,225.4
+20 164.3,225.9 166.2,220.4 162.8,219.15
+20 165.35,223.25 169,224.6
+20 168.9,227.9 169.3,226.7
+20 163.3,217.35 166.7,218.35
+20 168,218.75 170.2,219.6
+20 171.4,220.1 176.3,221.85
+20 167.2,220.8 169.75,221.75
+20 170.8,222.1 175.7,223.95
+36 164.55,217.5 166.1,213.2
+42 177.75,217.95 157,208.95
+42 176.2,216.1 165,211.55 164.8,211 157,208.05
+36 177,214.1 176.2,216.1
+36 180.95,210.75 182.55,207.5
+30 181.3,209.75 172,206.2 162.4,202.7 160,209.2
+20 170.8,213.7 172.1,210.75 177.2,212.55
+20 166.9,212.1 167.4,210.7 163.9,209.35
+36 180.2,234.6 181.6,229.8 184,224.1 187.2,215.2 189.6,207.8 191,205.4
+36 184,224.1 189.8,225.9
+36 187.2,215.2 192,216.2`
+  .trim()
+  .split('\n')
+  .map(row => {
+    const [w, ...l] = row.split(' ')
+    return [Number(w) / 100, l.map((q): V2 => [Number(q.split(',')[0]), Number(q.split(',')[1])])] as const
+  })
 const Z = 57.6, // metres above sea level: the court in front of the gable
   FOOT = -1.6
 
@@ -34,6 +79,7 @@ export default landmark({
     'https://commons.wikimedia.org/wiki/File:Jüdefelderstraße_10_Schule_A_IMG_1079.jpg',
     'https://commons.wikimedia.org/wiki/File:Jüdefelderstraße_10_Schule_B_IMG_1080.jpg',
     'https://commons.wikimedia.org/wiki/File:Jüdefelderstraße_10_Schule_C_IMG_1082.jpg',
+    'https://www.mapillary.com/app/?pKey=1189450005826234', // no. 7, June 2024
     'Geobasis NRW: building models, aerial picture, normalised surface model (dl-de/zero-2-0)',
   ],
   at: [165, 205],
@@ -246,9 +292,9 @@ export default landmark({
           [...us.map(u => upper(u, 4.8)), ...us.map(u => (i === 3 ? doors : glass)(u, 1.22))],
           fine,
         )
-      for (const v of [3.55, 6.52]) f.block(m, 0, v, L, v + (v < 4 ? 0.5 : 0.16), -0.02, 0.14, CONCRETE)
+      for (const v of [3.55, 6.52]) f.block(m, 0, v, L, v + (v < 4 ? 0.5 : 0.16), -0.02, 0.14, LINKED)
       for (const u of [0, L / 2, L]) {
-        f.block(m, Math.max(0, u - 0.09), 3.9, Math.min(L, u + 0.09), LOW - 0.1, -0.02, 0.12, CONCRETE)
+        f.block(m, Math.max(0, u - 0.09), 3.9, Math.min(L, u + 0.09), LOW - 0.1, -0.02, 0.12, LINKED)
         f.block(m, Math.max(0, u - 0.12), 1.15, Math.min(L, u + 0.12), 3.56, -0.02, 0.1, WOOD)
       }
     }
@@ -256,77 +302,184 @@ export default landmark({
     gabled(body, N, S, { eave: LOW, ridge: 9.4, out: 0.5, verge: 0, tile: TILE, edge: EDGE, gutter: ZINC }, fine)
     solid([...S, ...[...N].reverse()], LOW)
 
-    // Steps along the entrance, the landing in front of all bays, and the ramp beside the gable. The survey's ground has a hump of
-    // 1.2 m here, which is these steps smoothed over; everything lies a little above it, or the paving would come through.
-    const LANDING = 1.28
-    const outward = (d: number, from = 0, to = 4) =>
-      N.slice(from, to).map((p, i): V2 => {
-        const a = N[Math.max(0, i + from - 1)],
-          b = N[Math.min(4, i + from + 1)],
-          l = far(a, b)
-        return [p[0] - ((b[1] - a[1]) / l) * d, p[1] + ((b[0] - a[0]) / l) * d]
-      })
-    /** Where the steps end against the side of the ramp, `d` metres in front of the wall. */
-    const beside = (d: number): V2 => [N[3][0] + 1.15 * 0.944 - 0.33 * d, N[3][1] + 1.15 * 0.33 + 0.944 * d]
-    for (let i = 0; i < 5; i++) {
-      const d = 2.5 + (4 - i) * 0.34,
-        ring = [...outward(-0.05), beside(-0.05), beside(d), ...outward(d).reverse()],
-        z = LANDING - (4 - i) * 0.155
-      prism(m, ring, FOOT, z, CONCRETE)
+    // Two broad steps to sit on along the whole entrance, low ones set in where people walk. Their plan comes from the aerial picture with
+    // its shadows lifted. The survey's ground has a hump here, which is these steps smoothed over, so everything lies a little above it.
+    const LANDING = 1.28,
+      BROAD = 0.98,
+      FRONT: V2[] = [
+        [159.2, 199.2],
+        [160.1, 199.35],
+        [163.9, 199.96],
+        [168.1, 201.4],
+        [172.7, 202.95],
+      ],
+      EDGE1: V2[] = [
+        [159.35, 198.35],
+        [160.3, 198.5],
+        [163.75, 199.12],
+        [167.85, 200.58],
+        [172.43, 202.12],
+      ],
+      BLUISH: Paint = { mat: 'concrete', tint: '#a9a698' },
+      NW0: V2 = [173.25, 200.91],
+      PIT: V2 = [174.5, 201.54] // where the rail of the landing meets the gable
+    const step = (ring: V2[], z: number) => {
+      prism(m, ring, FOOT, z, BLUISH)
       prism(body.hit, ring, FOOT, z)
     }
-    const foot: V2 = [178.6, 204.1],
-      end: V2 = [170.2, 200.9],
-      head = lerp(foot, end, 0.9),
-      side: V2 = [-0.36, 0.93] // away from the gable
-    const at = (p: V2, d: number): V2 => [p[0] + side[0] * d, p[1] + side[1] * d]
-    const landing: V2[] = [beside(-0.05), N[4], [173.25, 200.95], at(head, 0.15), at(head, 1.65), at(end, 1.65), beside(3.7)]
-    prism(m, landing, FOOT, LANDING - 0.004, CONCRETE)
-    prism(body.hit, landing, FOOT, LANDING - 0.004)
-    const ramp: V3[] = [
-      [...at(foot, 0.15), -0.05],
-      [...at(foot, 1.65), -0.05],
-      [...at(head, 1.65), LANDING],
-      [...at(head, 0.15), LANDING],
-    ]
-    sheet(body, ramp, 0.9, CONCRETE)
-    body.hit.face([...ramp].reverse())
+    step([...N, NW0, PIT, FRONT[4], ...[...EDGE1].reverse()], LANDING)
+    step([...EDGE1, ...[...FRONT].reverse()], BROAD)
+    for (const [l, x0, x1, z] of [
+      [EDGE1, 164.7, 168.5, 1.13],
+      [FRONT, 164.5, 168.5, 0.86],
+    ] as const) {
+      const y = (x: number) =>
+        x < l[3][0] ? l[2][1] + ((x - l[2][0]) * (l[3][1] - l[2][1])) / (l[3][0] - l[2][0]) : l[3][1] + (x - l[3][0]) * 0.337
+      step(
+        [
+          [x0, y(x0) - 0.05],
+          [x1, y(x1) - 0.05],
+          [x1 - 0.11, y(x1) + 0.31],
+          [x0 - 0.11, y(x0) + 0.31],
+        ],
+        z,
+      )
+    }
+    // the wall that guards the cellar stairs beside the gable: it climbs with the court, dense dark bars stand on it
+    const G1: V2 = [172.75, 203],
+      G2: V2 = [179.1, 206.8],
+      IN: V2 = [0.513, -0.858], // towards the gable
+      along = (k: number, d = 0): V2 => [G2[0] + (G1[0] - G2[0]) * k + IN[0] * d, G2[1] + (G1[1] - G2[1]) * k + IN[1] * d],
+      top = (k: number) => (k < 0.24 ? 0.42 : 0.42 + ((k - 0.24) / 0.76) * 0.86)
+    for (const [k0, k1] of [
+      [0, 0.24],
+      [0.24, 1],
+    ]) {
+      const ring = [along(k0), along(k1), along(k1, 0.24), along(k0, 0.24)],
+        lid = [k0, k1, k1, k0].map((k, i): V3 => [...ring[i], top(k)])
+      m.face([...lid].reverse(), BLUISH)
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4
+        m.face([[...ring[j], FOOT], [...ring[i], FOOT], lid[i], lid[j]] as V3[], BLUISH)
+      }
+      prism(body.hit, [...ring].reverse(), FOOT, top(k1) + 0.9)
+    }
     if (fine) {
-      const p = (t: number, z: number): V3 => [...at(lerp(foot, head, t), 1.6), -0.05 + (LANDING + 0.05) * t + z]
-      for (const z of [0.12, 1]) tube(m, [p(0, z), p(1, z)], 0.025, 6, IRON)
-      for (let t = 0; t <= 1.0001; t += 1 / 90) tube(m, [p(t, 0.1), p(t, 1)], 0.014, 4, IRON)
+      const rail = (k: number, z: number): V3 => [...along(k, 0.1), z],
+        head = (k: number) => (k < 0.16 ? 1.48 : 1.48 + ((k - 0.16) / 0.84) * 0.85)
+      tube(m, [rail(0.08, 1.45), rail(0.16, 1.45), rail(1, 2.3)], 0.024, 6, ZINC)
+      tube(m, [rail(0.08, 0.5), rail(0.24, 0.52), rail(1, 1.36)], 0.018, 5, IRON)
+      for (let k = 0.08; k <= 1.001; k += 0.92 / 62) tube(m, [rail(k, top(k) + 0.06), rail(k, head(k) - 0.03)], 0.012, 4, IRON)
+      // the level rail that ends the landing above the stairs
+      const cross = (t: number, z: number): V3 => [...lerp(along(1, 0.24), [PIT[0] - 0.02, PIT[1] - 0.02], t), z]
+      for (const z of [1.38, 2.3]) tube(m, [cross(0, z), cross(1, z)], 0.02, 5, IRON)
+      for (let t = 0; t <= 1.001; t += 1 / 14) tube(m, [cross(t, 1.3), cross(t, 2.3)], 0.01, 4, IRON)
+      // the stairs themselves cannot sink into the ground: their treads grow darker, the rest is shade
+      for (let i = 0; i < 16; i++) {
+        const [s0, s1] = [2 + i * 0.42, 2 + (i + 1) * 0.42],
+          g = (s: number, k: number, d: number): V3 => {
+            const a: V2 = d ? along(k, 0.24) : [181.73 - 0.8931 * s, 205.18 - 0.4497 * s]
+            return [...a, walk(...a) - Z + 0.02]
+          }
+        m.face([g(s0, 0, 0), g(s0, i / 16, 1), g(s1, (i + 1) / 16, 1), g(s1, 0, 0)], {
+          mat: 'concrete',
+          tint: '#7d7a70',
+          k: Math.max(0.1, 0.8 - i * 0.13),
+        })
+      }
       // two handrails down the steps
-      for (const [i, t] of [
-        [1, 0.35],
-        [2, 0.7],
+      for (const [x, y] of [
+        [169.35, 201.05],
+        [165.95, 199.86],
       ]) {
-        const q = (d: number, z: number): V3 => [...lerp(outward(d)[i], i === 2 ? outward(d)[3] : outward(d)[2], t), z]
-        tube(m, [q(2.3, LANDING), q(2.3, LANDING + 0.9), q(3.95, LANDING + 0.2), q(3.95, 0.4)], 0.022, 8, ZINC)
+        const q = (d: number, z: number): V3 => [x - 0.32 * d, y + 0.947 * d, z]
+        tube(m, [q(-0.35, 2.13), q(0, 2.13), q(1.3, 1.62)], 0.022, 7, ZINC)
+        for (const [d, z0, z1] of [
+          [-0.1, LANDING, 2.12],
+          [1.1, 0.7, 1.69],
+        ])
+          tube(m, [q(d, z0), q(d, z1)], 0.017, 6, ZINC)
       }
     }
-    {
-      const a = at(foot, 1.6),
-        b = at(head, 1.6),
-        c = lerp(a, b, 0.5)
-      box(body.hit, [c[0], c[1], 0], far(a, b), 0.08, 1.8, Math.atan2(b[1] - a[1], b[0] - a[0]))
-    }
-    // the low wall along the foot of the long wing, with a rail and two benches
+    box(body.hit, [173.55, 202.3, LANDING], 1.6, 0.08, 1, Math.atan2(201.54 - 202.8, 174.5 - 172.87))
+    // a grey cabinet at the low end of that wall
+    box(m, [179.36, 206.78, -0.1], 0.46, 0.28, 1.05, -0.95, { mat: 'paint', tint: '#a9b3b8' })
+    box(body.hit, [179.36, 206.78, -0.1], 0.46, 0.28, 1.05, -0.95)
+
+    // the ramp along the foot of the long wing: a wall two metres out from it with three benches hung on it, and a rail that falls with the ramp
     {
       const p = (y: number, d: number): V2 => [E1[0] - (y - E1[1]) * 0.1282 + d, y + d * 0.128],
-        ring: V2[] = [p(199.7, -0.05), p(199.7, 1.25), p(208.9, 1.25), p(208.9, -0.05)]
-      prism(m, ring, FOOT, 0.78, CONCRETE)
-      prism(body.hit, ring, FOOT, 0.78)
+        fall = (y: number) => LANDING - Math.max(0, y - 199.6) * 0.074,
+        ring: V2[] = [p(199, 1.74), p(199, 1.98), p(208.55, 1.98), p(208.55, 1.74)],
+        lid = ring.map(([x, y], i): V3 => [x, y, i === 0 || i === 3 ? (i ? 1.24 : 1.31) : i === 1 ? 1.31 : 1.24])
+      m.face(lid, BLUISH)
+      ring.forEach((a, i) => {
+        const j = (i + 1) % 4
+        m.face([[...a, FOOT], [...ring[j], FOOT], lid[j], lid[i]] as V3[], BLUISH)
+      })
+      prism(body.hit, ring, FOOT, 1.24)
+      const floor: V3[] = [
+        [...p(198.9, -0.05), LANDING - 0.004],
+        [...p(198.9, 1.8), LANDING - 0.004],
+        [...p(199.6, 1.8), LANDING - 0.004],
+        [...p(209.6, 1.8), fall(209.6)],
+        [...p(209.6, -0.05), fall(209.6)],
+        [...p(199.6, -0.05), LANDING - 0.004],
+      ]
+      for (const f of [[floor[0], floor[1], floor[2], floor[5]], floor.slice(2)]) {
+        m.face(f, BLUISH)
+        body.hit.face(f)
+      }
       if (fine) {
-        const r = (y: number, z: number): V3 => [...p(y, 1.12), z]
-        for (const z of [1.2, 1.62]) tube(m, [r(199.9, z), r(208.8, z)], 0.02, 6, ZINC)
-        for (let y = 199.9; y < 209; y += 1.78) tube(m, [r(y, 0.78), r(y, 1.62)], 0.02, 6, ZINC)
+        const r = (y: number, z: number): V3 => [...p(y, 1.86), z]
+        tube(m, [r(199.1, 2.14), r(199.6, 2.14), r(209.7, fall(209.7) + 0.87)], 0.022, 6, ZINC)
+        for (let y = 199.3; y < 209.8; y += 0.94) tube(m, [r(y, y < 208.5 ? 1.23 : 0.4), r(y, fall(y) + 0.86)], 0.013, 5, ZINC)
       }
       const turn = Math.atan2(1, -0.1282)
-      for (const y of [202.2, 206.4]) box(m, [...p(y, 1.5), 0.6], 1.9, 0.5, 0.07, turn, { mat: 'wood', tint: '#5d5046' }, true)
+      for (const y of [200.35, 203.5, 206.4]) {
+        box(m, [...p(y, 2.2), 0.95], 1.9, 0.42, 0.06, turn, { mat: 'wood', tint: '#5d5046' }, true)
+        box(body.hit, [...p(y, 2.2), 0.95], 1.9, 0.42, 0.06, turn)
+        if (fine) for (const d of [-0.6, 0.6]) box(m, [...p(y + d, 2.12), 0.82], 0.05, 0.3, 0.13, turn, ZINC, true)
+      }
+      // a white cabinet and a bin at its low end
+      box(m, [...p(208.95, 1.86), 0.3], 0.6, 0.36, 0.95, turn, { mat: 'paint', tint: '#c9ccc8' })
+      box(m, [...p(209.5, 1.9), 0.3], 0.36, 0.36, 0.8, turn, { mat: 'paint', tint: '#4b4d4c' })
+      box(body.hit, [...p(209.2, 1.86), 0.3], 1, 0.36, 0.95, turn)
     }
 
+    // ---- the bands: slabs a metre long, along both sides dark stones that reach out by turns
+    if (fine)
+      for (const [w, l] of BANDS) {
+        const q = random(`band ${l[0]}`),
+          off = mitres(l, false),
+          on = (x: number, y: number, h: number): V3 => [x, y, walk(x, y) - Z + h]
+        for (let i = 0; i + 1 < l.length; i++) {
+          const n = Math.max(1, Math.round(far(l[i], l[i + 1]))),
+            at = (t: number, d: number, h: number) => {
+              const c = lerp(l[i], l[i + 1], t),
+                o = lerp(off[i], off[i + 1], t)
+              return on(c[0] + o[0] * d, c[1] + o[1] * d, h)
+            }
+          for (let k = 0; k < n; k++) {
+            const [a, b] = [(k + 0.006) / n, (k + 0.994) / n]
+            m.face([at(a, w / 2, 0.014), at(b, w / 2, 0.014), at(b, -w / 2, 0.014), at(a, -w / 2, 0.014)], {
+              mat: 'concrete',
+              tint: '#c9c3b4',
+              k: q.range(0.92, 1.05),
+            })
+          }
+          for (let k = 0, c = Math.round(far(l[i], l[i + 1]) / 0.11); k < c; k++)
+            for (const e of [-1, 1]) {
+              const [a, b] = [(k + 0.04) / c, (k + 0.96) / c],
+                [d0, d1] = [(w / 2 + 0.008) * e, (w / 2 + (k % 2 ? 0.11 : 0.21)) * e],
+                ring = [at(a, d0, 0.012), at(b, d0, 0.012), at(b, d1, 0.012), at(a, d1, 0.012)]
+              m.face(e < 0 ? ring : ring.reverse(), { mat: 'paving-small', tint: '#6b605b', k: q.range(0.85, 1.12) })
+            }
+        }
+      }
+
     // ---- on the court: low walls to sit on round a bed of bark, thin dark lamps, and the stakes of a young plane tree
-    const LIGHT: Paint = { mat: 'concrete', tint: '#cfc5ab' },
+    const LIGHT: Paint = { mat: 'plaster', tint: '#ddd2b8' },
       STAKE: Paint = { mat: 'wood', tint: '#a9783f' }
     const seat = (line: V2[]) => {
       for (let i = 0; i + 1 < line.length; i++) {
@@ -344,83 +497,67 @@ export default landmark({
       }
     }
     seat([
-      [182, 211.3],
-      [181.5, 213.5],
-      [180, 213.45],
-      [179.4, 215.9],
+      [180.95, 210.75],
+      [180.2, 212.4],
+      [177.6, 211.65],
+      [176.85, 214.1],
     ])
     seat([
-      [180.1, 219.2],
-      [179.6, 220.9],
+      [177.58, 218.5],
+      [177.08, 220.4],
     ])
     for (const [x, y] of [
-      [181, 218.9],
-      [175.4, 205.9],
-      [169.2, 214.2],
-      [171, 236],
+      [179.15, 218.16],
+      [173.05, 203.62],
+      [171.45, 242.8],
     ] as V2[]) {
-      tube(
-        m,
-        [
-          [x, y, -0.3],
-          [x, y, 3.6],
-        ],
-        0.055,
-        fine ? 10 : 5,
-        IRON,
-      )
-      tube(
-        m,
-        [
-          [x, y, 3.6],
-          [x, y, 4.25],
-        ],
-        0.075,
-        fine ? 10 : 5,
-        { mat: 'paint', tint: '#c9c8bd' },
-      )
-      tube(
-        m,
-        [
-          [x, y, 4.25],
-          [x, y, 4.75],
-        ],
-        0.085,
-        fine ? 10 : 5,
-        IRON,
-        true,
-      )
-      body.hit && box(body.hit, [x, y, 0], 0.14, 0.14, 3, 0)
-    }
-    if (fine) {
-      const [x, y] = [180, 215.2]
-      for (const [a, b] of [
-        [-0.35, -0.3],
-        [0.35, -0.3],
-        [0, 0.4],
-      ]) {
+      const post = (z0: number, z1: number, r: number, p: Paint, lid = false) =>
         tube(
           m,
           [
-            [x + a, y + b, 0],
-            [x + a, y + b, 2.15],
+            [x, y, z0],
+            [x, y, z1],
+          ],
+          r,
+          fine ? 10 : 5,
+          p,
+          lid,
+        )
+      post(-0.3, 3.5, 0.052, IRON)
+      post(3.44, 3.84, 0.074, IRON, true)
+      post(3.84, 4.4, 0.066, { mat: 'plain', tint: '#b6bfc2' })
+      post(4.4, 4.46, 0.078, ZINC, true)
+      box(body.hit, [x, y, 0], 0.14, 0.14, 3, 0)
+    }
+    // a young plane tree between four stakes, a ring of laths round their heads
+    {
+      const [x, y] = [178.3, 214.35],
+        heads: V3[] = [
+          [-0.37, -0.37],
+          [0.37, -0.37],
+          [0.37, 0.37],
+          [-0.37, 0.37],
+        ].map(([a, b]): V3 => [x + a, y + b, 2.12])
+      body.put(sapling(6.9, 2.6, 1.75, 34, ['#7e9a45', '#8aa550', '#6c8a3c', '#99ad58'], fine, 'plane', true), [x, y, 0])
+      for (const [a, b] of heads)
+        tube(
+          m,
+          [
+            [a, b, -0.1],
+            [a, b, 2.2],
           ],
           0.045,
-          8,
+          fine ? 8 : 4,
           STAKE,
           true,
         )
-        tube(
-          m,
-          [
-            [x + a, y + b, 2],
-            [x + (a === 0 ? -0.35 : a > 0 ? 0 : 0.35), y + (a === 0 ? -0.3 : a > 0 ? 0.4 : -0.3), 2],
-          ],
-          0.03,
-          6,
-          STAKE,
-        )
-      }
+      if (fine)
+        heads.forEach((a, i) => {
+          const b = heads[(i + 1) % 4]
+          for (const z of [0, -0.12])
+            tube(m, [[a[0], a[1], a[2] + z] as V3, [b[0], b[1], b[2] + z] as V3], 0.03, 5, { mat: 'wood', tint: '#c3b291' })
+        })
+      box(body.hit, [x, y, 0], 0.8, 0.8, 2.1, 0)
     }
 
     // ---- the short wing with its gable to the court
@@ -450,6 +587,11 @@ export default landmark({
     for (let i = 0; i < 12; i++) east.push(narrow(L - 3.7 - i * 1.39, 2.3))
     const TOP = 7.15
     const fe = wall(body, SE, NE, FOOT, TOP, SHORT, east, fine)
+    if (fine) {
+      odd(body, fe, [0, 0, L, TOP - 0.4], east, 0.12, MIXED)
+      for (let i = 0; i < 8; i++) lintel(m, fe, L - 3.325 - i * 2.35, L - 1.875 - i * 2.35, 6.45, UPRIGHT)
+      for (let i = 0; i < 12; i++) lintel(m, fe, L - 4.06 - i * 1.39, L - 3.34 - i * 1.39, 3.35, UPRIGHT)
+    }
     // a grey service door at the far end, two cabinets, and hoops that keep cars off the wall
     const GREY: Paint = { mat: 'paint', tint: '#8f9492' }
     fe.block(m, L - 20.1, -0.4, L - 19.1, 1.85, -0.02, 0.03, GREY)
@@ -464,7 +606,16 @@ export default landmark({
         const [a, b] = [by(u, 0.95), by(u + 0.85, 0.95)]
         tube(m, [a, [a[0], a[1], 0.75], [b[0], b[1], 0.75], b], 0.024, 8, IRON)
       }
-    const gable = tip(NE, NW, TOP, 10, SHORT, [...[2, 3.24, 4.46].flatMap(u => [tall(u, 4.7), low(u, 2.35)])])
+    // two cellar windows look out of the ground at its foot; the steps down to them would need a hole in the terrain
+    const cellar = hung({ w: 0.7, h: 0.74, sashes: 1, transom: 0, frame: FRAME, fw: 0.06, deep: 0.1, room: 'dark', trim: SHORT }, fine),
+      cut = [...[2, 3.24, 4.46].flatMap(u => [tall(u, 4.7), low(u, 2.35)]), cellar(3.4, 0.1), cellar(4.57, 0.1)],
+      gable = tip(NE, NW, TOP, 10, SHORT, cut)
+    if (fine) {
+      odd(body, gable, [0, 0, far(NE, NW), TOP - 0.05], cut, 0.1, MIXED)
+      for (const u of [2, 3.24, 4.46]) for (const v of [6.55, 3.5]) lintel(m, gable, u - 0.46, u + 0.46, v, UPRIGHT)
+      for (const u of [3.4, 4.57]) lintel(m, gable, u - 0.35, u + 0.35, 0.84, UPRIGHT)
+      tube(m, [gable.at(1.3, 1.18, 0.07), gable.at(2.95, 0.66, 0.07), gable.at(5.3, -0.1, 0.07)], 0.02, 6, IRON)
+    }
     wall(body, NW, SW, FOOT, TOP, SHORT, [], fine)
     tip(SW, SE, TOP, 10, SHORT)
     gabled(body, [NW, SW], [NE, SE], { eave: TOP, ridge: 10.05, out: 0.5, verge: 0.32, tile: TILE, edge: EDGE, gutter: ZINC }, fine)
@@ -498,33 +649,129 @@ export default landmark({
         tube(m, [fe.at(u, -0.4, 0.09), fe.at(u, TOP - 0.45, 0.09), fe.at(u, TOP - 0.2, 0.46)], 0.045, 8, ZINC)
     }
 
-    // ---- the plastered wing down Jüdefelderstraße
+    // ---- no. 7: a front of pale stone, 0.74 m before a narrow piece that joins it to the school; one low roof over both
     const P: V2[] = [
-      [191.6, 186.9],
-      [182.7, 182.4],
-      [189.41, 168.84],
-      [198.54, 173.43],
-    ]
-    const street: Opening[] = [],
-      len = far(P[3], P[0]),
-      plain = hung(
-        { w: 1.5, h: 1.5, sashes: 2, transom: 0, bars: [1, 1], frame: '#55595c', fw: 0.07, deep: 0.14, room: 'office', trim: ZINC },
+        [191.6, 186.9],
+        [182.7, 182.4],
+        [189.41, 168.84],
+        [198.54, 173.43],
+      ],
+      F1: V2 = [193.13, 184.16], // the north end of the front
+      R0: V2 = [192.47, 183.83],
+      R1: V2 = [190.96, 186.79],
+      HIGH = 8.15,
+      DARK: Paint = { mat: 'paint', tint: '#3a3c3e' },
+      { f: pale, L: wide7 } = line(P[3], F1, 0),
+      pane7 = windows(
+        {
+          w: 1.3,
+          h: 1.52,
+          sashes: [1],
+          e: 0.06,
+          deep: 0.24,
+          side: STONE,
+          sill: ZINC,
+          ledge: [0.03, 0.03, 0.01],
+          frame: '#3f4244',
+          room: 'office',
+          seed: 71,
+        },
         fine,
       )
-    for (let i = 0; i < 5; i++) for (const v of [0.6, 3.5, 6.3]) street.push(plain(1.7 + i * 2.75, v))
-    wall(body, P[3], P[0], FOOT, 8.7, WHITE, street, fine)
-    tip(P[0], P[1], 8.7, 11.1, WHITE)
-    wall(body, P[1], P[2], FOOT, 8.7, WHITE, street.map(o => ({ ...o })).slice(0, 12), fine)
-    tip(P[2], P[3], 8.7, 11.1, WHITE)
+    skin(
+      body,
+      pale,
+      rect(0, FOOT, wide7, HIGH),
+      STONE,
+      [...[1.67, 3.82, 5.97, 9.48].map(u => pane7(u, 5.28)), gap(0.35, -0.36, 3.32, 3.82)],
+      fine,
+      0,
+      0.9,
+    )
+    bump(body, pale, 0, FOOT, wide7, HIGH)
+    if (fine) {
+      // the way in, almost two metres deep, glass at its end
+      const SOOTY: Paint = { mat: 'plaster', tint: '#6b645a' },
+        g = recess(body, pale, 0.35, -0.36, 3.32, 3.82, 1.8, SOOTY, { mat: 'paving', tint: '#77746e' }, SOOTY)
+      body.on(
+        g,
+        grid(
+          {
+            w: 2.97,
+            h: 4.18,
+            cols: [
+              [
+                0.75,
+                [
+                  [2.3, 'glass'],
+                  [0, 'glass'],
+                ],
+              ],
+              [
+                1,
+                [
+                  [2.3, 'leaf'],
+                  [0, 'glass'],
+                ],
+              ],
+              [
+                0,
+                [
+                  [2.3, 'glass'],
+                  [0, 'glass'],
+                ],
+              ],
+            ],
+            frame: DARK,
+            e: 0.06,
+            deep: 0,
+            side: DARK,
+            room: 'hall',
+            seed: 72,
+          },
+          true,
+        ),
+        0,
+        0,
+        0.03,
+      )
+      g.panel(m, -0.3, -0.3, 3.3, 4.5, -0.3, { mat: 'plain', tint: '#1d1b19' })
+    } else pale.panel(m, 0.35, -0.36, 3.32, 3.82, 0.02, { mat: 'plain', tint: '#1d1b19' })
+    // its end, then the narrow piece with one window behind louvres
+    wall(body, F1, R0, FOOT, HIGH, STONE, [], fine)
+    const join = line(R0, R1, 0),
+      slats = gridAt(
+        {
+          w: 1.05,
+          h: 1.52,
+          cols: [[0, [[0, 'solid']]]],
+          frame: DARK,
+          fill: { mat: 'paint', tint: '#a8aaa8' },
+          e: 0.05,
+          deep: 0.12,
+          side: STONE,
+          sill: ZINC,
+          seed: 73,
+        },
+        fine,
+      )
+    skin(body, join.f, rect(0, FOOT, join.L, HIGH), STONE, [slats(1.55, 1.75)], fine, 0, 0.7)
+    bump(body, join.f, 0, FOOT, join.L, HIGH)
+    if (fine) {
+      for (let v = 1.84; v < 3.2; v += 0.075) join.f.block(m, 1.61, v, 2.54, v + 0.05, -0.085, -0.06, { mat: 'paint', tint: '#b9bbb8' })
+      tube(m, [join.f.at(join.L - 0.12, -0.4, 0.08), join.f.at(join.L - 0.12, HIGH - 0.1, 0.08)], 0.045, 8, ZINC)
+    }
+    tip(P[0], P[1], HIGH, 11.05, STONE)
+    wall(body, P[1], P[2], FOOT, HIGH, STONE, [], fine)
+    tip(P[2], P[3], HIGH, 11.05, STONE)
     gabled(
       body,
       [P[1], P[2]],
       [P[0], P[3]],
-      { eave: 8.7, ridge: 11.15, out: 0.3, verge: 0.02, tile: SHEET, edge: EDGE, gutter: ZINC },
+      { eave: HIGH, ridge: 11.1, out: 0.12, verge: 0.02, tile: SHEET, edge: DARK, gutter: DARK },
       fine,
     )
-    solid([P[0], P[1], P[2], P[3]], 8.7)
-    if (len < 10) throw new Error('the plastered wing has lost its length')
+    solid([P[0], P[1], P[2], P[3]], HIGH)
 
     // ---- flat halls between the wings
     flat(
@@ -646,6 +893,6 @@ export default landmark({
     )
     solid(GYM, 7.2)
     if (fine) for (let i = 0; i < 9; i++) box(m, [128.4, 163.5 + i * 2.75, 7.2], 0.8, 0.8, 0.35, 0, WHITE)
-    return out.put(body, [-165, -205, 0])
+    return bond(out.put(body, [-165, -205, 0]))
   },
 })

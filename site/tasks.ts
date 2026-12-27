@@ -6,7 +6,6 @@ import { isQuiet, placeOf, type Taken } from './claims.ts'
 import type { livingMap } from './city.ts'
 import { $, base, el, rich } from './common.ts'
 import { buildLabel, goalOf, levelName, LEVELS, nextName } from './levels.ts'
-import { avatar } from './people.ts'
 
 type Task = Board['tasks'][number]
 const kinds = { block: 'Block', polish: 'Polish', landmark: 'Landmark', survey: 'New ground', kit: 'Kit', engine: 'Game' }
@@ -55,7 +54,7 @@ export function taskSearch(
         el('b', { textContent: t.title }),
         el('span', { textContent: sizes[t.size] }),
         c
-          ? el('span', { className: 'busy' }, avatar(c.user), `${c.key === t.key ? 'Claimed' : 'Block claimed'} by @${c.user}`)
+          ? el('span', { className: 'busy' }, stale || isQuiet(c.last) ? 'Claim · activity unconfirmed' : 'Under construction')
           : el('span', { textContent: kinds[kindOf(t)] + (t.block ? ', ' + district(t.block) : '') }),
       ),
     )
@@ -116,8 +115,7 @@ export function taskSearch(
         el(
           'p',
           {},
-          el('a', { href: c.url, className: 'person' }, avatar(c.user), '@' + c.user),
-          c.key === t.key ? ' claimed this task.' : ' claimed another task in this block.',
+          el('a', { href: c.url, className: 'person' }, c.key === t.key ? 'Task claimed' : 'Block claimed'),
           isQuiet(c.last) && ' No recent updates. Your agent checks before starting.',
         ),
       )

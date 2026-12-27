@@ -1,5 +1,6 @@
 // The game itself: one person, any car, any bicycle, one city.
 import * as THREE from 'three'
+import { modelLabel } from '../site/attribution.ts'
 import { Atlas, type Mark } from './atlas.ts'
 import { Avatar, type Who } from './avatar.ts'
 import { Bike } from './cycle.ts'
@@ -373,6 +374,7 @@ export class Game {
   private where() {
     const p = this.position,
       [e, n] = this.s.world.map(p)
+    this.atlas.bearing = ((Math.round(180 - THREE.MathUtils.radToDeg(this.view.yaw)) % 360) + 360) % 360
     Object.assign(this.atlas.me, { e, n, yaw: (this.car ?? this.bike ?? this.walker).yaw, car: !!this.car, bike: !!this.bike })
     return [e, n] as const
   }
@@ -560,7 +562,6 @@ export class Game {
         }
       }
       $('#street').textContent = name || b?.meta.title || this.s.index.name
-      $('#block').textContent = b?.id.replaceAll('_', ' ') ?? ''
       this.leafy = [SURFACE_CODE.grass, SURFACE_CODE.forest].includes(w.surfaceAt(e, n) as any) ? 1 : 0.25
       if (b && b.id !== this.lastBlock) {
         this.lastBlock = b.id
@@ -571,7 +572,9 @@ export class Game {
         t.textContent = b.meta.title ?? `Block ${b.id.replaceAll('_', ' ')}`
         q.textContent = open
           ? 'Grown from survey data. Nobody has built this block yet.'
-          : `Built by ${b.meta.by?.join(', ') || 'the community'}`
+          : b.meta.by?.length
+            ? `Built by ${b.meta.by.join(', ')} · ${modelLabel(b.meta.agents)}`
+            : 'Built by the community'
         el.replaceChildren(t, q)
         el.classList.toggle('open', open)
         el.classList.add('on')

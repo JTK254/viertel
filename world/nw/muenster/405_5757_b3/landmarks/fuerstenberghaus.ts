@@ -5,9 +5,10 @@ import { landmark, Part } from '../../../../../kit/landmark.ts'
 import type { Paint, V2, V3 } from '../../../../../kit/mesh.ts'
 import { box, Face, sweep, tube } from '../../../../../kit/shapes.ts'
 
-const brick: Paint = { mat: 'brick-fine', tint: '#85473c' },
+const brick: Paint = { mat: 'brick-fine', tint: '#8f5c4b' },
   stone: Paint = { mat: 'stone', tint: '#cfba94' },
-  tile: Paint = { mat: 'roof-tile', tint: '#9b422b' },
+  tile: Paint = { mat: 'roof-tile', tint: '#863c1b' },
+  pale: Paint = { mat: 'concrete', tint: '#cfccc2' },
   metal: Paint = { mat: 'metal', tint: '#595b5e' },
   plaster: Paint = { mat: 'plaster', tint: '#e2d9bf' }
 
@@ -33,7 +34,7 @@ export default landmark({
             bars: [1, rows],
             fw: 0.062,
             transom: 0,
-            frame: '#6a7275',
+            frame: '#a9b0b0',
             room: 'hall',
             deep: 0.23,
             trim: stone,
@@ -98,15 +99,15 @@ export default landmark({
         [0, 0.04],
       ],
       h,
-      stone,
+      pale,
       true,
     )
     const a: V3 = [-1, -1, h],
       b: V3 = [w + 1, -1, h],
       c: V3 = [w + 1, length + 1, h],
       d: V3 = [-1, length + 1, h],
-      e: V3 = [w / 2, 7.36, 23.73],
-      f: V3 = [w / 2, length - 7.34, 23.73]
+      e: V3 = [w / 2, 5.4, 23.73],
+      f: V3 = [w / 2, length - 5.4, 23.73]
     for (const p of [
       [a, b, e],
       [b, c, f, e],
@@ -130,7 +131,7 @@ export default landmark({
         front.block(m, u, -0.58, v, 3.83, -0.1, 0.38, stone)
       front.block(m, 11.36, 3.31, 16.06, 3.87, -0.08, 0.38, stone)
       front.block(m, 0.01, -1.19, 11.36, 0.91, -0.12, 0.044, stone)
-      const frame = new Face([w / 2, -0.12, 16.16], [0, -0.717, 0.697])
+      const frame = new Face([w / 2, -0.12, 16.16], [0, -0.8, 0.6])
       frame.block(m, -0.6, 0, 0.6, 1.08, -0.28, 0.13, metal)
       frame.panel(m, -0.53, 0.08, 0.53, 1.01, 0.14, { mat: 'paint', tint: '#343c41' })
       for (const [plane, l] of [
@@ -163,15 +164,15 @@ export default landmark({
     const soffit: V3[] = [[-28.83, 6.38, 12.56], [-28.49, 23.5, 12.56], back]
     m.face(soffit.reverse(), brick)
     const pier = new Part()
-    box(pier.m, [0, 0, -3.3], 0.44, 0.58, 6.92, 0, stone)
+    box(pier.m, [0, 0, -3.3], 0.44, 0.58, 6.92, 0, pale)
     box(pier.hit, [0, 0, -3.3], 0.44, 0.58, 6.92)
     for (let i = 0; i < 5; i++) {
       const u = 11.26 + i * 4.35
       out.on(facade, pier, u, 0, -0.15)
-      facade.block(m, u - 0.18, 3.61, u + 0.18, 12.44, -0.13, 0.27, stone)
+      facade.block(m, u - 0.18, 3.61, u + 0.18, 12.44, -0.13, 0.27, pale)
     }
     if (fine) {
-      for (const z of [3.48, 5.98, 10.66, 11.41, 12.23]) facade.block(m, 11.08, z, 28.8, z + 0.23, -0.04, 0.21, stone)
+      for (const z of [3.48, 5.98, 10.66, 11.41, 12.23]) facade.block(m, 11.08, z, 28.8, z + 0.23, -0.04, 0.21, pale)
       for (let i = 0; i < 4; i++) {
         const u = 13.43 + i * 4.35
         facade.block(m, u - 1.97, 10.95, u + 1.97, 11.33, 0, 0.032, metal)

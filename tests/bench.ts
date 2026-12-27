@@ -153,6 +153,7 @@ export const card = async () => (process.env.FAKE_CARD === 'none' ? undefined : 
         PATH: `${bin}${path.delimiter}${process.env.PATH}`,
         FAKE_USER: name,
         VIERTEL_PAUSE: '0',
+        VIERTEL_MODEL: 'by hand',
         FILTER_BRANCH_SQUELCH_WARNING: '1',
       },
       run = (more: Record<string, string>, a: string[], tool = 'tools/desk.ts') => {

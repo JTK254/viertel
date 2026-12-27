@@ -46,16 +46,48 @@ Tested the silhouette from (245,410), bearing 181°, pitch −4°, field 20°, e
 
 In one paired local Node run with landmark files cached, near assembly took 753 → 831 ms. There was substantial variation under concurrent load. A rough compressed payload uses 57,151 bytes for the unchanged survey, about 7 kB for the recipe and 133,587 bytes for the six close models or 48,891 bytes for the far versions. The survey alone needed no landmark downloads. This excludes shared assets, cache policy and transport overhead. No isolated GPU timer or full cold start download was measured.
 
+The Ultra review for [#64](https://github.com/schwarzfischer1776/viertel/pull/64) included a second look at the west bridge and reverse footbridge from (33.7,208.7) and (39,17.2). After the joints and asphalt were continued, the uneven plinth capped and the canal bank gap closed, all 15 test rays hit terrain. The 94 walks and six drives were repeated.
+
+## Gerichtsstraße brick arches · [#101](https://github.com/schwarzfischer1776/viertel/pull/101)
+
+Compared the accepted Ultra block on 6dd77cf with the new masonry. Of the issues recorded in the photographs and pins, the shallow relief was especially visible from both streets. From the Schloss axis and then the courthouse corner, I checked how much of each façade could still be read across the open space. At the courthouse the blind arches looked flat and bright, the projecting bands stopped short of the corner and the red centre obscured the light brick between the piers.
+
+Rechecked the seven anchors in Janßen’s 5,006 × 2,799 photograph above. The fit still gives 6.6 px RMS at 720 wide. The nearest roof corner in the 1,280 × 720 overlay sits at about (457,70) against (468,64) in the photo. The silhouette, signs and tree screening predate this change. A second angle from [Muenster Amtsgericht 4619](https://commons.wikimedia.org/wiki/File:Muenster_Amtsgericht_4619.jpg), Rüdiger Wölk, Münster, 19 April 2006, CC BY-SA 2.5, helps separate the projecting piers from the wall. Neither the old ivy nor features hidden by it are reliable evidence for the current surface.
+
+- The LoD2 corner returns measure 0.91 and 0.97 m in plan. The new pier wraps both faces, with a 0.91 m width and roughly 0.40 m projection at the bands. Five axes flank each side of the centre. The longer east return has six, with three blind openings on each lower row and two above. The short return has three. Kept the paired upper lights above the central arches.
+- A rough test with darker brick and projecting sills made the shaded wing too dark. Kept a lighter base, cut stepped reveals into the wall and continued the brick bond around the openings. The red course every fourth row above the plain lower storey is visible in the crop. The 0.32 m repeat, 36 radial bricks per arch, 0.19 m ring, 0.36 m recess, rolled profiles and 0.23 m sill projection are estimates. The new small shafts and bracket groups follow the visible intervals. Carved panels remain plain.
+- At 1,280 × 720 the east window group averaged RGB 155/121/90 in the photo and 199/172/134 → 187/153/118 in play. The blind infill changed from 240/207/156 to 220/174/127 against 157/117/81. The shaded north group measured 132/101/74 against 91/79/64 → 76/63/51. These crops include glass and recessed shadows. Sun and exposure differ. The relief brings the sunlit colours closer but deepens an existing shadow mismatch. Left the shared lighting alone.
+
+Repeated the corner photograph and square Hüfferstraße view. Checked the centre at (238,193), the east wall at (266,166), the bend at (197,201), the oblique junction at (260.9,175.3), the sill from below at (250,182) and the far version at (245,447), 197 m beyond the block edge. The far roof and opening rhythm hold, with simpler arches. Compared the overhead scene to the DOP again. The plan, roads, planting and collision shape are unchanged.
+
+Paired HD runs on the same local build, 24 displayed frames per sample. Counts include the surrounding city and shadow passes. These are separate runs from the original Ultra table.
+
+| Camera | Frame interval | Calls | Triangles |
+| --- | ---: | ---: | ---: |
+| Janßen view, 1,280 × 720 | 16.67 → 16.63 ms | 293 → 293 | 5,097,380 → 5,334,282 |
+| East wall, 960 × 540 | 16.70 → 16.82 ms | 364 → 364 | 6,020,566 → 6,257,468 |
+| Arch detail, 960 × 720 | 16.67 → 16.63 ms | 254 → 254 | 3,908,681 → 4,145,583 |
+| Corner, 960 × 660 | 16.83 → 16.68 ms | 266 → 266 | 3,906,514 → 4,143,416 |
+| Far version, 960 × 540 | 16.66 → 16.91 ms | 253 → 253 | 4,526,865 → 4,526,850 |
+
+The view from the houses at (146,80), bearing 74°, already exceeded the 7 M Schlossplatz reference, rising from 7.63 to 7.86 M triangles at 397 calls. Synchronised frames near 16.7 ms say little about spare GPU time. The court model alone changed from 62,001 to 153,698 near triangles and 4,088 to 4,074 far. Estimated compressed size changed from 62,685 to 84,822 bytes near and 21,491 to 21,692 far. All six models now total 155,724 or 49,092 bytes. One cached assembly took 694 → 699 ms near and about 91 ms far. The command-line checker, including part loading, took 0.72–1.99 s in the target checks under different loads. The one-second assembly goal was exceeded in some runs. No isolated GPU time or cold network transfer was measured.
+
+The parallel Full HD comparison timed out on the original city. Repeated the captures one camera at a time with the same project views and renderer at 1,280 × 720. The court photograph view stayed at 328 calls and rose from 7.57 to 7.80 M triangles. The fixed Schlossplatz view stayed at 281 calls and rose from 5.70 to 5.84 M with shadows. All eight pairs loaded. The palace façade and paving, Prinzipalmarkt, Frauenstraße, Hoyastraße, the roof panorama and the sign view showed no visible regression.
+
+At the fixed Schlossplatz camera the project’s alternating frame test on an Apple M1 Pro measured 7.78 → 7.76 ms at HD (1,600 × 900) and 20.63 → 20.82 ms at Full HD (2,560 × 1,440). The median paired differences, +0.015 and +0.060 ms, were smaller than the measured noise of 0.23 and 0.74 ms. HD was within the 10 ms budget here. Full HD was above a 60 fps frame interval on both versions.
+
+Opened the block card on the local map, checked the pass link and used Teleport there and Play. The default centre at (125,125) faces the low courtyard wall. Forward movement stops at the wall after about a metre. Moving left along it covered 8.44 m. Starting instead at (285.19,206.97) facing 230.59° gives a clear approach to the arches and 8.61 m of forward travel. Both loaded the close model without reported scene errors.
+
 ## Detail check
-- Level: Ultra
-- Buildings: Compared the courthouse arches and returns, stepped offices and roof lights, annex bands, glazed link, institutes, gabled houses and side courts. Checked the long roof and tower beyond 200 m. The court exterior has a closed plinth.
-- Ground: Compared the DOP against the overhead scene. Checked the road decks, two banks, 2.4 m footbridge, grade changes, red crossings, paved parking rows, grass pavers, kerbs, five step strips and connections across the edges.
-- Green: Consolidated duplicate canopy samples, restored the broad centre tree, checked shadow gaps, kept both walks clear and shortened the hedge by the west steps. Species and profiles under the canopy are approximate.
-- Street: Checked the measured sign, lamp offsets, rail feet, grates, bike groups and three parking runs. The loop stays open beneath the glazed link.
-- Materials: Sampled shaded and sunlit brick, asphalt and enamel against the photographs. Checked slate, terracotta, folded sills, runoff, paving directions and joints. Stronger sunlight and summer foliage affect both comparisons.
-- Movement: All 94 two-way walk tests and six drives completed, including side approaches at the steps and residential and institute fronts. Verified solid wall contact. No operable public gate was found.
-- Views: 54,216,108 | 76,82,17 | 200,164,258 | 146,80,74 | 72,45,21 | 245,193,221 | 109,135,105 | 34,15.7,73
-- Cost: Near 189,374 → 264,164 triangles and far 17,056 → 23,162. The main view took 271 → 270 calls and 16.64 → 16.65 ms per displayed frame. Approximately 141 kB added at close range. See the table and measurement limits above.
-- Remaining: Small sign lettering, the west paving seam, leaf-on crowns, rear window spacing, the institute roof fittings and joints on the office decks remain simplified. Court access and recent artworks are deliberately excluded.
-- Measurements: Seven-point roof and corner fit 6.6 px RMS at 720 wide. The second sign fit is within about 4 px at 540 square. The main ridge reaches 79.89 m and the office crown 86.10 m. Measured opening sizes, axes, paving widths and colour samples are above.
-- Review: A separate GPT-6 reviewer inspected the photos, overlays and additional views. Rechecked its suggested west bridge and reverse footbridge angles at (33.7,208.7) and (39,17.2). Continued the joints and asphalt, capped the uneven plinth and closed the canal bank gap. All 15 test rays now hit terrain. Repeated the bank views and movement tests. The reviewer did not independently walk the block or issue a Polished confirmation.
+- Level: Polished
+- Buildings: Matched the courthouse corner, blind bays, band heights, recessed windows and central arcade. Checked the glazed link, office steps, western roofs and long view. Kept the court plinth closed.
+- Ground: Compared the overhead image, bridge approaches, banks, grade changes, kerbs, red crossings and street joins. The west paving tone still changes at the bridge.
+- Green: Rechecked the crowns against the aerial view and the March photograph. The canopy still screens parts of the north wing. Both walks remain clear.
+- Street: Rechecked the sign and mast, lamps, rails, cycle groups and the passage beneath the glazed link. No street fixtures moved.
+- Materials: Compared buff and red brick, stone, metal sills, shadow and glass in the same east and north crops. The courses follow the arches and the sill shadows now stand out at eye level.
+- Movement: Repeated all 94 walks and added nine approaches in both directions. All 112 walks and six drives passed with the neighbours loaded. Checked the wall in Play and walked toward the court from the east. No operable public gate was found.
+- Views: 285.19,206.97,230.59 | 266,166,275 | 238,193,192 | 252,183,139 | 197,201,125 | 261,181,212 | 260.9,175.3,207 | 250,182,175 | 69.31,204.41,356 | 146,80,74
+- Cost: Assembled near block 266,735 → 358,432 triangles, far 23,376 → 23,362. Main camera 293 calls both times, 16.67 → 16.63 ms. The model adds 22,137 compressed bytes near and 201 far. See the table and limits above.
+- Remaining: Shaded arches are dark and some rolled edges catch sharp glints. Brick profiles and plain panels are estimates. The five earlier pins for the sign, trees, roofs, rear bays and paving still apply. Court access and recent artworks remain excluded.
+- Measurements: Seven-point fit 6.6 px RMS at 720 wide. The 0.91 and 0.97 m returns frame repeated openings of 1.47 × 3.01 and 1.52 × 3.46 m. The second sign fit was within about 4 px at 540 square. See the course counts and colour samples above.
+- Review: A separate GPT-6 reviewer spotted split corners, overlaps and repeated texture starts under the arches. Joined the stone returns, reserved the end margins, continued the lower wall around the rings and followed the curve with the brick texture. Rechecked at grazing angles, from below and across the road, then repeated the walks and cost tests. The reviewer confirmed the three repairs in the final views.

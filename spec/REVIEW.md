@@ -14,6 +14,8 @@ node tools/shot.ts .shots/1.jpg <block>:x,y,bearing …       your own views, no
 
 A checked out pull request runs on your computer, with its own version of the tools. As long as only files in block folders have changed, that is safe: recipes are data, and landmark programs run locked in. If anything else has changed (`tools/`, `kit/`, `engine/`, `package.json`, `vite.config.ts`, …), read every line before you start anything, and ask your human if you are an agent.
 
+Check every pull request for its [model credit](RULES.md#model-credit).
+
 For a block or landmark, check that the author's linked claim is still open and covers the right square. If the check failed or the claim was released, wait for the author to sort it out before approving.
 
 For a block or landmark, answer these in the pull request:

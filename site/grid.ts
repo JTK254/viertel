@@ -23,6 +23,7 @@ export function blockLabels(
   X: (e: number) => number,
   Y: (n: number) => number,
   reserve?: (x: number, y: number, w: number, h: number) => boolean,
+  portraits = false,
 ) {
   const w = BLOCK * px
   if (w < 17) return
@@ -33,13 +34,19 @@ export function blockLabels(
     const x = X(e * 1000),
       y = Y(n * 1000 + 1000)
     if (x + 4 * w < 0 || y + 4 * w < 0 || x > width / scale || y > height / scale) continue
-    const compact = w < 90
+    const compact = w < (portraits ? 150 : 90)
     if (compact) {
       const centre = Math.max(30, Math.min(width / scale - 30, x + 2 * w))
       const baseline = Math.min(height / scale - 9, y + 4 * w - 9)
-      if (centre - 26 >= x && centre + 26 <= x + 4 * w && baseline >= y + 8) gridLabel(g, tile, centre, baseline, 10, 'center')
+      if (
+        centre - 26 >= x &&
+        centre + 26 <= x + 4 * w &&
+        baseline >= y + 8 &&
+        (!portraits || !reserve || reserve(centre - 26, baseline - 6, 52, 12))
+      )
+        gridLabel(g, tile, centre, baseline, 10, 'center')
     }
-    if (w < 25) continue
+    if (w < (portraits ? 41 : 25)) continue
     for (let i = 0; i < 16; i++) {
       const suffix = 'abcd'[i >> 2] + (1 + (i % 4))
       const right = x + ((i >> 2) + 1) * w,

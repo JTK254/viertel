@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0 # Recent builds use the history of the deployed branch.
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:

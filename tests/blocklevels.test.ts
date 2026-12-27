@@ -4,6 +4,8 @@ import { test } from 'node:test'
 import type { Pass, Problem, Recipe } from '../kit/types.ts'
 import { validate } from '../kit/validate.ts'
 import {
+  buildLabel,
+  contributors,
   gainOf,
   goalOf,
   levelName,
@@ -80,6 +82,25 @@ test('polishing earns on top, takes nothing from the builders and counts only wh
     scores([{ area: 1000, level: 3, by: ['ada'], polished }]).map(s => [s.name, s.points]),
     [['ada', 500]],
   )
+})
+
+test('map credit follows block points and keeps every past contributor once', () => {
+  const block = { area: 1000, by: ['zoe', 'ada'], polished: [{ by: 'cy' }, { by: 'ZOe' }, { by: 'cy' }] }
+  assert.deepEqual(contributors({ ...block, level: 5 }), [
+    { name: 'zoe', points: 600 },
+    { name: 'ada', points: 500 },
+    { name: 'cy', points: 200 },
+  ])
+  assert.deepEqual(contributors({ ...block, level: 3 }), [
+    { name: 'ada', points: 250 },
+    { name: 'zoe', points: 250 },
+    { name: 'cy', points: 0 },
+  ])
+  assert.deepEqual(contributors({ area: 1000, level: 1 }), [])
+})
+
+test('the action stays Polish after every completed pass', () => {
+  assert.deepEqual(MAP_LEVELS.map(buildLabel), ['Build', 'Upgrade', 'Upgrade', 'Upgrade', 'Polish', 'Polish'])
 })
 
 test('Polished is a count, and the next pass is always one more', () => {

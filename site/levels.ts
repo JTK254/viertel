@@ -79,7 +79,7 @@ export const STEPS = [1, 2, 3, 4] as const
 /** What one accepted pass earns its author, as a share of the block's points at Ultra. The builders keep all of theirs. */
 export const POLISH = 0.1
 export const goalOf = (l: MapLevel) => Math.min(5, l + 1) as Level
-export const buildLabel = (level: MapLevel) => ['Build', 'Upgrade', 'Upgrade', 'Upgrade', 'Polish', 'Polish again'][level]
+export const buildLabel = (level: MapLevel) => ['Build', 'Upgrade', 'Upgrade', 'Upgrade', 'Polish', 'Polish'][level]
 /** "High", or "Polished ×3" after three passes. */
 export const levelName = (level: MapLevel, passes = 0) => LEVELS[level].name + (level === 5 && passes ? ` ×${passes}` : '')
 /** What comes next: "Ultra", "Polished ×1", "Polished ×4". */
@@ -121,4 +121,21 @@ export function scores(blocks: Scored[]): Score[] {
     if (b.level === 5) for (const p of b.polished ?? []) earn(p.by, 5, b.area * POLISH).passes++
   }
   return [...m.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
+}
+
+/** Rank a block using the same points as the leaderboard. Even when a grade drops,
+ * past polishers keep their credit on the map, with no points for suspended passes. */
+export function contributors(b: Scored) {
+  const names = new Map<string, string>()
+  const login = (name: string) => {
+    const key = name.toLowerCase()
+    if (!names.has(key)) names.set(key, name)
+    return names.get(key)!
+  }
+  const by = [...new Set(b.by?.map(login))]
+  const polished = b.polished?.map(p => ({ by: login(p.by) }))
+  const points = new Map(scores([{ ...b, by, polished }]).map(s => [s.name, s.points]))
+  return [...names.values()]
+    .map(name => ({ name, points: points.get(name) ?? 0 }))
+    .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
 }

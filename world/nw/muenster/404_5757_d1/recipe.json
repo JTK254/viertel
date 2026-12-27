@@ -1,0 +1,89 @@
+{
+  "title": "Aaseeterrassen und Goldene Brücke",
+  "stage": "draft",
+  "by": ["JTK254"],
+  "agents": ["Claude Opus 5.6"],
+  "about": "The harbour end of the Aasee: two dark brick pavilions on a terrace above the promenade, wooden decks, pedal boats and dinghies at three jetties, and the yellow stone bridge where the Aa leaves the lake.",
+  "view": [31, 207, 62, 4, 62],
+  "compared": [
+    { "view": [-35.45, 205.87, 78.48, 3.88, 45.68, 2.4], "photo": "https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_Restaurant_-A2_am_See-_--_2016_--_2369.jpg", "by": "Dietmar Rabich, CC BY-SA 4.0", "differs": "Steps and wooden deck in front belong to the block next door and are not merged yet: the game shows lawn. Its trees are in full leaf, the lake is greener with patches, and the glass is paler. People, bicycles and brand names are left out." }
+  ],
+  "problems": [
+    [60, 226, "ground", "The terrain model climbs by up to 50 cm towards the lower shop fronts, so the feet of doors and glass stand in the ground there."],
+    [130.8, 240, "ground", "The west path under the bridge climbs by about 1 m in the terrain model. The passage was built 50 cm higher than it is, so that people can walk through."],
+    [150, 120, "ground", "The lake carries green patches like duckweed. They come from the water of the kit."],
+    [30, 246, "outline", "No free photo shows the north sides of the two pavilions. They are plain brick here."],
+    [85, 228, "near", "The door from the terrace into the east pavilion is not modelled: no source shows where it is."],
+    [97, 234, "green", "The bank between terrace and street is wilder in reality, with low shrubs under the plane trees."]
+  ],
+  "landmarks": [
+    { "src": "aaseeterrassen", "replaces": ["UUID_1759bdb6-3614-4cbf-bcf3-c483fedbe9e5", "UUID_9da6a567-f7bd-4e2a-a109-b109e1a42345", "UUID_46efd214-0682-42bc-b622-86c2541b132f", "UUID_7d0994a5-4d2b-44b6-ad11-35ca9020cdbe", "DENW49AL0000Noin", "DENW49AL0000Noio"], "wear": 0.6 },
+    { "src": "goldene-bruecke", "wear": 1.1 },
+    { "src": "stege", "wear": 0.8 }
+  ],
+  "paint": [
+    { "s": "paving", "r": "walk", "tint": "#8a8479", "rows": 103, "p": [[0, 238], [10.5, 239.8], [11, 242.6], [14, 242.2], [44.8, 234.2], [84.6, 224.8], [106, 219.4], [108.2, 218.6], [111.5, 216.2], [111.8, 208.9], [104, 211], [82.33, 216.92], [44.02, 225.96], [16.19, 233.56], [15.01, 233.78], [0, 224.61]] },
+    { "s": "asphalt", "r": "walk", "tint": "#75716a", "p": [[111.3, 215.6], [116, 217.2], [121, 220.4], [125, 224], [127.2, 228.6], [128.4, 232], [131.6, 231.3], [130, 226.5], [130.2, 223.2], [128.2, 221.5], [126.6, 221.8], [123.9, 218], [125.2, 214.4], [121.6, 212.1], [117.4, 210.7], [113.3, 210.3], [113.34, 208.45], [111.8, 208.9]] },
+    { "s": "concrete", "r": "walk", "tint": "#8f887d", "p": [[107.9, 217], [111.4, 215.8], [113.8, 226], [109.9, 227]] },
+    { "s": "concrete", "r": "walk", "tint": "#7d7870", "p": [[128.6, 232.1], [131.8, 231.3], [135.1, 246.6], [133.6, 250], [131.6, 250], [131.4, 243]] },
+    { "s": "asphalt", "r": "lane", "tint": "#6d6b67", "p": [[108.4, 226.6], [113.7, 225.6], [116.6, 230.2], [113, 235.6], [108.3, 237]] },
+    { "s": "grass", "r": "green", "p": [[111.7, 216.3], [116, 217.6], [118, 224], [119.9, 235], [117.2, 234.6], [117, 230.2], [114.1, 226]] },
+    { "s": "asphalt", "r": "walk", "tint": "#75716a", "p": [[147.9, 220], [148, 216.9], [151, 214.8], [156.5, 213.3], [161.8, 212.4], [170, 210.4], [180, 207.9], [190, 205.5], [200, 202.7], [210, 200], [220, 197.7], [232, 194.9], [239, 193.4], [241, 195.6], [232, 198], [220, 201.4], [210, 204], [200, 206.4], [190, 209], [180, 212.2], [170, 214.8], [160, 217], [155, 219.6], [152.6, 223], [152.2, 227], [148.4, 228]] },
+    { "s": "paving-red", "r": "walk", "tint": "#7a4b42", "p": [[156.6, 229.7], [177.1, 225], [232.5, 213.9], [250, 211], [250, 209], [232, 211.9], [176.7, 223], [156.2, 227.7]] },
+    { "s": "paving", "r": "walk", "tint": "#7f7972", "p": [[156.2, 227.7], [176.7, 223], [232, 211.9], [250, 209], [250, 206.6], [231.5, 209.5], [176.2, 220.7], [161, 224.4], [156, 225.6]] },
+    { "s": "paving-red", "r": "walk", "tint": "#7a4b42", "p": [[158.1, 236.3], [178.6, 231.6], [205, 226.3], [205.4, 228.1], [179, 233.4], [158.5, 238.1]] },
+    { "s": "paving", "r": "walk", "tint": "#7f7972", "p": [[158.5, 238.1], [179, 233.4], [198, 229.6], [198.6, 232.4], [186, 235.3], [165, 240.1], [159, 241.4]] },
+    { "s": "paving-red", "r": "walk", "tint": "#7a4b42", "p": [[68.5, 250], [117.7, 238], [123.8, 237.1], [123.3, 235.2], [117.2, 236], [60.2, 250]] },
+    { "s": "paving", "r": "walk", "tint": "#7f7972", "p": [[60.2, 250], [117.2, 236], [123.3, 235.2], [122.9, 233.2], [116.7, 233.8], [88, 240.6], [51, 249.8], [51, 250]] },
+    { "s": "paving-red", "r": "walk", "tint": "#7a4b42", "p": [[96.9, 250], [118.9, 244.7], [126, 243.8], [126.4, 245.5], [119.3, 246.5], [104.5, 250]] },
+    { "s": "paving", "r": "walk", "tint": "#7f7972", "p": [[104.5, 250], [119.3, 246.5], [126.4, 245.5], [126.9, 247.8], [120, 250]] },
+    { "s": "asphalt", "r": "road", "tint": "#7b544c", "p": [[222.95, 22.63], [247.72, 40.79], [250, 42.12], [250, 47.21], [245.44, 44.55], [220.26, 26.1], [188.32, 0], [195.26, 0]] },
+    { "s": "paving", "r": "walk", "tint": "#8a8479", "rows": 103, "p": [[0, 236], [0, 250], [13.6, 250], [14.4, 247], [13.4, 239.5]] }
+  ],
+  "beds": [
+    { "of": "cover", "h": 0.7, "p": [[122.9, 225.5], [122.1, 227.5], [120, 228.4], [117.9, 227.5], [117.1, 225.5], [117.9, 223.5], [120, 222.6], [122.1, 223.5]] }
+  ],
+  "lines": [
+    { "k": "reeds", "h": 1.15, "w": 1.5, "p": [[163.4, 208.7], [169, 207.8], [174.5, 205], [181, 203.6], [190, 201.6], [205, 197.1], [220, 192.6], [235, 188.1]] },
+    { "k": "reeds", "h": 0.7, "w": 1, "p": [[149.3, 214.4], [151.5, 212.6], [154.3, 211.3]] },
+    { "k": "reeds", "h": 0.7, "w": 1, "p": [[125.7, 215], [127.4, 216.4], [129.4, 218.6]] }
+  ],
+  "props": [
+    ["lamp-road", 121, 234.4, 14],
+    ["lamp-road", 162.2, 224.7, 14],
+    ["bench", 112.4, 216.9, 190],
+    ["bikes", 107.9, 216.2, 193, 3],
+    ["bikes", 45.6, 231, 193, 2],
+    ["bikes", 34, 233.6, 193, 3],
+    ["bench-flat", 28.8, 231.6, 194],
+    ["planter", 24.3, 236, 14],
+    ["planter", 38.3, 232.6, 14]
+  ],
+  "removeProps": [
+    [13.5, 237.8, 1.5]
+  ],
+  "removeBridges": [
+    [138, 220, 2],
+    [140, 235.5, 2],
+    [140, 230.8, 2],
+    [140, 243, 2]
+  ],
+  "trees": {
+    "remove": [
+      [60.5, 201.5, 2],
+      [95.5, 176.5, 2],
+      [119.5, 233.5, 1.5],
+      [183.5, 208.5, 0.6],
+      [179.5, 209.5, 0.6],
+      [166.5, 212.5, 0.6]
+    ]
+  },
+  "cars": [
+    [185.7, 224.4, 101],
+    [199, 221.7, 101],
+    [205, 220.5, 101],
+    [210.6, 219.4, 101],
+    [217.2, 218.1, 101],
+    [114.6, 230.9, 148]
+  ]
+}
