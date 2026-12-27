@@ -1,8 +1,9 @@
 // What the website knows about a city: its districts, the state of every block, and all open tasks.
 import fs from 'node:fs'
-import type { Pass, Problem, Survey } from '../kit/types.ts'
-import { blockOrigin } from '../pipeline/geo.ts'
+import type { Pass, Problem, Survey, Recipe } from '../kit/types.ts'
+import { BLOCK, blockOrigin } from '../pipeline/geo.ts'
 import { pointsArea, type Level } from '../site/levels.ts'
+import { recentOf, type RecentBuild } from './recent.ts'
 import { SLUG } from './github.ts'
 import { KINDS, openTasks, type Task } from './tasks.ts'
 import { cities, districtsOf, earlierOf, indexOf, recipeOf, ROOT, surveyOf, type City, type Districts } from './world.ts'
@@ -15,6 +16,7 @@ export type Board = {
   land: string
   seed: [number, number]
   surveyed: string[]
+  recent: RecentBuild[]
   blocks: Record<
     string,
     {
@@ -28,6 +30,7 @@ export type Board = {
       problems?: Problem[]
       /** Rounds of polishing, oldest first. */ polished?: Pass[]
       card?: boolean
+      view?: [number, number, number]
     }
   >
   tasks: Omit<Task, 'city' | 'far'>[]
@@ -42,6 +45,28 @@ const ringArea = (p: number[]) => {
   return Math.abs(a) / 2e4
 }
 export const footprintOf = (s: Survey) => s.buildings.reduce((a, b) => a + ringArea(b.foot[0]), 0)
+// A postcard may be taken from an adjacent block, a roof or behind a surveyed wall.
+// Prefer an in-block street camera, then try the other comparison views.
+function streetView(r: Recipe | undefined, s: Survey): [number, number, number] | undefined {
+  if (!r) return
+  for (const v of [r.view, ...(r.compared ?? []).map(t => t.view)]) {
+    if (!v) continue
+    const [x, y, a, , , eye = 1.7] = v
+    if (x < 0 || x >= BLOCK || y < 0 || y >= BLOCK || eye > 2.5) continue
+    const inside = (ring: number[]) => {
+      let hit = false
+      for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+        if (
+          ring[i + 1] > 100 * y !== ring[j + 1] > 100 * y &&
+          100 * x < ((ring[j] - ring[i]) * (100 * y - ring[i + 1])) / (ring[j + 1] - ring[i + 1]) + ring[i]
+        )
+          hit = !hit
+      }
+      return hit
+    }
+    if (!s.buildings.some(h => h.foot.filter(inside).length % 2)) return [x, y, a]
+  }
+}
 export function boardOf(c: City): Board {
   const { blocks } = indexOf(c),
     earlier = earlierOf(c.path),
@@ -53,18 +78,19 @@ export function boardOf(c: City): Board {
     land: c.state,
     seed: c.seed,
     surveyed: c.tiles,
+    recent: recentOf(c.path, new Set(Object.keys(blocks).filter(id => blocks[id].level > 1))),
     blocks: Object.fromEntries(
       Object.entries(blocks).map(([id, b]) => {
         const r = recipeOf(c.path, id),
-          problems = r?.problems ?? earlier[id]?.problems ?? [],
-          agents = r?.agents ?? earlier[id]?.agents
+          survey = surveyOf(c.path, id),
+          problems = r?.problems ?? earlier[id]?.problems ?? []
         return [
           id,
           {
             ...b,
-            area: pointsArea(footprintOf(surveyOf(c.path, id))),
+            view: streetView(r, survey),
+            area: pointsArea(footprintOf(survey)),
             ...(r?.about ? { about: r.about } : {}),
-            ...(agents?.length ? { agents } : {}),
             ...(problems.length ? { problems } : {}),
             ...(r?.polished?.length ? { polished: r.polished } : {}),
             ...(fs.existsSync(`${ROOT}/world/${c.path}/${id}/postcard.webp`) ? { card: true } : {}),
@@ -80,21 +106,23 @@ export function boardOf(c: City): Board {
   }
 }
 /** Everyone who has built something, with what they built. */
-export type Builder = { name: string; blocks: string[]; landmarks: number; passes: number }
+export type Builder = { name: string; blocks: string[]; landmarks: number; passes: number; models: string[] }
 export function buildersOf(): Builder[] {
   const m = new Map<string, Builder>(),
-    of = (name: string) => m.get(name) ?? { name, blocks: [], landmarks: 0, passes: 0 }
+    of = (name: string): Builder => m.get(name) ?? { name, blocks: [], landmarks: 0, passes: 0, models: [] }
   for (const c of cities())
     for (const [id, b] of Object.entries(indexOf(c).blocks)) {
       for (const name of b.by ?? []) {
         const e = of(name)
+        for (const model of b.agents ?? []) if (!e.models.includes(model)) e.models.push(model)
         e.blocks.push(b.title ?? id)
         const dir = `${ROOT}/world/${c.path}/${id}/landmarks`
         if (b.by![0] === name && fs.existsSync(dir)) e.landmarks += fs.readdirSync(dir).filter(f => f.endsWith('.ts')).length
         m.set(name, e)
       }
-      for (const { by } of recipeOf(c.path, id)?.polished ?? []) {
+      for (const { by, agent } of recipeOf(c.path, id)?.polished ?? []) {
         const e = of(by)
+        if (!e.models.includes(agent)) e.models.push(agent)
         e.passes++
         m.set(by, e)
       }

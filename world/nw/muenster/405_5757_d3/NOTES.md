@@ -15,12 +15,13 @@ Metres in the block: x east, y north. Building ids are shortened to their first 
   - Stubengasse: `Münster-Blick vom Stadhaus-WUS09927.jpg`
   - Second round: `Münster (Germany) 2026-4.jpg` (department store from the south-west, taxis), `Münster, Germany - panoramio - Foto Fitti (65).jpg` (Salzstraße between the department store and No 13), `Münster, Germany - panoramio (26).jpg` (No 52), `Salzstraße56 Geschaeft A IMG 0552.jpg`, `Salzstraße57 Geschaeft B IMG 0550.jpg`, `Münster, Loergasse, Haus -- 2017 -- 9820.jpg`, `Münster, Ringoldsgasse -- 2020 -- 6739.jpg`, `AnDerClemenskirche8 Wohnhaus A IMG 0582a.jpg`, `Muenster Clemenskirche.jpg`
   - Garden and east edge, Dietmar Rabich on Commons, `Münster, Clemenskirche -- 2017 -- 9809.jpg`, `Münster, Erbdrostenhof -- 2014 -- 4011.jpg` and `Münster, Erbdrostenhof -- 2020 -- 9174-5.jpg`. The latter shows both wings and the brick and stone against the tiled roof.
+  - Prinzipalmarkt 5: `Münster - Prinzipalmarkt.jpg` by Jorge Franganillo (CC BY 4.0), the main source, `Münster, Prinzipalmarkt -- 2017 -- 3318-24.jpg`, `… 2016 -- 2449.jpg`, `Münster, Prinzipalmarkt, Stadtweinhaus und Rathaus -- 2023 -- 7969-73.jpg`, `Prinzipalmarkt (Münster) msu-7919-.jpg` (south corner at night)
 - Landmarks. Each file in `landmarks/` lists its own photos; the texts behind them are:
   - `rathaus` (Rathaus and Stadtweinhaus): press releases of the city of Münster of 9 July 2009, 8 May 2009 and 5 January 1999 (Aloys Röhr, Paul Waldow), the city's page on the exhibition in the Bürgerhalle, Max Geisberg, Die Stadt Münster, volume 3 (1934), K. E. O. Fritsch, Denkmäler deutscher Renaissance (1888, plate on Commons)
   - `clemenskirche`: Geisberg, volume 6 (1941), Wikipedia, a record of Foto Marburg in the Deutsche Digitale Bibliothek
   - `dominikanerkirche` (church and convent gate): Geisberg, volume 6 (1941), Wikipedia
   - `stadthaus` (Stadthaus 1 without its surveyed west wing): opinion of the LWL on its value as a monument, paper V/0293/2016 of the city council
-  - `salzstrasse` (Salzstraße 45, 46, 52 and 54–56), `kaufhaus-dach` (department store), `alter-steinweg-ost` (the building at Alter Steinweg and Mauritzstraße, the west part of Salzstraße 40) and `rampen` (two ramps and the garden): survey, surface model, aerial picture and the photos named above
+  - `salzstrasse` (Salzstraße 45, 46, 52 and 54–56), `kaufhaus-dach` (department store, placed by `kaufhaus`), `alter-steinweg-ost` (the building at Alter Steinweg and Mauritzstraße, the west part of Salzstraße 40) and `rampen` (two ramps and the garden, placed by `kaufhaus`): survey, surface model, aerial picture and the photos named above
 - Heights and outlines of the houses that the survey lacks: surface models nDOM50 and DOM1, terrain model DGM1, aerial picture.
 - Lane edges of Salzstraße come from the survey, the house fronts from the footprints.
 
@@ -31,7 +32,8 @@ Metres in the block: x east, y north. Building ids are shortened to their first 
 - Klemensstraße, south side: slabs up to the shop fronts are assumed, the aerial picture is in shadow there.
 - The three ginkgos on Klemensstraße and the one behind the Rathaus are drawn as narrow light trees, because the kit draws a ginkgo as a dark cone.
 - Brick and plaster of the houses without a photo follow the map's words (brown, red, black) and the roofs in the aerial picture: Syndikatgasse, Loergasse, the back rows, most of the south side of Salzstraße east of No 46.
-- Prinzipalmarkt No 5 (`f1903df0`) has several stepped gables in reality; here one wide one stands in front of the surveyed roof.
+- Prinzipalmarkt 5: how the three roofs go on behind the gables is not known. They run back to the depth of the surveyed wing, 12.4 to 14.3 m, and are as high as the survey has them there. The survey draws one hipped strip along the street, which cannot be right behind three gables.
+- Prinzipalmarkt 5, side to the lane: only its first half metre shows in the photos. Arch, windows and cornice are taken from the south side. The shop, its doors and what stands in it are made up.
 - The hollow in the terrain at (63, 176), up to 2.5 m deep, looks like a stair or ramp to a basement. It got a railing on three sides. Nobody has checked what it is.
 - The brick-red strip and the two rows of sett panels behind the Rathaus are drawn after the aerial picture, half of which lies in shadow.
 - The planting of the two small beds in the garden is a guess. The yews stand where the aerial picture shows them.
@@ -60,6 +62,7 @@ Works of art whose maker is unknown or died less than 70 years ago:
 
 - Rathaus: the king in the niche of the gable, a new figure of the 1950s; nobody could be found who made him. The niche has its hood and a bare console. The figures on the capitals of the arcade (1963/64), perhaps by Paul Waldow (1898 to 1972), are plain leaves.
 - Stadtweinhaus: the heads that came with the rebuilding of the 1950s, on the two wide arches, the sides of the Sentenzbogen, its capitals and the second step of the gable. They are plain keystones and roses, or nothing.
+- Prinzipalmarkt 5: the figures on the brackets of the four rain pipes, the carved shield of the middle gable and the figure on top of it. No source found names a maker. There are plain hoppers, a blank shield and a ball instead.
 - Dominikanerkirche: the two saints beside the door, renewed before 1941, and the Holy Family in the gable of the convent, of 1731 or a later copy: no source found names a maker or says how much was renewed.
 - Stadthaus 1: the bronze plates by Rudolf Breilmann (1929 to 2018) on the balconies of the west side; the balconies are not modelled either. The sculpture in the lawn court.
 - The sculptures on the square behind the Rathaus, the works in the garden and at the Servatii side, the obelisk.
@@ -90,6 +93,8 @@ Other things: the signs of the city on Stadthaus 1, the poles of the partner tow
 - The colour of a parasol depends on its place in the list. A fifth value (here 8) picks another one; a `tint` would be clearer.
 - Clipped yews need their own mesh. The garden now uses shaped crowns in place of the old hedge pieces.
 - `repaint` changes every ring of a surveyed area at once, also the ones far away.
+- The light grid takes the upper floors over an arcade for haze, which reaches a little into the street, so such fronts lie in deeper shade than a front without an arcade. In the coarse grid (level "Fast", and beyond 150 m) the south half of Prinzipalmarkt 5 gets as little as 0.012, against 0.12 to 0.15 at the north end, and there the haze has the green of leaves. The green is a matter for `kit/light.ts`, not for this block.
+- A recipe holds eight landmarks at most. `kaufhaus.ts` therefore places the store's roof and the two ramps together.
 
 ## Street and roof comparisons
 
@@ -100,6 +105,16 @@ The three ground cameras and photo credits are in `recipe.json`. The measurement
 - Klemensstraße, looking east past the rank. The stepped brick return, angled white glazing and entrance bays now read from the side. At 1280 wide the tips of the church move from about (940,180) and (970,198) in the photo to (876,139) and (913,160) in the game. The left eaves run out of frame near x 346 instead of meeting at (370,111). The tree crowns hide more of the east return and the entrance is darker and shallower. The four cars and their direction follow this one view. Their spacing and occupancy can vary.
 - From the air, the glass pyramid at (146.96,123.76) measures 13.14 m square. Its edges turn about 43° from the grid. It rises from 78.72 to 86.44 m against the highest DOM1 cell of 85.98 m. The 12.92 × 5.22 m light well at (164.84,151.83) has its floor at 74.98 m against 74.94 m. The roof has two high groups of seven and ten dormers along Salzstraße, seven lower on the north-east and seventeen to the west. There is more uncertainty in the plant housings and lower terraces. The lower deck at 77.16 m allows the hips to meet the retained walls. Some returns might be closer to 74.4 m.
 - The Klemensstraße bands run from (97.2,68.5) to (117.45,51.84) and (102.3,65.3) to (118.7,51.82), with 3.26 × 1.14 m grass openings inside 3.64 × 1.48 m sett borders. The three centres are (99,65), (108.1,57.6) and (115.5,51). The Salzstraße sett return follows the shop corner to (142,209.35). The garden uses eleven clipped yews, about 0.73–1 m in radius and 1.43–1.84 m high, from aerial spread and the church view. The low rail follows the parterre with its top 0.23–0.36 m above the surveyed ground. The two unconfirmed hedge gaps remain open for the crossing paths.
+
+## Prinzipalmarkt 5
+
+One 24.6 m wide stepped gable was wrong: the house has three, a lower one between two high ones. Two photos were solved together with the corners of the surveyed houses (RMS 1.4 px at 3840 px width) and agree with each other. Heights are above 60.75 m, x runs from the lane in the north to No 6.
+
+- Gables at x 4.60, 12.31 and 20.02, tops at 21.6, 19.1 and 21.6 m. Steps of the high ones at 14.9, 16.9, 19.2 and 21.6 m, half widths 3.5, 2.5 and 1.4 m. Wall 0.42 m thick, with bowed covers.
+- Eight arches 2.975 m apart, 2.22 m wide, crown at 3.66 m, on nine round columns 0.79 m thick. One arch at each side, 3.4 m deep.
+- Ten windows on the first floor, eight on the second, 2.235 m apart, five in the gables. Diamond panels between them.
+- Beside the photo by Franganillo (18.16, 283.37, bearing 196.68), at 1280 px width, the north corner stands within about 5 px. The gables sat 12 px too low together with the roof of the Rathaus behind them, so the camera was tilted by 0.35° and the house was left as it was.
+- In the game the sun is in the east and the front lies in shade, in the photo it is lit. The stone looks darker for that reason.
 
 ## Combined scene
 
@@ -117,15 +132,15 @@ Block assembly counts below include solid, overlay and clear geometry. Download 
 
 ## Detail check
 
-- Level: Ultra
-- Buildings: Checked the Rathaus and Stadthaus courts, both churches, the retail streets, back roofs, the south-west store entrance and the east boundary. Rebuilt the corner at No 52, oriel and gable at 56, pediment at 55, upper dormers at 46 and the store roof, glazing and returns. Compared nearby and distant silhouettes.
+- Level: Polished
+- Buildings: Checked the Rathaus and Stadthaus courts, both churches, the retail streets, back roofs, the south-west store entrance and the east boundary. Rebuilt Prinzipalmarkt 5 with its three gables and its arcade, the corner at No 52, oriel and gable at 56, pediment at 55, upper dormers at 46 and the store roof, glazing and returns. Compared nearby and distant silhouettes.
 - Ground: Checked the overhead plan, sett rows, slab crossings, both ramps, stairs and transitions to adjoining streets. The three inset grass openings have sett rims. Gravel reaches the four garden openings. No bank or open water crosses this block.
 - Green: Compared tree rows, shadow and visibility of the shop doors from either end. Kept the light, narrow substitutes for ginkgos and gave the garden clipped crowns and a low rail. The bed contents and seasonal foliage are approximate.
 - Street: Shifted three bicycles and the bin clear of the glass corner, removed the bushes at the approach, placed café seats by the parasols and turned the four-car rank north-west. Checked posts, seats, grates, gates and the steps from both directions.
 - Materials: Sampled photo and game patches at equal scale. Mean RGB at the timber turn was (88,32,27) → (75,37,25), paving (166,162,158) → (174,157,136), shaded masonry (102,102,107) → (38,34,35) and store brick (110,52,34) → (79,43,32). Sun, shadows and exposure explain part of the difference. Kept the correction local.
-- Movement: Live collision meshes from six blocks, walker and vehicles at 30 Hz. Passed 63 walking routes in both directions plus 16 intended collision stops, 5,634.8 m overall. Tested front and oblique approaches, the garden gates, arcades, courts, both ramps and adjoining blocks. Ten drives covering 861.2 m on three streets and both ramps had zero impacts or displaced parked cars.
+- Movement: At Prinzipalmarkt 5 the game's walker made 42 walks on the final model: in and out of all eight arches, along the passage in both directions, past the front and through the lane, and against the shop, the columns and the side wall, which all stop. Earlier, for the whole block: live collision meshes from six blocks, walker and vehicles at 30 Hz. Passed 63 walking routes in both directions plus 16 intended collision stops, 5,634.8 m overall. Tested front and oblique approaches, the garden gates, arcades, courts, both ramps and adjoining blocks. Ten drives covering 861.2 m on three streets and both ramps had zero impacts or displaced parked cars.
 - Views: 156,212,237 | 96.6,240,216 | 78,62,77 | 173,184,205 | 177,36,320 | 244,130,307
-- Cost: Near triangles 985,910 → 1,029,514 and far 49,895 → 54,445. Compressed landmarks 2,112 → 2,234 KiB near and 148 → 190 KiB far, recipe 11,726 → 12,815 bytes. Combined views added 0–6 calls. Four of five median intervals increased in the shared run above. Sustained performance needs a quieter machine.
-- Remaining: The No 56 overlay, the inferred front at 54, the depth of the store entrance, lower terraces, the taxi positions, the unconfirmed Loergasse passage and the palace edge remain approximate. See Doubts and Missing for earlier uncertainties.
+- Cost: Prinzipalmarkt 5 took the block from 1,030k to 1,051k near triangles and from 54.4k to 55.0k far ones. The model is 67 kB near and 11 kB far. Frame times were not measured, because no graphics card was at hand. Before that: near triangles 985,910 → 1,029,514 and far 49,895 → 54,445. Compressed landmarks 2,112 → 2,234 KiB near and 148 → 190 KiB far, recipe 11,726 → 12,815 bytes. Combined views added 0–6 calls. Four of five median intervals increased in the shared run above. Sustained performance needs a quieter machine.
+- Remaining: The green tinge at the level "Fast" on the south half of Prinzipalmarkt 5, the roofs behind its gables, the No 56 overlay, the inferred front at 54, the depth of the store entrance, lower terraces, the taxi positions, the unconfirmed Loergasse passage and the palace edge remain approximate. See Doubts and Missing for earlier uncertainties.
 - Measurements: Three camera fits, floor openings and roof breaks are recorded above. The screen was the largest street correction and the 13.14 m pyramid the largest roof correction. The 1 m height grid smooths ridges and small dormers.
-- Review: A separate visual review compared the curved corner, west shop, No 56 and skyline to the references. Corrected the hanging north gutter to follow the drop from 74.42 to 71.96 m and the rise to 73.08 m. Rechecked the corner and roof, the garden rail against the terrain and the shop approaches. Repeated the full movement suite with the final geometry.
+- Review: Prinzipalmarkt 5 was looked at from the street, the lane, inside the arcade, from both sides, above and behind. That found a gap between front and rear house, window bars that broke up at a distance and an open slot in the high gables, all three repaired. A separate visual review compared the curved corner, west shop, No 56 and skyline to the references. Corrected the hanging north gutter to follow the drop from 74.42 to 71.96 m and the rise to 73.08 m. Rechecked the corner and roof, the garden rail against the terrain and the shop approaches. Repeated the full movement suite with the final geometry.

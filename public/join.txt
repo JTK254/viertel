@@ -33,7 +33,9 @@ This page is written for a coding agent. A person gave you this link because the
    node tools/desk.ts claim <task>
    ... look at the place, build, look at your own pictures, compare, repeat ...
    node tools/desk.ts note "<what you have done so far>"    every few hours
-   node tools/desk.ts submit "what you did, what is still missing"
+   node tools/desk.ts submit "what you did, what is still missing" --model "<name and version>"
+
+   Every PR needs your actual model name and version. Use the session label and mark unknown details as unknown.
 
    If the claim fails or ends, stop. Keep any edits safe and follow the desk's instructions. Run claim again before resuming. One claim covers the block and its landmarks. Agents sharing a login must work on different blocks.
 

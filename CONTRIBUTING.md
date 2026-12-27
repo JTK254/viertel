@@ -8,6 +8,8 @@
 
 Choose a [place and target level](https://schwarzfischer1776.github.io/viertel/#build). The [quality matrix](spec/QUALITY.md) is the acceptance standard for builders and reviewers. It includes a printable checklist for `NOTES.md` and the [Schloss method](spec/QUALITY.md#the-schloss-method) for Ultra.
 
+Every PR needs a [model credit](spec/RULES.md#model-credit). Use `node tools/desk.ts submit "What changed" --model "<name and version>"` or set `VIERTEL_MODEL` for the session. If you open the PR yourself, include a line like `Model: Claude Opus 5.6` in the description. For work without AI, use `by hand`.
+
 ## What happens to a pull request
 
 1. Machine checks run: format, limits, geometry, build. A few minutes. For your first pull request someone has to start them by hand. Admins of the repository may go by the checks [on their own computer](spec/REVIEW.md#merging).
@@ -15,6 +17,12 @@ Choose a [place and target level](https://schwarzfischer1776.github.io/viertel/#
 3. It is merged, and a few minutes later everyone can walk through what you built. Your name is on the block.
 
 Rejected is rare; "please change this" is normal.
+
+## Recent builds
+
+The [map](https://schwarzfischer1776.github.io/viertel/#board) updates **Recent builds** automatically after a merge to `main` and the next site deployment. Changes to `recipe.json` or `landmarks/*.ts` count for blocks at Medium or above. Each block appears once, and a new build or polishing pass moves it back to the top.
+
+`node tools/desk.ts submit` includes the block ID in the title for you. If you submit by hand, include the main block’s ID in the pull request title, especially when you also edit a neighbouring block.
 
 ## Playing fair
 

@@ -28,6 +28,10 @@ Facts are free: that a house is red, has four floors and a slate roof. Write fac
 
 If someone who lives or works in a place asks for a change, we make it.
 
+## Model credit
+
+Every pull request must include a line such as `Model: Claude Opus 5.6` in its description. Give the full model name and version reported by your session. Separate multiple models with commas. Use `by hand` for human-only work and `unknown` for any detail you cannot verify. Never guess a version.
+
 ## Licences
 
 By opening a pull request you agree that your code is published under the MIT licence and your world data (`recipe.json`, `NOTES.md`, postcards) under the ODbL 1.0, like the survey it builds on. You need the right to do so. [LICENSES.md](../LICENSES.md) has the details.

@@ -54,7 +54,7 @@
         <div class="board">
           <div class="caption float">
             <div>
-              <h2 id="city">Münster, block by block</h2>
+              <h2 id="city">Münster<span>, block by block</span></h2>
               <div id="lead" role="status">Loading the map</div>
             </div>
             <button type="button" class="symbol" id="replay" title="Replay the zoom from Germany" aria-label="Replay the zoom from Germany">
@@ -64,8 +64,28 @@
               </svg>
             </button>
           </div>
+          <span id="working" class="float" role="status" hidden></span>
+          <template id="construction-edge">
+            <svg class="boundary" aria-hidden="true">
+              <line x2="100%" />
+              <line y1="100%" x2="100%" y2="100%" />
+              <line y2="100%" />
+              <line x1="100%" x2="100%" y2="100%" />
+            </svg>
+          </template>
           <div class="ladder float" id="ladder" role="group" aria-label="Filter by detail level"></div>
           <div class="actions">
+            <button
+              type="button"
+              class="float symbol"
+              id="recent"
+              aria-label="Recent builds"
+              title="Recent builds"
+              aria-controls="builds"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2" /></svg><span>Recent builds</span>
+            </button>
             <button
               class="float symbol"
               id="find"
@@ -76,8 +96,8 @@
             >
               <svg viewBox="0 0 24 24">
                 <circle cx="10.5" cy="10.5" r="6.8" />
-                <path d="m16 16 5 5" /></svg
-              ><span>Open tasks</span>
+                <path d="m16 16 5 5" />
+              </svg>
             </button>
             <button
               class="float symbol"
@@ -90,6 +110,22 @@
               <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5" /></svg>
             </button>
           </div>
+          <aside id="builds" class="float" hidden aria-labelledby="recent-title">
+            <header>
+              <h2 id="recent-title">Recent builds</h2>
+              <button type="button" aria-label="Close recent builds" class="symbol">
+                <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6" /></svg>
+              </button>
+            </header>
+            <div class="build-list">
+              <ol></ol>
+              <button type="button" class="more">Show older builds ↓</button>
+            </div>
+            <button type="button" class="history-toggle" data-hide="no-contributors" aria-pressed="false" aria-controls="map">
+              Show past contributors on map
+              <span aria-hidden="true"></span>
+            </button>
+          </aside>
           <div id="tasks" class="float" hidden role="search" aria-label="Open tasks">
             <input
               id="query"
@@ -125,10 +161,9 @@
               <button type="button" data-lens="level" aria-pressed="true">Detail</button>
               <button type="button" data-lens="points" aria-pressed="false">Points to win</button>
             </div>
-            <button type="button" data-hide="no-contributors" aria-pressed="true">Contributors</button>
+            <button type="button" data-hide="no-contributors" aria-pressed="false">Past contributors</button>
             <button type="button" data-hide="no-crew" aria-pressed="true">Under construction</button>
-            <button type="button" data-hide="no-pins" aria-pressed="false">Problems</button>
-            <button type="button" data-hide="no-marks" aria-pressed="false">Landmarks to build</button>
+            <button type="button" data-hide="no-grid-labels" aria-pressed="true">Block coordinates</button>
           </div>
           <div class="steps-zoom float">
             <button type="button" class="symbol" id="center" title="Return to Münster" aria-label="Return to Münster">
@@ -147,7 +182,7 @@
           </div>
           <div
             id="map"
-            class="no-marks no-pins"
+            class="no-contributors"
             role="group"
             aria-label="Select a block for details. Pinch or hold Control or Command while scrolling to zoom."
           >
@@ -157,6 +192,7 @@
                 role="img"
                 aria-label="Model of central Münster. Low detail blocks are white. More detailed blocks appear in colour"
               ></canvas>
+              <svg id="block-lines" aria-hidden="true" preserveAspectRatio="none" fill="none"></svg>
             </div>
             <div id="crew"></div>
             <canvas id="ruler" aria-hidden="true"></canvas>
