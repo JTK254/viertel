@@ -71,7 +71,7 @@
     "UUID_5b5c48b2-b288-4a0d-95b0-ca8e704abbbf": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#7d3f36" }, "trim": { "mat": "stone", "tint": "#a59b88" }, "lift": 0.6, "floors": 2, "bay": 2.9, "win": { "w": 1.5, "h": 1.4, "sill": 0.9, "sashes": 2, "transom": 0, "frame": "#eceae4" }, "surround": "sill", "chimneys": 1, "doorPaint": { "mat": "paint", "tint": "#e0ded6" }, "roof": { "mat": "roof-tile", "tint": "#8b7468" }, "dormers": "flat" },
     "DENW49AL0000a425": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#7d3f36" }, "trim": { "mat": "stone", "tint": "#a59b88" }, "lift": 0.6, "floors": 2, "bay": 2.9, "win": { "w": 1.5, "h": 1.4, "sill": 0.9, "sashes": 2, "transom": 0, "frame": "#eceae4" }, "surround": "sill", "chimneys": 1, "doorPaint": { "mat": "paint", "tint": "#e0ded6" }, "roof": { "mat": "roof-tile", "tint": "#9c5136" }, "dormers": "flat" },
     "DENW49AL0000a42m": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#7d3f36" }, "trim": { "mat": "stone", "tint": "#a59b88" }, "lift": 0.6, "floors": 2, "bay": 2.9, "win": { "w": 1.5, "h": 1.4, "sill": 0.9, "sashes": 2, "transom": 0, "frame": "#eceae4" }, "surround": "sill", "chimneys": 1, "doorPaint": { "mat": "paint", "tint": "#e0ded6" }, "roof": { "mat": "roof-tile", "tint": "#9c5136" }, "dormers": "flat" },
-    "DENW49AL0000a42E": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#7d3f36" }, "trim": { "mat": "stone", "tint": "#a59b88" }, "lift": 0.6, "floors": 1, "bay": 2.9, "win": { "w": 1.5, "h": 1.4, "sill": 0.9, "sashes": 2, "transom": 0, "frame": "#eceae4" }, "surround": "sill", "chimneys": 1, "doorPaint": { "mat": "paint", "tint": "#e0ded6" }, "roof": { "mat": "roof-tile", "tint": "#9d4c30" }, "dormers": "none", "skylights": 0.4 },
+    "DENW49AL0000a42E": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#7d3f36" }, "trim": { "mat": "stone", "tint": "#a59b88" }, "lift": 0.6, "floors": 1, "bay": 2.9, "win": { "w": 1.5, "h": 1.4, "sill": 0.9, "sashes": 2, "transom": 0, "frame": "#eceae4" }, "surround": "sill", "chimneys": 1, "doorPaint": { "mat": "paint", "tint": "#e0ded6" }, "roof": { "mat": "roof-tile", "tint": "#9d4c30" }, "dormers": "none", "skylights": 0.4, "sides": { "182.26,238.63": { "rows": [{ "z": 0.75, "h": 1.25, "at": [1.5, 3.95, 6.4] }, { "z": 4.75, "at": [1.5, 3.95, 6.4] }] }, "192.3,242.86": { "rows": [{ "z": 0.75, "h": 1.25, "at": [1.5, 3.95, 6.4] }, { "z": 4.75, "at": [1.5, 3.95, 6.4] }] }, "187.24,240.81": { "rows": [{ "z": 4.75, "at": [1.5] }], "doors": [{ "at": 1.5, "kind": "panel", "w": 1.2, "h": 2.4 }] } } },
     "UUID_cd604887-b53d-471c-8333-8892cef6f86e": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#74392f" }, "trim": { "mat": "stone", "tint": "#a59b88" }, "lift": 0.6, "floors": 2, "bay": 2.9, "win": { "w": 1.5, "h": 1.4, "sill": 0.9, "sashes": 2, "transom": 0, "frame": "#eceae4" }, "surround": "sill", "chimneys": 1, "doorPaint": { "mat": "paint", "tint": "#e0ded6" }, "roof": { "mat": "roof-tile", "tint": "#6b625c" }, "dormers": "flat" },
     "UUID_200ddba8-a730-441d-9f94-64dd2ddf6298": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#74392f" }, "trim": { "mat": "stone", "tint": "#a59b88" }, "lift": 0.6, "floors": 2, "bay": 2.9, "win": { "w": 1.5, "h": 1.4, "sill": 0.9, "sashes": 2, "transom": 0, "frame": "#eceae4" }, "surround": "sill", "chimneys": 1, "doorPaint": { "mat": "paint", "tint": "#e0ded6" }, "roof": { "mat": "roof-tile", "tint": "#6b625c" }, "dormers": "flat" },
     "DENW49AL0000a42O": { "style": "house-brick", "wall": { "mat": "brick-fine", "tint": "#74392f" }, "trim": { "mat": "stone", "tint": "#a59b88" }, "lift": 0.6, "floors": 2, "bay": 2.9, "win": { "w": 1.5, "h": 1.4, "sill": 0.9, "sashes": 2, "transom": 0, "frame": "#eceae4" }, "surround": "sill", "chimneys": 1, "doorPaint": { "mat": "paint", "tint": "#e0ded6" }, "roof": { "mat": "roof-tile", "tint": "#8d5745" }, "dormers": "flat" },
@@ -225,9 +225,11 @@
     { "s": "paving-red", "r": "walk", "p": [[0, 55.8], [17, 56.5], [44, 57.1], [44, 58.9], [17, 58.2], [0, 57.4]], "tint": "#7d564b" },
     { "s": "soil", "r": "walk", "p": [[52.4, 131.2], [51.2, 130.4], [33.2, 153.8], [16, 176.8], [0, 197.6], [0, 199.6], [17.2, 177.8], [34.4, 154.8]], "tint": "#4b4030" },
     { "s": "soil", "r": "walk", "p": [[70.2, 108.4], [76.8, 100.9], [82, 94.6], [87.2, 87.5], [91.5, 80.9], [94.2, 77.3], [93.8, 77], [90.5, 80.4], [85.9, 86.8], [81, 93.6], [76.1, 100.3], [69.8, 108]], "tint": "#4b4030" },
-    { "s": "soil", "r": "yard", "p": [[250, 201.99], [250, 213.87], [238.63, 226.66], [210.83, 211.75], [220.36, 195.92], [230.22, 184.49]], "tint": "#5a4e44" },
-    { "s": "sand", "r": "yard", "p": [[231, 207.6], [234, 210.5], [239.5, 215], [242.5, 212.5], [244, 209], [240, 206], [236.8, 203.2]], "tint": "#74654e" },
-    { "s": "sand", "r": "yard", "p": [[227.4, 204.5], [230.5, 204], [232.3, 200.5], [231, 197.8], [228, 197.2]], "tint": "#6f614b" }
+    { "s": "soil", "r": "yard", "p": [[250, 201.99], [250, 213.87], [238.63, 226.66], [210.83, 211.75], [220.36, 195.92], [230.22, 184.49]], "tint": "#5a4a37" },
+    { "s": "sand", "r": "yard", "p": [[231, 207.6], [234, 210.5], [239.5, 215], [242.5, 212.5], [244, 209], [240, 206], [236.8, 203.2]], "tint": "#5f5343" },
+    { "s": "paving", "r": "walk", "p": [[0, 57.9], [17, 58.7], [18.2, 58.7], [18.2, 61], [0, 61]], "tint": "#77736c" },
+    { "s": "grass", "r": "green", "p": [[0, 61], [16.2, 61], [16.6, 61.8], [14, 62.7], [0, 63]] },
+    { "s": "grass", "r": "green", "p": [[0, 32.4], [0, 39.8], [10.6, 39.8], [11.6, 33], [11.9, 29.6], [3, 29.6], [1.6, 31.6]] }
   ],
   "beds": [
     { "of": "shrubs", "h": 0.9, "p": [[151.1, 134.3], [146.8, 139.5], [147.8, 140.3], [152.2, 135.1]] },
@@ -277,7 +279,8 @@
     { "k": "hedge", "h": 0.85, "w": 0.6, "p": [[70.4, 107.7], [76.4, 100.6]] },
     { "k": "hedge", "h": 0.85, "w": 0.85, "p": [[76.4, 100.6], [81.5, 94.1], [86.5, 87.2], [91, 80.7], [92.6, 78.6]] },
     { "k": "hedge", "h": 1.2, "w": 0.7, "p": [[153.5, 228.4], [165, 233]] },
-    { "k": "hedge", "h": 1.2, "w": 0.7, "p": [[178.5, 238.2], [193, 243.6]] },
+    { "k": "hedge", "h": 1.2, "w": 0.7, "p": [[178.5, 238.2], [184.9, 240.6]] },
+    { "k": "hedge", "h": 1.2, "w": 0.7, "p": [[189.3, 242.2], [193, 243.6]] },
     { "k": "hedge", "h": 1.4, "w": 0.8, "p": [[128.4, 236.6], [137.2, 235]] }
   ],
   "props": [
@@ -333,6 +336,12 @@
     [125.8, 185.9, 321],
     [122.3, 190.1, 141],
     [5, 238, 150],
+    [2.8, 42.8, 90],
+    [8.3, 42.8, 270],
+    [15, 42.8, 90],
+    [6.9, 27.2, 90],
+    [7, 24.6, 90],
+    [7.6, 21.9, 270],
     [6.6, 91, 70],
     [7.6, 87.6, 70],
     [28, 63.9, 265],

@@ -16,13 +16,17 @@
 - `landmarks/vorhallen.ts`: porches of the two gatehouses at the Neutor. The houses behind are in the recipe.
 - `landmarks/teile.ts` is no landmark, it holds the parts the others share.
 - Lazarettstraße 9 with its shop, two garage doors and four upper window rows after the comparison photo. Steinfurter Straße with the planted strip in the middle. Junction with one ring of red cycle crossings.
-- Left out: the building at 241, 215 (gone on the aerial picture, bare soil).
+- Left out: the building at 241, 215 (gone on the aerial picture). Its plot is brown soil with a sandy patch in the middle.
+- The median hedge of Steinfurter Straße runs on to the stop line at 93, 78, as on the aerial picture.
+- Second look, 27 December 2026: Hedwigstraße 10 had five rows of slits, because the survey splits its walls 2.9 m above the ground. It has two rows by hand now, like its neighbours.
 
 ## Doubts
 
 - Steinfurter Straße 10 to 14: number of balconies and shops counted in street pictures taken from a car. Height of the storeys follows the survey.
 - Neutor 2: its porch was seen on one street picture only. It is built as the twin of number 1, its depth is estimated.
 - Schulstraße 10 to 15 and 23, the east end of Lazarettstraße and the corner of Studtstraße: style, storeys and colour only, window counts are the kit's. The same goes for the backs of all houses and for the yards.
+- Schulstraße 11: the ground floor beside the shop was blank. Its door and three windows are a guess that follows the axes above.
+- Garden west of Wilhelmstraße 17 and the parked cars there: aerial picture only.
 - Day nursery: walls hardly visible behind the shrubs.
 - The old air-raid shelter, Lazarettstraße 10: brick with a stone band and hardly an opening, seen on Commons "Lazarettbunker"; its yard is from the aerial picture.
 
@@ -47,7 +51,8 @@
 - Green: cherry trees in boxes, trees before Steinfurter Straße 4 to 8, old trees round the shelter and the nursery, median hedge, hedges of number 2 and in Hedwigstraße. Seven surveyed trees, six before Steinfurter Straße 4 to 8 and one at the crossing, are taken out. Doors stay free.
 - Street: parked cars, lamps, bicycle racks, bollards, tables and parasols before the inn. Red crossings follow the aerial picture.
 - Materials: brick tints of Schulstraße 3 and Lazarettstraße 7 and 9 darkened after the comparison. Asphalt stays darker than on the photo. Looked at in sun and shade.
-- Movement: 19 routes walked by the game's own walker, all to their end: both pavements and the carriageway of Schulstraße, both pavements of Lazarettstraße and its way to the north-east, the shop front of number 9, both pavements of Steinfurter Straße, Wilhelmstraße, Hedwigstraße, before the gatehouses and up into both porches, the yard behind Steinfurter Straße, the three crossings of the main junction. The first run got stuck on four: once at a lamp, three times because the line of the test led into a parked car or a house. Those lines were moved and walked again. Doors of the kit do not open. Mansards, gables and the porch of Neutor 2 looked at from near and from 230 to 270 m; the long balcony front of Steinfurter Straße is hidden behind other houses from all far cameras tried, so only its near version was seen.
+- Movement: 19 routes walked by the game's own walker, all to their end: both pavements and the carriageway of Schulstraße, both pavements of Lazarettstraße and its way to the north-east, the shop front of number 9, both pavements of Steinfurter Straße, Wilhelmstraße, Hedwigstraße, before the gatehouses and up into both porches, the yard behind Steinfurter Straße, the three crossings of the main junction. The first run got stuck on four: once at a lamp, three times because the line of the test led into a parked car or a house. Those lines were moved and walked again. On 27 December 2026 nine more after the second look, all to their end: past Schulstraße 11 and to its door, along Hedwigstraße 10 and to its door between the hedges, over the bare ground, along the new median hedge, past the bicycles at the forecourt, past the parked cars in Wilhelmstraße and down the yard beside number 17. Doors of the kit do not open. Mansards, gables and the porch of Neutor 2 looked at from near and from 230 to 270 m; the long balcony front of Steinfurter Straße is hidden behind other houses from all far cameras tried, so only its near version was seen.
 - Views: 174,119.3,320 | 152,157,232 | 22,176,50 | 140,33,60
 - Cost: postcard view 316 to 360 draw calls, 4.49 to 4.58 M triangles; photo view 309 to 354 and 4.45 to 4.54 M. The tool times the frame at the Schlossplatz, not here: 12.9 ms before and after at high, 2560 x 1440, 9.5 ms at medium, difference 0 ± 0.1 ms (Radeon RX 5700 XT, measured alone, no other load seen just before). Landmarks near and far: 3,435 and 1,027, 4,060 and 1,190, 9,062 and 310 triangles.
+- Cost of the second look: only hedges, cars, windows and ground colours were added, so the frame time was not measured again.
 - Remaining: see Doubts and Missing. Measured fronts for Steinfurter Straße, the doorways of Schulstraße and a second comparison are the way to Ultra.
