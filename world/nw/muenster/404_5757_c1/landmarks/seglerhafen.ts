@@ -132,6 +132,19 @@ export default landmark({
         })
       beam(out.hit, along(a, b, 0, s), along(a, b, l, s), w, -0.09, t, STONE)
     }
+    // Edge stones where the square ends at the water: higher beside the slipway, low along the stairs
+    for (const [a, b, top] of [
+      [[210.9, 200.05], [217.6, 204.2], -0.46],
+      [[217.6, 204.2], [233.6, 214.1], -0.62],
+      [[233.6, 214.1], [240.2, 218.45], -0.62],
+      [[240.2, 218.45], [246.6, 222.85], -0.62],
+      [[246.6, 222.85], [250, 224.95], -0.62],
+    ] as [V2, V2, number][]) {
+      const l = long(a, b),
+        n = fine ? Math.max(1, Math.round(l / 2)) : 1
+      for (let i = 0; i < n; i++) beam(m, along(a, b, (i * l) / n), along(a, b, ((i + 1) * l) / n - 0.012), 0.55, top, 1, { mat: 'concrete', tint: i % 3 ? '#8b8579' : '#827c70' }) // prettier-ignore
+      beam(out.hit, a, b, 0.55, top, 1, STONE)
+    }
     // Wooden jetty in the south, 3 m wide, with a plate where it meets the deck
     boards(out, [237.6, 160.8], [251.6, 169.8], 3, -0.09, fine)
     beam(m, [235.6, 159.5], [237.6, 160.8], 2.9, -0.07, 0.06, { mat: 'metal', tint: '#5a5e5e' })
