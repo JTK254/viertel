@@ -748,13 +748,13 @@ export default landmark({
     lucarne(ft, 13.5, 12.5, 2, -0.35, 2.5)
     facade([108.4, 63.1], T2, 1.5, 12.6, three3, 1, 1.4)
 
-    // ---- court side of the east wing, plain
+    // ---- court side of the east wing, plain. The line is the wall of the prism, or the glass sinks into the brick
     {
-      const a: V2 = [110.62, 91],
-        b: V2 = [108.38, 61.4],
+      const a: V2 = [110.6, 91],
+        b: V2 = [108.4, 61.4],
         f = sheet(a, b)
       const w = [3, 7, 11, 15, 19, 23, 27].flatMap(u => [2, 6.4, 10.6, 14.8].map(z => open(u, z, 1.9, 2.4, 2)))
-      if (fine) for (const o of w) P.on(f, o.part, o.u, o.v, 0.27)
+      if (fine) for (const o of w) P.on(f, o.part, o.u, o.v, 0.3)
       else for (const o of w) P.on(f, o.part, o.u, o.v, 0.02)
     }
 
