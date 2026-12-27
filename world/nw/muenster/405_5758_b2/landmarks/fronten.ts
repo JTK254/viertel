@@ -472,7 +472,7 @@ export default landmark({
     for (const z of [5.6, 8.4, 11.2])
       balcony(out, spot(58.8, 191.95, 175), 0, z, { w: 8.6, d: 1.5, look: 'closed', front: paint('concrete', '#6f6a62'), door: 5 }, fine)
 
-    // ---- Am Kreuztor 8 and 9: a round and a pointed gable above cream fronts, bay with a balcony on top
+    // ---- Am Kreuztor 8 and 9: a round and a pointed gable above cream fronts, columns at the door in the bay
     const roof89 = paint('roof-slate', '#4d5052')
     gable(
       out,
@@ -499,32 +499,11 @@ export default landmark({
       { w: 5, z1: 17, top: 21, kind: 'point', depth: 5, wall: CREAM, trim: CREAM, roof: roof89, win: [{ v: 17.3, w: 1.2, h: 1.4 }] },
       fine,
     )
-    turret(
-      out,
-      134.9 - 125,
-      177.3 - 125,
-      {
-        r: 1.9,
-        n: 8,
-        z0: 5.2,
-        z1: 14.8,
-        wall: CREAM,
-        trim: CREAM,
-        rows: [
-          { v: 6.3, w: 0.95, h: 2.1 },
-          { v: 10.4, w: 0.95, h: 2.1 },
-        ],
-        from: 130,
-        to: 230,
-        bands: [5, 9.2, 13.6],
-      },
-      fine,
-    )
     for (const [x, y] of [
-      [133.4, 176],
-      [135.2, 175.2],
+      [133.64, 175.16],
+      [135.5, 174.57],
     ])
-      turret(out, x - 125, y - 125, { r: 0.26, n: 12, z0: 1, z1: 5.2, wall: SAND, trim: SAND, rows: [], from: 0, to: 0 }, false)
+      turret(out, x - 125, y - 125, { r: 0.24, n: 12, z0: 1.2, z1: 5.2, wall: SAND, trim: SAND, rows: [], from: 0, to: 0 }, false)
 
     // ---- Am Kreuztor 10: iron balconies on the pink front
     for (const [z, u] of [
