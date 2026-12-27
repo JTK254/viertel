@@ -14,7 +14,19 @@ const BRICK: Paint = { mat: 'brick-fine', tint: '#7d574b' },
   EARTH: Paint = { mat: 'soil', tint: '#4a4a30' },
   STONE: Paint = { mat: 'concrete', tint: '#9a968c' },
   DOOR: Paint = { mat: 'paint', tint: '#4b4f50' }
-const PANE: WindowLook = { w: 1.6, h: 1.4, sill: 0, arch: 0, deep: 0.1, sashes: 2, transom: 0, bars: [1, 1], frame: '#d8d8d2', fw: 0.07, room: 'home' }
+const PANE: WindowLook = {
+  w: 1.6,
+  h: 1.4,
+  sill: 0,
+  arch: 0,
+  deep: 0.1,
+  sashes: 2,
+  transom: 0,
+  bars: [1, 1],
+  frame: '#d8d8d2',
+  fw: 0.07,
+  room: 'home',
+}
 
 // Heights above 59 m: ground 3.1, eaves 5.6, terrace 8.7, ridge 14.2
 const RIDGE = 14.2,
@@ -88,13 +100,14 @@ function half(fine: boolean, cuts: V2[], at: number[], seed: number): Part {
   }
   const d = dormer(fine)
   for (const q of at) p.put(d, [q, 0, 0])
-  if (fine) for (const q of at) {
-    // roof windows, one row higher than the dormers
-    const s = Math.hypot(1, FALL),
-      g = new Face([q + 1.5, 3, roofAt(3)], [0, FALL / s, 1 / s], [-1, 0, 0])
-    g.block(m, -0.06, -0.06, 0.96, 1.26, 0, 0.09, DOOR)
-    p.panes.add(g, 0, 0, 0.9, 1.2, 0.1, { ...PANE, sashes: 1 }, (q * 0.31) % 1)
-  }
+  if (fine)
+    for (const q of at) {
+      // roof windows, one row higher than the dormers
+      const s = Math.hypot(1, FALL),
+        g = new Face([q + 1.5, 3, roofAt(3)], [0, FALL / s, 1 / s], [-1, 0, 0])
+      g.block(m, -0.06, -0.06, 0.96, 1.26, 0, 0.09, DOOR)
+      p.panes.add(g, 0, 0, 0.9, 1.2, 0.1, { ...PANE, sashes: 1 }, (q * 0.31) % 1)
+    }
   return p
 }
 
@@ -112,7 +125,11 @@ export default landmark({
       body = new Part(),
       m = body.m
     // both gables, brick from the ground to the roof
-    for (const [x, s] of [[X1, 1], [X0, -1]]) { // prettier-ignore
+    for (const [x, s] of [
+      [X1, 1],
+      [X0, -1],
+    ]) {
+      // prettier-ignore
       const ring: V3[] = [[x, -SIDE, 0], [x, SIDE, 0], [x, SIDE, roofAt(SIDE) - 0.1], [x, 0, RIDGE - 0.1], [x, -SIDE, roofAt(SIDE) - 0.1]] // prettier-ignore
       m.face(s > 0 ? ring : ring.reverse(), BRICK)
       const f = new Face([x, 0, 0], [s, 0, 0], [0, s, 0])
@@ -137,14 +154,26 @@ export default landmark({
     // the curved white fronts with their terraces, in block metres, counter-clockwise from above
     const south: V2[] = [[12.22, 155.93], [12.81, 156.2], [13.52, 156.54], [14.21, 156.89], [14.88, 157.25], [15.54, 157.63], [16.2, 158.02], [16.87, 158.44], [17.41, 158.8], [17.94, 159.16], [18.59, 159.62], [19.21, 160.08], [19.8, 160.55], [20.39, 161.03], [20.98, 161.53], [21.57, 162.06], [22.04, 162.5]], // prettier-ignore
       north: V2[] = [[10.28, 179.91], [9.7, 179.64], [8.98, 179.29], [8.29, 178.94], [7.63, 178.58], [6.97, 178.2], [6.3, 177.8], [5.63, 177.38], [5.09, 177.03], [4.56, 176.66], [3.91, 176.2], [3.29, 175.73], [2.7, 175.27], [2.11, 174.79], [1.52, 174.28], [0.93, 173.75], [0.46, 173.31]] // prettier-ignore
-    for (const [curve, a, b] of [[south, [20.5, 164.9], [10.6, 158.3]], [north, [2, 170.95], [11.9, 177.6]]] as [V2[], V2, V2][]) { // prettier-ignore
+    for (const [curve, a, b] of [
+      [south, [20.5, 164.9], [10.6, 158.3]],
+      [north, [2, 170.95], [11.9, 177.6]],
+    ] as [V2[], V2, V2][]) {
+      // prettier-ignore
       const ring = [...curve, a, b]
       prism(out.m, ring, 0, 8.7, WHITE, STONE)
       prism(out.hit, ring, 0, 9.7, WHITE)
       const top = [b, ...curve, a]
       for (let i = 0; i + 1 < top.length; i++) {
         const [p, q] = [top[i], top[i + 1]]
-        box(out.m, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 8.6], Math.hypot(q[0] - p[0], q[1] - p[1]) + 0.05, 0.2, 1.1, Math.atan2(q[1] - p[1], q[0] - p[0]), WHITE)
+        box(
+          out.m,
+          [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 8.6],
+          Math.hypot(q[0] - p[0], q[1] - p[1]) + 0.05,
+          0.2,
+          1.1,
+          Math.atan2(q[1] - p[1], q[0] - p[0]),
+          WHITE,
+        )
       }
     }
 
