@@ -816,8 +816,8 @@ export default landmark({
     prism(
       m,
       [
-        [87, 104],
-        [96, 104],
+        [87, 104.4],
+        [96, 104.4],
         [96, 114.6],
         [87, 115.4],
       ],
@@ -873,6 +873,18 @@ export default landmark({
     const fs = facade(W0, W1, 1.5, 18.8, FIVE, 15, 1.7)
     for (let i = 0; i < 6; i++) lucarne(fs, 14.5 + i * 5.6, 19.9, 2.8, -0.9, 4.2)
     facade(W1, W2, 1.5, 18.8, [], 0)
+    // court side of the flat-topped link: windows are inferred from the wing beside it
+    facade([87.75, 103.95], [96, 103.95], 1.5, 19.2, FIVE, 2, 1.7)
+    facade([96, 103.95], [96, 104.6], 1.5, 19.2, [], 0)
+    m.face(
+      [
+        [87.75, 103.95, 19.2],
+        [96, 103.95, 19.2],
+        [96, 104.4, 19.2],
+        [87.75, 104.4, 19.2],
+      ],
+      FLAT,
+    )
     wall(P, W3, W0, FOOT, 18.8, BRICK, [], fine)
     // stair bay with its own hipped roof, and the side door under it
     roof(m, [[45.4, 115.5], [55.4, 114.5], X0, X1], [G(22.9), S(22.9, 0.62), S(22.9, 0.62), S(22.9, 0.62)], OLD, BRICK, STONE)
